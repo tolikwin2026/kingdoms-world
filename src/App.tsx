@@ -37,7 +37,7 @@ const initialBuildings: Building[] = [
   {
     id: 2,
     name: 'Лесопилка',
-    icon: '🪓',
+    icon: '🌲',
     level: 1,
     cost: { gold: 100, wood: 0, stone: 60, food: 0 },
     income: { wood: 15 },
@@ -45,7 +45,7 @@ const initialBuildings: Building[] = [
   {
     id: 3,
     name: 'Каменоломня',
-    icon: '🪨',
+    icon: '⛰️',
     level: 1,
     cost: { gold: 120, wood: 80, stone: 0, food: 0 },
     income: { stone: 12 },
@@ -64,13 +64,13 @@ const resourceNames: Record<keyof Resources, string> = {
   gold: 'Золото',
   wood: 'Дерево',
   stone: 'Камень',
-  food: 'Еда',
+  food: 'Провиант',
 }
 
 const resourceIcons: Record<keyof Resources, string> = {
   gold: '🪙',
   wood: '🪵',
-  stone: '🪨',
+  stone: '💎',
   food: '🌾',
 }
 
@@ -78,7 +78,7 @@ function App() {
   const [resources, setResources] = useState(initialResources)
   const [buildings, setBuildings] = useState(initialBuildings)
   const [adminOpen, setAdminOpen] = useState(false)
-  const [message, setMessage] = useState('Добро пожаловать, правитель!')
+  const [message, setMessage] = useState('Добро пожаловать домой, правитель.')
   const [tab, setTab] = useState('kingdom')
 
   useEffect(() => {
@@ -109,7 +109,7 @@ function App() {
     })
 
     if (!canAfford) {
-      setMessage('Недостаточно ресурсов для улучшения!')
+      setMessage('Недостаточно ресурсов. Пополни запасы и попробуй снова.')
       return
     }
 
@@ -128,7 +128,7 @@ function App() {
       )
     )
 
-    setMessage(`${building.name}: уровень повышен!`)
+    setMessage(`${building.name}: новый уровень достигнут!`)
   }
 
   function addResource(resource: keyof Resources, amount: number) {
@@ -136,97 +136,132 @@ function App() {
       ...current,
       [resource]: current[resource] + amount,
     }))
-    setMessage(`Администратор добавил ${amount} ${resourceNames[resource].toLowerCase()}.`)
+    setMessage(`Добавлено: ${amount} — ${resourceNames[resource].toLowerCase()}.`)
+  }
+
+  function formatNumber(value: number) {
+    return Math.floor(value).toLocaleString('ru-RU')
   }
 
   return (
     <div className="game">
       <header className="topbar">
         <div className="brand">
-          <span className="brand-icon">♜</span>
-          <div>
+          <div className="brand-emblem">♜</div>
+          <div className="brand-copy">
             <strong>KINGDOMS WORLD</strong>
-            <small>МИР КОРОЛЕВСТВ</small>
+            <small>ЛЕГЕНДА НАЧИНАЕТСЯ ЗДЕСЬ</small>
           </div>
         </div>
 
         <div className="player">
-          <span>👑</span>
+          <div className="player-crown">♛</div>
           <div>
             <strong>Правитель</strong>
-            <small>Уровень 1</small>
+            <small>Владыка новых земель</small>
           </div>
         </div>
       </header>
 
-      <section className="resources">
+      <section className="resource-bar">
         {(Object.keys(resources) as (keyof Resources)[]).map(key => (
-          <div className="resource" key={key}>
-            <span>{resourceIcons[key]}</span>
-            <div>
+          <div className={`resource resource-${key}`} key={key}>
+            <span className="resource-icon">{resourceIcons[key]}</span>
+            <div className="resource-info">
               <small>{resourceNames[key]}</small>
-              <strong>{Math.floor(resources[key]).toLocaleString('ru-RU')}</strong>
+              <strong>{formatNumber(resources[key])}</strong>
             </div>
           </div>
         ))}
       </section>
 
       <nav className="navigation">
-        <button onClick={() => setTab('kingdom')} className={tab === 'kingdom' ? 'active' : ''}>
-          🏰 Королевство
+        <button
+          onClick={() => setTab('kingdom')}
+          className={tab === 'kingdom' ? 'active' : ''}
+        >
+          <span>♜</span> Королевство
         </button>
-        <button onClick={() => setTab('buildings')} className={tab === 'buildings' ? 'active' : ''}>
-          🏗️ Строительство
+        <button
+          onClick={() => setTab('buildings')}
+          className={tab === 'buildings' ? 'active' : ''}
+        >
+          <span>⚒</span> Развитие
         </button>
-        <button onClick={() => setTab('map')} className={tab === 'map' ? 'active' : ''}>
-          🗺️ Карта мира
+        <button
+          onClick={() => setTab('map')}
+          className={tab === 'map' ? 'active' : ''}
+        >
+          <span>✧</span> Карта мира
         </button>
-        <button onClick={() => setAdminOpen(!adminOpen)} className="admin-button">
-          ⚙️ Администратор
+        <button
+          onClick={() => setAdminOpen(!adminOpen)}
+          className="admin-button"
+        >
+          ⚙ Администратор
         </button>
       </nav>
 
       <main className="main">
-        <div className="welcome">
+        <section className="welcome">
           <div>
-            <span className="eyebrow">ВАШЕ ВЛАДЕНИЕ</span>
+            <span className="eyebrow">ВАШЕ ВЕЛИЧЕСТВО</span>
             <h1>Королевство Светлой Короны</h1>
             <p>{message}</p>
           </div>
-          <div className="level">⭐ Уровень 1</div>
-        </div>
+          <div className="level">
+            <span>✦</span>
+            Уровень 1
+          </div>
+        </section>
 
         {tab === 'kingdom' && (
           <>
-            <section className="castle">
+            <section className="hero-castle">
+              <div className="hero-overlay" />
               <div className="castle-content">
-                <span className="castle-label">СТОЛИЦА КОРОЛЕВСТВА</span>
-                <div className="castle-art">🏰</div>
-                <h2>Главный замок</h2>
-                <p>Сердце твоего королевства</p>
+                <span className="castle-label">✦ СТОЛИЦА ВАШИХ ВЛАДЕНИЙ ✦</span>
+                <h2>Эльдорас</h2>
+                <p>Земля древних королей и великих легенд</p>
                 <div className="castle-stats">
-                  <span>🛡️ Защита: 100</span>
-                  <span>👥 Жители: 50</span>
-                  <span>⭐ Уровень: 1</span>
+                  <div><strong>100</strong><small>Защита</small></div>
+                  <div><strong>50</strong><small>Жители</small></div>
+                  <div><strong>1</strong><small>Уровень замка</small></div>
                 </div>
               </div>
+              <div className="hero-caption">СТОЛИЦА СВЕТЛОЙ КОРОНЫ</div>
             </section>
 
             <section className="section">
-              <h2>Твои владения</h2>
+              <div className="section-heading">
+                <div>
+                  <span className="eyebrow">ЭКОНОМИКА КОРОЛЕВСТВА</span>
+                  <h2>Ваши владения</h2>
+                </div>
+                <span className="section-note">Производство каждые 5 секунд</span>
+              </div>
+
               <div className="building-grid">
                 {buildings.map(building => (
                   <article className="building" key={building.id}>
-                    <div className="building-icon">{building.icon}</div>
+                    <div className="building-top">
+                      <div className="building-icon">{building.icon}</div>
+                      <span className="building-level">УР. {building.level}</span>
+                    </div>
                     <h3>{building.name}</h3>
-                    <p>Уровень {building.level}</p>
-                    <small>
-                      Производство: {Object.entries(building.income)
-                        .map(([key, amount]) => `${resourceIcons[key as keyof Resources]} ${amount! * building.level}`)
-                        .join(' ')} за 5 сек.
-                    </small>
+                    <p className="building-description">
+                      Производство ресурсов
+                    </p>
+                    <div className="production">
+                      {Object.entries(building.income).map(([key, amount]) => (
+                        <span key={key}>
+                          {resourceIcons[key as keyof Resources]} +{amount! * building.level}
+                        </span>
+                      ))}
+                      <small>за 5 сек.</small>
+                    </div>
                     <button onClick={() => build(building.id)}>
-                      Улучшить
+                      Улучшить здание <span>✦</span>
                     </button>
                   </article>
                 ))}
@@ -237,15 +272,25 @@ function App() {
 
         {tab === 'buildings' && (
           <section className="section">
-            <h2>Строительство и развитие</h2>
-            <p className="description">Развивай производство и укрепляй своё королевство.</p>
+            <div className="section-heading">
+              <div>
+                <span className="eyebrow">РАЗВИТИЕ И МОГУЩЕСТВО</span>
+                <h2>Строительство</h2>
+              </div>
+            </div>
+            <p className="description">
+              Развивайте свои владения, увеличивайте производство и укрепляйте державу.
+            </p>
             <div className="building-grid">
               {buildings.map(building => (
                 <article className="building" key={building.id}>
-                  <div className="building-icon">{building.icon}</div>
+                  <div className="building-top">
+                    <div className="building-icon">{building.icon}</div>
+                    <span className="building-level">УР. {building.level}</span>
+                  </div>
                   <h3>{building.name}</h3>
                   <p>Текущий уровень: {building.level}</p>
-                  <small>Стоимость улучшения:</small>
+                  <small className="cost-title">Стоимость улучшения</small>
                   <div className="cost">
                     {Object.entries(building.cost)
                       .filter(([, amount]) => amount > 0)
@@ -255,7 +300,9 @@ function App() {
                         </span>
                       ))}
                   </div>
-                  <button onClick={() => build(building.id)}>Построить / улучшить</button>
+                  <button onClick={() => build(building.id)}>
+                    Построить / улучшить
+                  </button>
                 </article>
               ))}
             </div>
@@ -264,28 +311,33 @@ function App() {
 
         {tab === 'map' && (
           <section className="map-panel">
-            <h2>Карта королевства</h2>
+            <span className="eyebrow">ИССЛЕДУЙТЕ НЕИЗВЕДАННОЕ</span>
+            <h2>Земли Светлой Короны</h2>
+            <p>Ваши владения — лишь начало великой истории.</p>
             <div className="map">
-              <div className="map-tile">🌲</div>
-              <div className="map-tile">🌳</div>
-              <div className="map-tile">⛰️</div>
-              <div className="map-tile">🌾</div>
+              <div className="map-tile forest">🌲</div>
+              <div className="map-tile forest">🌳</div>
+              <div className="map-tile mountain">⛰️</div>
+              <div className="map-tile field">🌾</div>
               <div className="map-tile capital">🏰</div>
-              <div className="map-tile">🌲</div>
-              <div className="map-tile">🌊</div>
-              <div className="map-tile">🌳</div>
-              <div className="map-tile">⛰️</div>
+              <div className="map-tile forest">🌲</div>
+              <div className="map-tile water">🌊</div>
+              <div className="map-tile forest">🌳</div>
+              <div className="map-tile mountain">⛰️</div>
             </div>
-            <p>Это начало твоих земель. Новые территории добавим в следующих версиях.</p>
+            <p className="map-note">
+              Новые земли, владения и территории появятся в следующих главах.
+            </p>
           </section>
         )}
 
         {adminOpen && (
           <section className="admin-panel">
-            <h2>⚙️ Панель администратора</h2>
+            <span className="eyebrow">УПРАВЛЕНИЕ ИГРОЙ</span>
+            <h2>Панель администратора</h2>
             <p className="warning">
-              Демонстрационный режим. Пока панель не защищена паролем и доступна
-              любому посетителю. Настоящую защиту настроим отдельно.
+              Демонстрационный режим. Панель пока не защищена паролем и доступна
+              любому посетителю сайта. Настоящую защиту настроим отдельно.
             </p>
             <h3>Добавить ресурсы</h3>
             <div className="admin-actions">
