@@ -37,7 +37,7 @@ function SplashScreen({ onEnter }: { onEnter: () => void }) {
     }}>
       {/* Картинка на весь экран */}
       <img
-        src="https://images.openai.com/static-rsc-4/525jliAVD35ByVHnyxph8SDtfFHBmQc9kV3avfcTBR01dkk1sGZuRPeIn8nCuEabNCNHNUx9obOgDqIwCCYwaLzcJPXqHMpXz_X_UkmS7utTnaA-avf4vJtUOMAl2QHSjCPv8BaxqusX86r1y5Av1URNKeRl4HkaUnIL13bd2__mj7zs6A1wQiDYlMpBwV04?purpose=fullsize"
+        src="/scenario-inspired-by-videogame.jpg"
         alt="Королевство"
         style={{
           position: 'absolute',
@@ -48,16 +48,16 @@ function SplashScreen({ onEnter }: { onEnter: () => void }) {
         }}
       />
 
-      {/* Затемнение по краям для читаемости текста */}
+      {/* Затемнение по краям */}
       <div style={{
         position: 'absolute',
         inset: 0,
         background:
-          'linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.15) 40%, rgba(0,0,0,0.55) 70%, rgba(0,0,0,0.85) 100%)',
+          'linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.1) 40%, rgba(0,0,0,0.55) 70%, rgba(0,0,0,0.85) 100%)',
         pointerEvents: 'none',
       }} />
 
-      {/* Название — компактная плашка сверху, НЕ закрывает замок */}
+      {/* Название — компактная плашка сверху */}
       <div style={{
         position: 'absolute',
         top: '8%',
