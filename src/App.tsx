@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import './App.css'
 
@@ -11,7 +10,7 @@ type Resources = {
 
 type IconName =
   | 'gold' | 'wood' | 'stone' | 'food'
-  | 'mine' | 'sawmill' | 'quarry' | 'farm'a
+  | 'mine' | 'sawmill' | 'quarry' | 'farm'
 
 type Building = {
   id: number
@@ -81,13 +80,24 @@ const resourceIcons: Record<keyof Resources, IconName> = {
 function GameIcon({ name }: { name: IconName }) {
   const colors: Record<IconName, string> = {
     gold: '#f5c542',
-    wood: '#a66a35',
-    stone: '#aeb8c5',
-    food: '#83bd55',
-    mine: '#d5a34a',
-    sawmill: '#bd8145',
-    quarry: '#9da9b8',
-    farm: '#83bd55',
+    wood: '#c98a4b',
+    stone: '#b8c4d4',
+    food: '#8fd45c',
+    mine: '#f0b84a',
+    sawmill: '#c98a4b',
+    quarry: '#a8b4c4',
+    farm: '#8fd45c',
+  }
+
+  const emoji: Record<IconName, string> = {
+    gold: '🪙',
+    wood: '🪵',
+    stone: '🪨',
+    food: '🌾',
+    mine: '⛏️',
+    sawmill: '🪚',
+    quarry: '⛰️',
+    farm: '🌾',
   }
 
   return (
@@ -97,25 +107,18 @@ function GameIcon({ name }: { name: IconName }) {
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        width: 40,
-        height: 40,
-        minWidth: 40,
+        width: 42,
+        height: 42,
+        minWidth: 42,
         borderRadius: '50%',
-        background: 'radial-gradient(circle at 35% 25%, #35483a, #101b16 75%)',
-        border: '2px solid #b9954b',
-        boxShadow: 'inset 0 0 8px #000, 0 2px 6px #0008',
-        color: colors[name],
-        fontSize: 25,
+        background: 'radial-gradient(circle at 35% 25%, #3a2d1c, #120d08 78%)',
+        border: `2px solid ${colors[name]}`,
+        boxShadow: `inset 0 0 10px #000, 0 0 14px ${colors[name]}55, 0 2px 6px #000a`,
+        fontSize: 22,
         lineHeight: 1,
       }}
     >
-      {name === 'gold' ? '◆' :
-       name === 'wood' ? '▤' :
-       name === 'stone' ? '⬟' :
-       name === 'food' ? '♣' :
-       name === 'mine' ? '⚒' :
-       name === 'sawmill' ? '⌂' :
-       name === 'quarry' ? '⛰' : '🌾'}
+      {emoji[name]}
     </span>
   )
 }
@@ -131,14 +134,12 @@ function App() {
     const timer = window.setInterval(() => {
       setResources(current => {
         const next = { ...current }
-
         buildings.forEach(building => {
           Object.entries(building.income).forEach(([key, amount]) => {
             const resource = key as keyof Resources
             next[resource] += (amount || 0) * building.level
           })
         })
-
         return next
       })
     }, 5000)
@@ -161,12 +162,10 @@ function App() {
 
     setResources(current => {
       const next = { ...current }
-
       Object.entries(building.cost).forEach(([key, amount]) => {
         const resource = key as keyof Resources
         next[resource] -= amount
       })
-
       return next
     })
 
@@ -184,7 +183,6 @@ function App() {
       ...current,
       [resource]: current[resource] + amount,
     }))
-
     setMessage(`Добавлено: ${amount} — ${resourceNames[resource].toLowerCase()}.`)
   }
 
@@ -194,6 +192,629 @@ function App() {
 
   return (
     <div className="game">
+      {/* ===== СРЕДНЕВЕКОВЫЕ СТИЛИ (внутри компонента) ===== */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=MedievalSharp&display=swap');
+
+        html, body, #root {
+          margin: 0 !important;
+          padding: 0 !important;
+          width: 100% !important;
+          max-width: 100% !important;
+          min-height: 100vh;
+          font-family: 'Cinzel', serif;
+          background:
+            radial-gradient(circle at 20% 10%, rgba(212,175,55,0.10), transparent 40%),
+            radial-gradient(circle at 80% 90%, rgba(212,175,55,0.08), transparent 40%),
+            linear-gradient(160deg, #1a1410 0%, #2a1f16 50%, #1a1410 100%);
+          background-attachment: fixed;
+          color: #f5e6c8;
+          overflow-x: hidden;
+        }
+
+        .game {
+          width: 100%;
+          max-width: 100%;
+          min-height: 100vh;
+          margin: 0;
+          padding: 0;
+        }
+
+        h1, h2, h3 {
+          font-family: 'MedievalSharp', 'Cinzel', serif;
+          letter-spacing: 0.5px;
+          text-shadow: 0 2px 8px rgba(0,0,0,0.8), 0 0 20px rgba(212,175,55,0.25);
+          color: #f4d77a;
+        }
+
+        button {
+          font-family: 'Cinzel', serif;
+          background: linear-gradient(180deg, #6b4f1d 0%, #3d2c0f 100%) !important;
+          border: 1px solid #b8963f !important;
+          color: #f8e3a0 !important;
+          border-radius: 8px !important;
+          text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+          transition: all 0.2s ease;
+          cursor: pointer;
+          box-shadow: inset 0 1px 0 rgba(255,225,150,0.25), 0 3px 8px rgba(0,0,0,0.4);
+          padding: 10px 16px;
+        }
+
+        button:hover:not(:disabled) {
+          background: linear-gradient(180deg, #8a6a26 0%, #4f3912 100%) !important;
+          border-color: #f0d77a !important;
+          box-shadow: inset 0 1px 0 rgba(255,240,180,0.35), 0 0 18px rgba(212,175,55,0.45);
+          transform: translateY(-1px);
+        }
+
+        button:active:not(:disabled) {
+          transform: translateY(1px);
+          box-shadow: inset 0 2px 6px rgba(0,0,0,0.6);
+        }
+
+        button:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+          filter: grayscale(0.5);
+        }
+
+        /* Топбар */
+        .topbar {
+          width: 100%;
+          box-sizing: border-box;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 16px 28px;
+          background: linear-gradient(180deg, rgba(30,22,14,0.95), rgba(20,14,9,0.95));
+          border-bottom: 1px solid rgba(212,175,55,0.35);
+          box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+        }
+
+        .brand, .player {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .brand-emblem, .player-crown {
+          width: 44px;
+          height: 44px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          border: 2px solid #b9954b;
+          background: radial-gradient(circle at 35% 25%, #3a2d1c, #120d08 78%);
+          color: #f4d77a;
+          font-size: 22px;
+          box-shadow: inset 0 0 10px #000, 0 0 14px rgba(212,175,55,0.3);
+        }
+
+        .brand-copy strong, .player strong {
+          display: block;
+          color: #f4d77a;
+          letter-spacing: 1px;
+        }
+
+        .brand-copy small, .player small {
+          display: block;
+          color: #b7a887;
+          font-size: 11px;
+          letter-spacing: 0.5px;
+        }
+
+        /* Ресурсная панель */
+        .resource-bar {
+          width: 100%;
+          box-sizing: border-box;
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 14px;
+          padding: 18px 28px;
+        }
+
+        .resource {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 12px 16px;
+          background: linear-gradient(145deg, rgba(60,45,30,0.95), rgba(35,25,18,0.95));
+          border: 1px solid rgba(212,175,55,0.35);
+          border-radius: 14px;
+          box-shadow: 0 8px 24px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,220,150,0.12);
+          transition: transform 0.25s ease, border-color 0.25s ease;
+        }
+
+        .resource:hover {
+          transform: translateY(-3px);
+          border-color: rgba(212,175,55,0.7);
+        }
+
+        .resource-info small {
+          display: block;
+          color: #b7a887;
+          font-size: 12px;
+        }
+
+        .resource-info strong {
+          display: block;
+          color: #f4d77a;
+          font-size: 22px;
+          letter-spacing: 1px;
+        }
+
+        /* Навигация */
+        .navigation {
+          width: 100%;
+          box-sizing: border-box;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          padding: 0 28px 18px;
+        }
+
+        .navigation button.active {
+          background: linear-gradient(180deg, #8a6a26 0%, #4f3912 100%) !important;
+          border-color: #f0d77a !important;
+          box-shadow: inset 0 1px 0 rgba(255,240,180,0.35), 0 0 22px rgba(212,175,55,0.55);
+        }
+
+        /* Основной контейнер */
+        .main {
+          width: 100%;
+          box-sizing: border-box;
+          padding: 20px 28px 40px;
+        }
+
+        .welcome {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-end;
+          flex-wrap: wrap;
+          gap: 20px;
+          margin-bottom: 28px;
+          padding-bottom: 20px;
+          border-bottom: 1px solid rgba(212,175,55,0.25);
+        }
+
+        .eyebrow {
+          display: block;
+          color: #b9954b;
+          letter-spacing: 3px;
+          font-size: 12px;
+          margin-bottom: 8px;
+        }
+
+        .welcome h1 {
+          font-size: 38px;
+          margin: 0 0 8px;
+        }
+
+        .welcome p {
+          color: #d4c4a0;
+          margin: 0;
+        }
+
+        .level {
+          padding: 10px 18px;
+          border-radius: 999px;
+          background: linear-gradient(180deg, #6b4f1d, #3d2c0f);
+          border: 1px solid #b8963f;
+          color: #f8e3a0;
+          letter-spacing: 1px;
+        }
+
+        /* Замок-столица */
+        .hero-castle {
+          position: relative;
+          width: 100%;
+          min-height: 320px;
+          margin-bottom: 32px;
+          border-radius: 18px;
+          overflow: hidden;
+          border: 1px solid rgba(212,175,55,0.45);
+          box-shadow: 0 16px 40px rgba(0,0,0,0.65), inset 0 0 60px rgba(0,0,0,0.6);
+          background:
+            radial-gradient(ellipse at 50% 20%, rgba(212,175,55,0.25), transparent 55%),
+            linear-gradient(180deg, #2c1e12 0%, #1a1108 60%, #0d0805 100%);
+          padding: 32px;
+          box-sizing: border-box;
+        }
+
+        .hero-castle::before {
+          content: '';
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          height: 55%;
+          background:
+            linear-gradient(90deg,
+              transparent 0%,
+              rgba(60,40,20,0.6) 15%,
+              rgba(80,55,25,0.8) 15%,
+              rgba(60,40,20,0.6) 18%,
+              transparent 22%,
+              rgba(80,55,25,0.7) 40%,
+              rgba(100,70,30,0.9) 44%,
+              rgba(80,55,25,0.7) 48%,
+              transparent 52%,
+              rgba(80,55,25,0.7) 75%,
+              rgba(60,40,20,0.6) 80%,
+              transparent 85%);
+          filter: blur(1px);
+          opacity: 0.8;
+        }
+
+        .hero-castle::after {
+          content: '🏰';
+          position: absolute;
+          right: 32px;
+          bottom: 20px;
+          font-size: 140px;
+          line-height: 1;
+          filter: drop-shadow(0 0 30px rgba(212,175,55,0.45));
+          opacity: 0.9;
+        }
+
+        .castle-content {
+          position: relative;
+          z-index: 2;
+          max-width: 60%;
+        }
+
+        .castle-label {
+          display: inline-block;
+          padding: 6px 14px;
+          border-radius: 999px;
+          background: rgba(0,0,0,0.5);
+          border: 1px solid rgba(212,175,55,0.4);
+          color: #f4d77a;
+          font-size: 11px;
+          letter-spacing: 2px;
+          margin-bottom: 14px;
+        }
+
+        .castle-content h2 {
+          font-size: 46px;
+          margin: 0 0 8px;
+        }
+
+        .castle-content p {
+          color: #d4c4a0;
+          margin: 0 0 20px;
+        }
+
+        .castle-stats {
+          display: flex;
+          gap: 14px;
+          flex-wrap: wrap;
+        }
+
+        .castle-stats > div {
+          padding: 12px 18px;
+          background: rgba(0,0,0,0.55);
+          border: 1px solid rgba(212,175,55,0.3);
+          border-radius: 12px;
+          min-width: 90px;
+        }
+
+        .castle-stats strong {
+          display: block;
+          color: #f4d77a;
+          font-size: 24px;
+        }
+
+        .castle-stats small {
+          color: #b7a887;
+          font-size: 12px;
+        }
+
+        .hero-caption {
+          position: absolute;
+          top: 20px;
+          right: 20px;
+          padding: 6px 14px;
+          background: rgba(0,0,0,0.55);
+          border: 1px solid rgba(212,175,55,0.4);
+          border-radius: 999px;
+          color: #f4d77a;
+          font-size: 10px;
+          letter-spacing: 2px;
+          z-index: 2;
+        }
+
+        /* Секции */
+        .section {
+          width: 100%;
+          margin-bottom: 36px;
+        }
+
+        .section-heading {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-end;
+          flex-wrap: wrap;
+          gap: 12px;
+          margin-bottom: 18px;
+        }
+
+        .section-heading h2 {
+          font-size: 28px;
+          margin: 0;
+        }
+
+        .section-note {
+          color: #b7a887;
+          font-size: 13px;
+        }
+
+        /* Карточки зданий */
+        .building-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+          gap: 18px;
+          width: 100%;
+        }
+
+        .building {
+          padding: 18px;
+          background: linear-gradient(145deg, rgba(60,45,30,0.95), rgba(35,25,18,0.95));
+          border: 1px solid rgba(212,175,55,0.35);
+          border-radius: 16px;
+          box-shadow: 0 8px 24px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,220,150,0.12);
+          transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          animation: fadeUp 0.5s ease both;
+        }
+
+        .building:hover {
+          transform: translateY(-4px);
+          border-color: rgba(212,175,55,0.75);
+          box-shadow: 0 14px 36px rgba(0,0,0,0.7), 0 0 26px rgba(212,175,55,0.22), inset 0 1px 0 rgba(255,220,150,0.2);
+        }
+
+        @keyframes fadeUp {
+          from { opacity: 0; transform: translateY(12px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        .building-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .building-level {
+          padding: 4px 10px;
+          border-radius: 999px;
+          background: linear-gradient(180deg, #6b4f1d, #3d2c0f);
+          border: 1px solid #b8963f;
+          color: #f8e3a0;
+          font-size: 11px;
+          letter-spacing: 1px;
+        }
+
+        .building h3 {
+          font-size: 20px;
+          margin: 0;
+          color: #f4d77a;
+        }
+
+        .building-description {
+          color: #b7a887;
+          font-size: 13px;
+          margin: 0;
+        }
+
+        .production {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+          color: #f4d77a;
+          font-size: 14px;
+        }
+
+        .production small {
+          color: #b7a887;
+          font-size: 11px;
+          margin-left: auto;
+        }
+
+        .cost-title {
+          color: #b9954b;
+          font-size: 11px;
+          letter-spacing: 2px;
+          text-transform: uppercase;
+        }
+
+        .cost {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          color: #f4d77a;
+          font-size: 13px;
+        }
+
+        .cost span, .production span {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .building button {
+          margin-top: auto;
+          width: 100%;
+          padding: 12px;
+          font-size: 13px;
+          letter-spacing: 1px;
+        }
+
+        /* Карта */
+        .map-panel {
+          width: 100%;
+          padding: 28px;
+          box-sizing: border-box;
+          border-radius: 18px;
+          background: linear-gradient(145deg, rgba(45,35,22,0.95), rgba(25,18,12,0.95));
+          border: 1px solid rgba(212,175,55,0.35);
+          box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+          margin-bottom: 36px;
+        }
+
+        .map-panel h2 {
+          font-size: 30px;
+          margin: 8px 0;
+        }
+
+        .map-panel p {
+          color: #d4c4a0;
+          margin: 0 0 20px;
+        }
+
+        .map {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 10px;
+          max-width: 520px;
+          aspect-ratio: 1 / 1;
+          padding: 14px;
+          background: radial-gradient(circle at 50% 50%, rgba(60,45,25,0.6), rgba(15,10,6,0.9));
+          border: 2px solid rgba(212,175,55,0.5);
+          border-radius: 16px;
+          box-shadow: inset 0 0 40px rgba(0,0,0,0.8), 0 0 30px rgba(212,175,55,0.15);
+          margin-bottom: 18px;
+        }
+
+        .map-tile {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 42px;
+          border-radius: 10px;
+          border: 1px solid rgba(212,175,55,0.2);
+          background: rgba(0,0,0,0.35);
+          transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+          cursor: pointer;
+        }
+
+        .map-tile:hover {
+          transform: scale(1.06);
+          border-color: rgba(212,175,55,0.7);
+          box-shadow: 0 0 20px rgba(212,175,55,0.35);
+        }
+
+        .map-tile.capital {
+          background: radial-gradient(circle, rgba(212,175,55,0.35), rgba(0,0,0,0.4));
+          border-color: #f4d77a;
+          box-shadow: 0 0 24px rgba(212,175,55,0.55), inset 0 0 20px rgba(212,175,55,0.25);
+        }
+
+        .map-note {
+          color: #b7a887;
+          font-size: 13px;
+        }
+
+        /* Админ-панель */
+        .admin-panel {
+          width: 100%;
+          padding: 24px;
+          box-sizing: border-box;
+          border-radius: 16px;
+          background: linear-gradient(145deg, rgba(50,35,20,0.97), rgba(28,18,10,0.97));
+          border: 2px solid rgba(212,175,55,0.5);
+          box-shadow: 0 12px 36px rgba(0,0,0,0.7), 0 0 30px rgba(212,175,55,0.15);
+          margin-bottom: 36px;
+        }
+
+        .admin-panel h2 {
+          font-size: 26px;
+          margin: 8px 0 12px;
+        }
+
+        .admin-panel h3 {
+          font-size: 18px;
+          margin: 18px 0 10px;
+          color: #f4d77a;
+        }
+
+        .warning {
+          padding: 12px 16px;
+          background: rgba(120, 40, 20, 0.4);
+          border: 1px solid rgba(220, 100, 60, 0.6);
+          border-radius: 10px;
+          color: #f5c8a8;
+          font-size: 13px;
+          margin: 12px 0;
+        }
+
+        .admin-actions {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+          gap: 10px;
+          margin-bottom: 16px;
+        }
+
+        .admin-actions button {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 12px;
+          font-size: 13px;
+        }
+
+        .close-admin {
+          padding: 12px 24px;
+          background: linear-gradient(180deg, #5c1f1f, #2e0e0e) !important;
+          border-color: #a84040 !important;
+        }
+
+        .close-admin:hover {
+          background: linear-gradient(180deg, #7a2828, #3e1313) !important;
+          border-color: #d05a5a !important;
+        }
+
+        /* Подвал */
+        footer {
+          width: 100%;
+          box-sizing: border-box;
+          display: flex;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 10px;
+          padding: 20px 28px;
+          border-top: 1px solid rgba(212,175,55,0.25);
+          color: #b7a887;
+          font-size: 13px;
+          letter-spacing: 1px;
+        }
+
+        /* Скроллбар */
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: #1a1410; }
+        ::-webkit-scrollbar-thumb {
+          background: linear-gradient(180deg, #6b4f1d, #3d2c0f);
+          border-radius: 6px;
+          border: 1px solid rgba(212,175,55,0.3);
+        }
+        ::-webkit-scrollbar-thumb:hover { background: #8a6a26; }
+
+        /* Адаптив для телефонов */
+        @media (max-width: 768px) {
+          .resource-bar { grid-template-columns: repeat(2, 1fr); }
+          .welcome h1 { font-size: 28px; }
+          .castle-content { max-width: 100%; }
+          .hero-castle::after { font-size: 90px; opacity: 0.4; }
+          .topbar { padding: 12px 16px; }
+          .resource-bar, .navigation, .main, footer { padding-left: 16px; padding-right: 16px; }
+        }
+      `}</style>
+
       <header className="topbar">
         <div className="brand">
           <div className="brand-emblem">♜</div>
@@ -265,16 +886,13 @@ function App() {
           </div>
 
           <div className="level">
-            <span>✦</span>
-            Уровень 1
+            <span>✦</span> Уровень 1
           </div>
         </section>
 
         {tab === 'kingdom' && (
           <>
             <section className="hero-castle">
-              <div className="hero-overlay" />
-
               <div className="castle-content">
                 <span className="castle-label">✦ СТОЛИЦА ВАШИХ ВЛАДЕНИЙ ✦</span>
                 <h2>Эльдорас</h2>
@@ -297,257 +915,5 @@ function App() {
                   <h2>Ваши владения</h2>
                 </div>
 
-                <span className="section-note">Производство каждые 5 секунд</span>
-              </div>
-
-              <div className="building-grid">
-                {buildings.map(building => (
-                  <article className="building" key={building.id}>
-                    <div className="building-top">
-                      <div className="building-icon">
-                        <GameIcon name={building.icon} />
-                      </div>
-                      <span className="building-level">УР. {building.level}</span>
-                    </div>
-
-                    <h3>{building.name}</h3>
-
-                    <p className="building-description">
-                      Производство ресурсов
-                    </p>
-
-                    <div className="production">
-                      {Object.entries(building.income).map(([key, amount]) => (
-                        <span key={key}>
-                          <GameIcon name={resourceIcons[key as keyof Resources]} />
-                          {' '}+{amount! * building.level}
-                        </span>
-                      ))}
-                      <small>за 5 сек.</small>
-                    </div>
-
-                    <button onClick={() => build(building.id)}>
-                      Улучшить здание <span>✦</span>
-                    </button>
-                  </article>
-                ))}
-              </div>
-            </section>
-          </>
-        )}
-
-        {tab === 'buildings' && (
-          <section className="section">
-            <div className="section-heading">
-              <div>
-                <span className="eyebrow">РАЗВИТИЕ И МОГУЩЕСТВО</span>
-                <h2>Строительство</h2>
-              </div>
-            </div>
-
-            <p className="description">
-              Развивайте свои владения, увеличивайте производство и укрепляйте державу.
-            </p>
-
-            <div className="building-grid">
-              {buildings.map(building => (
-                <article className="building" key={building.id}>
-                  <div className="building-top">
-                    <div className="building-icon">
-                      <GameIcon name={building.icon} />
-                    </div>
-                    <span className="building-level">УР. {building.level}</span>
-                  </div>
-
-                  <h3>{building.name}</h3>
-                  <p>Текущий уровень: {building.level}</p>
-
-                  <small className="cost-title">Стоимость улучшения</small>
-
-                  <div className="cost">
-                    {Object.entries(building.cost)
-                      .filter(([, amount]) => amount > 0)
-                      .map(([key, amount]) => (
-                        <span key={key}>
-                          <GameIcon name={resourceIcons[key as keyof Resources]} />
-                          {' '}{amount}
-                        </span>
-                      ))}
-                  </div>
-
-                  <button onClick={() => build(building.id)}>
-                    Построить / улучшить
-                  </button>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {tab === 'map' && (
-          <section className="map-panel">
-            <span className="eyebrow">ИССЛЕДУЙТЕ НЕИЗВЕДАННОЕ</span>
-            <h2>Земли Светлой Короны</h2>
-            <p>Ваши владения — лишь начало великой истории.</p>
-
-            <div className="map">
-              <div className="map-tile forest">🌲</div>
-              <div className="map-tile forest">🌳</div>
-              <div className="map-tile mountain">⛰️</div>
-              <div className="map-tile field">🌾</div>
-              <div className="map-tile capital">🏰</div>
-              <div className="map-tile forest">🌲</div>
-              <div className="map-tile water">🌊</div>
-              <div className="map-tile forest">🌳</div>
-              <div className="map-tile mountain">⛰️</div>
-            </div>
-
-            <p className="map-note">
-              Новые земли, владения и территории появятся в следующих главах.
-            </p>
-          </section>
-        )}
-
-        {adminOpen && (
-          <section className="admin-panel">
-            <span className="eyebrow">УПРАВЛЕНИЕ ИГРОЙ</span>
-            <h2>Панель администратора</h2>
-
-            <p className="warning">
-              Демонстрационный режим. Панель пока не защищена паролем и доступна
-              любому посетителю сайта. Настоящую защиту настроим отдельно.
-            </p>
-
-            <h3>Добавить ресурсы</h3>
-
-            <div className="admin-actions">
-              {(Object.keys(resources) as (keyof Resources)[]).map(key => (
-                <button key={key} onClick={() => addResource(key, 1000)}>
-                  +1000 <GameIcon name={resourceIcons[key]} /> {resourceNames[key]}
-                </button>
-              ))}
-            </div>
-
-            <button className="close-admin" onClick={() => setAdminOpen(false)}>
-              Закрыть панель
-            </button>
-          </section>
-        )}
-      </main>
-
-      <footer>
-        <span>♜ KINGDOMS WORLD</span>
-        <span>Твой мир. Твоя история. Твоё королевство.</span>
-      </footer>
-    </div>
-  )
-}
-
-export default App
-{/* ===== СРЕДНЕВЕКОВЫЕ СТИЛИ ===== */}
-<style>{`
-  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=MedievalSharp&display=swap');
-
-  /* Фон и шрифт всей игры */
-  body, #root {
-    font-family: 'Cinzel', serif;
-    background:
-      radial-gradient(circle at 20% 10%, rgba(212,175,55,0.10), transparent 40%),
-      radial-gradient(circle at 80% 90%, rgba(212,175,55,0.08), transparent 40%),
-      linear-gradient(160deg, #1a1410 0%, #2a1f16 50%, #1a1410 100%);
-    background-attachment: fixed;
-    color: #f5e6c8;
-    min-height: 100vh;
-  }
-
-  /* Заголовки — «средневековый» шрифт */
-  h1, h2, h3 {
-    font-family: 'MedievalSharp', 'Cinzel', serif;
-    letter-spacing: 0.5px;
-    text-shadow: 0 2px 8px rgba(0,0,0,0.8), 0 0 20px rgba(212,175,55,0.25);
-    color: #f4d77a;
-  }
-
-  /* Золотые рамки для карточек */
-  .card, [class*="card"], [class*="Card"] {
-    background: linear-gradient(145deg, rgba(60,45,30,0.95), rgba(35,25,18,0.95)) !important;
-    border: 1px solid rgba(212,175,55,0.35) !important;
-    border-radius: 14px !important;
-    box-shadow:
-      0 8px 24px rgba(0,0,0,0.55),
-      inset 0 1px 0 rgba(255,220,150,0.12) !important;
-    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-  }
-
-  .card:hover, [class*="card"]:hover, [class*="Card"]:hover {
-    transform: translateY(-3px);
-    border-color: rgba(212,175,55,0.7) !important;
-    box-shadow:
-      0 12px 32px rgba(0,0,0,0.65),
-      0 0 24px rgba(212,175,55,0.20),
-      inset 0 1px 0 rgba(255,220,150,0.2) !important;
-  }
-
-  /* Кнопки — золотые, в средневековом стиле */
-  button {
-    font-family: 'Cinzel', serif;
-    background: linear-gradient(180deg, #6b4f1d 0%, #3d2c0f 100%) !important;
-    border: 1px solid #b8963f !important;
-    color: #f8e3a0 !important;
-    border-radius: 8px !important;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.7);
-    transition: all 0.2s ease;
-    cursor: pointer;
-    box-shadow: inset 0 1px 0 rgba(255,225,150,0.25), 0 3px 8px rgba(0,0,0,0.4);
-  }
-
-  button:hover:not(:disabled) {
-    background: linear-gradient(180deg, #8a6a26 0%, #4f3912 100%) !important;
-    border-color: #f0d77a !important;
-    box-shadow: inset 0 1px 0 rgba(255,240,180,0.35), 0 0 18px rgba(212,175,55,0.45);
-    transform: translateY(-1px);
-  }
-
-  button:active:not(:disabled) {
-    transform: translateY(1px);
-    box-shadow: inset 0 2px 6px rgba(0,0,0,0.6);
-  }
-
-  button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-    filter: grayscale(0.5);
-  }
-
-  /* Панель правителя / топ-бар */
-  header, [class*="header"], [class*="Header"], [class*="topbar"] {
-    background: linear-gradient(180deg, rgba(30,22,14,0.95), rgba(20,14,9,0.95)) !important;
-    border-bottom: 1px solid rgba(212,175,55,0.35) !important;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
-  }
-
-  /* Значки ресурсов — золотые */
-  [class*="resource"] span, [class*="Resource"] span {
-    color: #f4d77a;
-  }
-
-  /* Плавное появление */
-  * {
-    animation-fill-mode: both;
-  }
-
-  /* Скроллбар в средневековом стиле */
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-track { background: #1a1410; }
-  ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, #6b4f1d, #3d2c0f);
-    border-radius: 6px;
-    border: 1px solid rgba(212,175,55,0.3);
-  }
-  ::-webkit-scrollbar-thumb:hover { background: #8a6a26; }
-
-  /* Неоновая подсветка для важных надписей */
-  [class*="title"], [class*="Title"] {
-    letter-spacing: 1px;
-  }
-`}</style>
+                <span className="section-n
+                Полное обновление App.tsx — стили, значки, карточки
