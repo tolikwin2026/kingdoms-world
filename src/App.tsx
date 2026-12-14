@@ -377,11 +377,16 @@ export default function App() {
 
       {/* Основная сцена */}
       <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 140px)', display: 'flex' }}>
-        <div style={{ flex: 1, position: 'relative' }}>
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {/* ГОРОД — спрайты зданий */}
           {view === 'city' && (
-            <div style={{ position: 'absolute', inset: 0 }}>
+            <div style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+            }}>
               {(Object.keys(BUILDINGS) as BuildingKey[]).map(key => {
                 const def = BUILDINGS[key];
                 const lvl = levels[key];
@@ -404,6 +409,7 @@ export default function App() {
                       alignItems: 'center',
                       opacity: isBuilt ? 1 : 0.45,
                       filter: isBuilt ? 'none' : 'grayscale(0.7)',
+                      zIndex: 10,
                     }}
                   >
                     <img
@@ -415,8 +421,13 @@ export default function App() {
                         objectFit: 'contain',
                         filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.6))',
                         transition: 'transform 0.2s ease',
+                        display: 'block',
                       }}
-                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                      onError={(e) => {
+                        const img = e.target as HTMLImageElement;
+                        img.style.display = 'none';
+                        console.error('Не загрузилась картинка:', def.image);
+                      }}
                     />
                     <div style={{
                       marginTop: -8,
@@ -553,8 +564,7 @@ export default function App() {
           <div onClick={e => e.stopPropagation()} style={{ width: 'min(440px, 92vw)', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)', maxHeight: '92vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
               <img src={BUILDINGS[selectedBuilding].image} alt={BUILDINGS[selectedBuilding].name}
-                style={{ width: 80, height: 80, objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.6))' }}
-                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                style={{ width: 80, height: 80, objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.6))' }} />
               <div>
                 <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700 }}>
                   {BUILDINGS[selectedBuilding].name}
