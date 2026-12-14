@@ -22,7 +22,7 @@ type BuildingDef = {
   desc: string;
 };
 
-type Building = { type: BuildingKey; level: number };
+// type Building = { type: BuildingKey; level: number };
 
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 
