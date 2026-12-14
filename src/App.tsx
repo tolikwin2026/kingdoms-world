@@ -396,12 +396,14 @@ export default function App() {
   return (
     <div style={{
       minHeight: '100vh',
+      width: '100vw',
       background: 'radial-gradient(circle at 50% 0%, #2a1f14 0%, #120d08 60%)',
       color: '#f0e6d2',
       fontFamily: 'Georgia, "Times New Roman", serif',
-      padding: '20px',
+      padding: '20px 30px',
+      boxSizing: 'border-box',
     }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+      <div style={{ maxWidth: 1200, margin: '0 auto', width: '100%' }}>
 
         {/* Шапка */}
         <header style={{
