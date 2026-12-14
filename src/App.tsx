@@ -22,73 +22,112 @@ type Building = {
 function SplashScreen({ onEnter }: { onEnter: () => void }) {
   return (
     <div style={{
-      position: 'fixed', inset: 0, background: '#000',
-      display: 'flex', flexDirection: 'column',
-      alignItems: 'center', justifyContent: 'center',
-      fontFamily: 'Georgia, serif', color: '#f0e6d2',
-      overflow: 'hidden', zIndex: 9999,
+      position: 'fixed',
+      inset: 0,
+      width: '100vw',
+      height: '100vh',
+      background: '#000',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      fontFamily: 'Georgia, serif',
+      color: '#f0e6d2',
+      overflow: 'hidden',
+      zIndex: 9999,
     }}>
+      {/* Картинка на весь экран */}
+      <img
+        src="https://images.openai.com/static-rsc-4/525jliAVD35ByVHnyxph8SDtfFHBmQc9kV3avfcTBR01dkk1sGZuRPeIn8nCuEabNCNHNUx9obOgDqIwCCYwaLzcJPXqHMpXz_X_UkmS7utTnaA-avf4vJtUOMAl2QHSjCPv8BaxqusX86r1y5Av1URNKeRl4HkaUnIL13bd2__mj7zs6A1wQiDYlMpBwV04?purpose=fullsize"
+        alt="Королевство"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+        }}
+      />
+
+      {/* Затемнение по краям для читаемости текста */}
       <div style={{
-        position: 'relative',
-        width: 'min(520px, 90vw)', aspectRatio: '9 / 13',
-        borderRadius: 20, border: '4px solid #c9a227',
-        boxShadow: '0 0 80px rgba(232,197,71,0.5)',
-        overflow: 'hidden',
+        position: 'absolute',
+        inset: 0,
+        background:
+          'linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.15) 40%, rgba(0,0,0,0.55) 70%, rgba(0,0,0,0.85) 100%)',
+        pointerEvents: 'none',
+      }} />
+
+      {/* Название — компактная плашка сверху, НЕ закрывает замок */}
+      <div style={{
+        position: 'absolute',
+        top: '8%',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        padding: '10px 32px',
+        borderRadius: 40,
+        background: 'rgba(20, 35, 20, 0.85)',
+        border: '2px solid #e8c547',
+        boxShadow: '0 0 30px rgba(232,197,71,0.5)',
+        textAlign: 'center',
+        backdropFilter: 'blur(4px)',
       }}>
-        <img
-          src="https://images.openai.com/static-rsc-4/525jliAVD35ByVHnyxph8SDtfFHBmQc9kV3avfcTBR01dkk1sGZuRPeIn8nCuEabNCNHNUx9obOgDqIwCCYwaLzcJPXqHMpXz_X_UkmS7utTnaA-avf4vJtUOMAl2QHSjCPv8BaxqusX86r1y5Av1URNKeRl4HkaUnIL13bd2__mj7zs6A1wQiDYlMpBwV04?purpose=fullsize"
-          alt="Королевство"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-        />
         <div style={{
-          position: 'absolute', inset: 0,
-          background: 'linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.75) 100%)',
-          pointerEvents: 'none',
-        }} />
-        <div style={{
-          position: 'absolute', top: '42%', left: '50%',
-          transform: 'translate(-50%, -50%)',
-          width: 'min(400px, 82%)', padding: '18px 22px',
-          borderRadius: '50%',
-          background: 'radial-gradient(ellipse, rgba(20,40,20,0.92), rgba(8,20,8,0.95))',
-          border: '3px solid #e8c547', textAlign: 'center',
-          boxShadow: '0 0 30px rgba(232,197,71,0.65)',
+          fontSize: 'clamp(16px, 2.2vw, 24px)',
+          letterSpacing: '0.08em',
+          color: '#e8c547',
+          fontWeight: 700,
+          textShadow: '0 2px 8px rgba(0,0,0,0.9)',
+          whiteSpace: 'nowrap',
         }}>
-          <div style={{
-            fontSize: 'clamp(18px, 3.2vw, 30px)', letterSpacing: '0.06em',
-            color: '#e8c547', textShadow: '0 2px 12px rgba(232,197,71,0.8)',
-          }}>
-            Королевство<br />Светлой Короны
-          </div>
-          <div style={{
-            marginTop: 6, fontSize: 11, letterSpacing: '0.35em', color: '#b8a888',
-          }}>
-            ЛЕГЕНДА НАЧИНАЕТСЯ ЗДЕСЬ
-          </div>
+          Королевство Светлой Короны
         </div>
         <div style={{
-          position: 'absolute', bottom: 16, left: '50%',
-          transform: 'translateX(-50%)',
+          marginTop: 2,
+          fontSize: 10,
+          letterSpacing: '0.35em',
+          color: '#b8a888',
         }}>
-          <button
-            onClick={onEnter}
-            style={{
-              padding: '10px 30px', fontSize: 14, letterSpacing: '0.1em',
-              fontFamily: 'Georgia, serif', fontWeight: 700,
-              background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
-              color: '#1a1410', border: '2px solid #c9a227',
-              borderRadius: 6, cursor: 'pointer',
-              boxShadow: '0 6px 20px rgba(232,197,71,0.5)',
-            }}
-          >
-            ⚔ ВОЙТИ В КОРОЛЕВСТВО ⚔
-          </button>
+          ЛЕГЕНДА НАЧИНАЕТСЯ ЗДЕСЬ
         </div>
       </div>
+
+      {/* Кнопка входа внизу */}
       <div style={{
-        marginTop: 16, fontSize: 12, letterSpacing: '0.25em', color: '#a89878',
+        position: 'absolute',
+        bottom: '10%',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 14,
       }}>
-        ВОЕННО-ЭКОНОМИЧЕСКАЯ ОНЛАЙН СТРАТЕГИЯ
+        <button
+          onClick={onEnter}
+          style={{
+            padding: '14px 44px',
+            fontSize: 16,
+            letterSpacing: '0.12em',
+            fontFamily: 'Georgia, serif',
+            fontWeight: 700,
+            background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+            color: '#1a1410',
+            border: '2px solid #c9a227',
+            borderRadius: 8,
+            cursor: 'pointer',
+            boxShadow: '0 6px 30px rgba(232,197,71,0.6)',
+          }}
+        >
+          ⚔ ВОЙТИ В КОРОЛЕВСТВО ⚔
+        </button>
+        <div style={{
+          fontSize: 11,
+          letterSpacing: '0.3em',
+          color: '#c8b898',
+          textShadow: '0 1px 4px rgba(0,0,0,0.9)',
+        }}>
+          ВОЕННО-ЭКОНОМИЧЕСКАЯ ОНЛАЙН СТРАТЕГИЯ
+        </div>
       </div>
     </div>
   );
