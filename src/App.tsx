@@ -164,15 +164,15 @@ export default function App() {
   const [storageLimit, setStorageLimit] = useState(2000);
   const [cityLevel, setCityLevel] = useState(1);
 
-  // Город — сетка 6×6 (36 клеток)
+  // Город — сетка 6×6
   const [grid, setGrid] = useState<Cell[]>(() => {
     const g: Cell[] = Array(36).fill(null);
-    g[14] = { type: 'townhall', level: 1 }; // Ратуша в центре
+    g[14] = { type: 'townhall', level: 1 };
     return g;
   });
 
-  // Карта мира — сетка 10×10
-  const [mapCells, setMapCells] = useState<MapCell[]>(() => {
+  // Карта мира — сетка 10×10 (без setMapCells!)
+  const [mapCells] = useState<MapCell[]>(() => {
     const cells: MapCell[] = [];
     for (let y = 0; y < 10; y++) {
       for (let x = 0; x < 10; x++) {
@@ -198,7 +198,6 @@ export default function App() {
     setLog(prev => [`[${time}] ${msg}`, ...prev].slice(0, 30));
   };
 
-  // Производство каждые 3 секунды
   useEffect(() => {
     if (stage !== 'game') return;
     const interval = setInterval(() => {
@@ -386,7 +385,6 @@ export default function App() {
 
       {/* Основная сцена */}
       <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 140px)', display: 'flex' }}>
-        {/* Левая часть: город / карта / армия */}
         <div style={{ flex: 1, position: 'relative' }}>
 
           {/* ГОРОД — сетка 6×6 */}
@@ -401,18 +399,11 @@ export default function App() {
                   return (
                     <button
                       key={idx}
-                      onClick={() => {
-                        if (cell) setSelectedCell(idx);
-                        else setSelectedCell(idx);
-                      }}
+                      onClick={() => setSelectedCell(idx)}
                       style={{
                         aspectRatio: '1',
-                        background: cell
-                          ? 'rgba(30,22,16,0.92)'
-                          : 'rgba(20,14,8,0.6)',
-                        border: cell
-                          ? '2px solid #c9a227'
-                          : '2px dashed #4a3a26',
+                        background: cell ? 'rgba(30,22,16,0.92)' : 'rgba(20,14,8,0.6)',
+                        border: cell ? '2px solid #c9a227' : '2px dashed #4a3a26',
                         borderRadius: 10,
                         cursor: 'pointer',
                         display: 'flex', flexDirection: 'column',
