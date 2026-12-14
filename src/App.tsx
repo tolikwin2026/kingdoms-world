@@ -35,7 +35,6 @@ function SplashScreen({ onEnter }: { onEnter: () => void }) {
       overflow: 'hidden',
       zIndex: 9999,
     }}>
-      {/* Картинка на весь экран */}
       <img
         src="/scenario-inspired-by-videogame.jpg"
         alt="Королевство"
@@ -47,8 +46,6 @@ function SplashScreen({ onEnter }: { onEnter: () => void }) {
           objectFit: 'cover',
         }}
       />
-
-      {/* Затемнение по краям */}
       <div style={{
         position: 'absolute',
         inset: 0,
@@ -57,7 +54,7 @@ function SplashScreen({ onEnter }: { onEnter: () => void }) {
         pointerEvents: 'none',
       }} />
 
-      {/* Название — компактная плашка сверху */}
+      {/* Название */}
       <div style={{
         position: 'absolute',
         top: '8%',
@@ -91,7 +88,7 @@ function SplashScreen({ onEnter }: { onEnter: () => void }) {
         </div>
       </div>
 
-      {/* Кнопка входа внизу */}
+      {/* Кнопка входа */}
       <div style={{
         position: 'absolute',
         bottom: '10%',
@@ -133,10 +130,173 @@ function SplashScreen({ onEnter }: { onEnter: () => void }) {
   );
 }
 
+// ============ ФОРМА ВХОДА ============
+function LoginScreen({ onLogin }: { onLogin: (name: string) => void }) {
+  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    onLogin(name.trim());
+  };
+
+  return (
+    <div style={{
+      position: 'fixed',
+      inset: 0,
+      width: '100vw',
+      height: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      fontFamily: 'Georgia, serif',
+      color: '#f0e6d2',
+      overflow: 'hidden',
+      zIndex: 9999,
+    }}>
+      <img
+        src="/scenario-inspired-by-videogame.jpg"
+        alt="Королевство"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          filter: 'blur(3px) brightness(0.6)',
+        }}
+      />
+
+      <form
+        onSubmit={handleSubmit}
+        style={{
+          position: 'relative',
+          zIndex: 10,
+          width: 'min(420px, 90vw)',
+          background: 'linear-gradient(180deg, rgba(40,30,18,0.95), rgba(20,14,8,0.98))',
+          border: '3px solid #c9a227',
+          borderRadius: 14,
+          padding: '28px 26px',
+          boxShadow: '0 20px 60px rgba(0,0,0,0.85), 0 0 40px rgba(232,197,71,0.25)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+        }}
+      >
+        <div style={{
+          textAlign: 'center',
+          fontSize: 22,
+          color: '#e8c547',
+          letterSpacing: '0.08em',
+          fontWeight: 700,
+          textShadow: '0 2px 8px rgba(0,0,0,0.9)',
+        }}>
+          Вход в королевство
+        </div>
+
+        <div style={{
+          textAlign: 'center',
+          fontSize: 11,
+          letterSpacing: '0.3em',
+          color: '#b8a888',
+          marginBottom: 8,
+        }}>
+          ВЛАДЫКА, ПРЕДСТАВЬТЕСЬ
+        </div>
+
+        <label style={{ fontSize: 13, color: '#c8b898' }}>
+          Имя правителя
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Владыка новых земель"
+            autoFocus
+            style={{
+              width: '100%',
+              marginTop: 6,
+              padding: '10px 12px',
+              background: '#1a1410',
+              border: '1px solid #4a3a26',
+              borderRadius: 6,
+              color: '#f0e6d2',
+              fontSize: 15,
+              fontFamily: 'Georgia, serif',
+              outline: 'none',
+            }}
+          />
+        </label>
+
+        <label style={{ fontSize: 13, color: '#c8b898' }}>
+          Пароль
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••"
+            style={{
+              width: '100%',
+              marginTop: 6,
+              padding: '10px 12px',
+              background: '#1a1410',
+              border: '1px solid #4a3a26',
+              borderRadius: 6,
+              color: '#f0e6d2',
+              fontSize: 15,
+              fontFamily: 'Georgia, serif',
+              outline: 'none',
+            }}
+          />
+        </label>
+
+        <button
+          type="submit"
+          style={{
+            marginTop: 6,
+            padding: '12px 0',
+            fontSize: 15,
+            letterSpacing: '0.12em',
+            fontFamily: 'Georgia, serif',
+            fontWeight: 700,
+            background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+            color: '#1a1410',
+            border: '2px solid #c9a227',
+            borderRadius: 8,
+            cursor: 'pointer',
+            boxShadow: '0 6px 24px rgba(232,197,71,0.5)',
+          }}
+        >
+          ⚔ ВОЙТИ ⚔
+        </button>
+
+        <div style={{
+          textAlign: 'center',
+          fontSize: 12,
+          color: '#a89878',
+          marginTop: 4,
+        }}>
+          Нет аккаунта?{' '}
+          <span
+            style={{
+              color: '#e8c547',
+              cursor: 'pointer',
+              textDecoration: 'underline',
+            }}
+            onClick={() => alert('Регистрация скоро появится!')}
+          >
+            Зарегистрироваться
+          </span>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 // ============ ГЛАВНЫЙ КОМПОНЕНТ ============
 export default function App() {
-  const [showSplash, setShowSplash] = useState(true);
-  const rulerName = 'Владыка новых земель';
+  const [stage, setStage] = useState<'splash' | 'login' | 'game'>('splash');
+  const [rulerName, setRulerName] = useState('Владыка новых земель');
 
   const [resources, setResources] = useState<Resources>({
     gold: 1000,
@@ -168,7 +328,6 @@ export default function App() {
     },
   });
 
-  // Производство каждые 5 секунд
   useEffect(() => {
     const interval = setInterval(() => {
       setResources(prev => {
@@ -217,9 +376,20 @@ export default function App() {
     }));
   };
 
-  // ============ ЗАСТАВКА ============
-  if (showSplash) {
-    return <SplashScreen onEnter={() => setShowSplash(false)} />;
+  // ============ ЭТАПЫ ============
+  if (stage === 'splash') {
+    return <SplashScreen onEnter={() => setStage('login')} />;
+  }
+
+  if (stage === 'login') {
+    return (
+      <LoginScreen
+        onLogin={(name) => {
+          setRulerName(name);
+          setStage('game');
+        }}
+      />
+    );
   }
 
   // ============ ОСНОВНАЯ ИГРА ============
