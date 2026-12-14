@@ -79,7 +79,7 @@ function SplashScreen({ onEnter }: { onEnter: () => void }) {
           textShadow: '0 2px 8px rgba(0,0,0,0.9)',
           whiteSpace: 'nowrap',
         }}>
-          Королевство Светлой Короны
+          Мир королевств
         </div>
         <div style={{
           marginTop: 2,
