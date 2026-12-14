@@ -568,4 +568,184 @@ export default function App() {
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: 22, border: '1px solid #4a3a26', flexShrink: 0,
                     }}>{def.icon}</div>
-                    <div style={{ textAlign: 'left', flex
+                    <div style={{ textAlign: 'left', flex: 1 }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#e8c547' }}>{def.name}</div>
+                      <div style={{ fontSize: 11, color: '#a89878' }}>
+                        {lvl > 0 ? `УР. ${lvl} / ${def.maxLevel}` : 'Не построено'}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {view === 'map' && (
+            <div style={{
+              position: 'absolute', inset: 0,
+              display: 'flex', flexDirection: 'column',
+              alignItems: 'center', justifyContent: 'center',
+              padding: 30, overflow: 'auto',
+            }}>
+              <h2 style={{ fontSize: 28, color: '#e8c547', marginBottom: 20, textShadow: '0 2px 8px rgba(0,0,0,0.9)' }}>
+                Карта мира
+              </h2>
+              <div style={{
+                display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                gap: 14, maxWidth: 900, width: '100%',
+              }}>
+                {[
+                  { name: 'Светлый Дол', owner: 'player', color: '#6ba368' },
+                  { name: 'Тёмный Лес', owner: 'neutral', color: '#3f6b3a' },
+                  { name: 'Каменный Кряж', owner: 'neutral', color: '#7a7a7a' },
+                  { name: 'Солёные Пустоши', owner: 'enemy', color: '#d9a441' },
+                  { name: 'Золотые Луга', owner: 'player', color: '#8a9a3a' },
+                  { name: 'Северные Пики', owner: 'neutral', color: '#5a6a7a' },
+                ].map(r => (
+                  <div key={r.name} style={{
+                    background: r.color, borderRadius: 10,
+                    border: r.owner === 'player' ? '3px solid #e8c547' : '2px solid #4a3a26',
+                    padding: 14, minHeight: 100, cursor: 'pointer',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
+                  }}>
+                    <div style={{ fontWeight: 700, color: '#1a1410', fontSize: 16 }}>{r.name}</div>
+                    <div style={{ fontSize: 13, color: '#1a1410', opacity: 0.9, marginTop: 6 }}>
+                      {r.owner === 'player' ? '👑 Ваше' : r.owner === 'enemy' ? '⚔️ Враг' : '🕊️ Нейтрал'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {view === 'army' && (
+            <div style={{
+              position: 'absolute', inset: 0,
+              display: 'flex', flexDirection: 'column',
+              alignItems: 'center', justifyContent: 'center',
+              padding: 30, overflow: 'auto', gap: 16,
+            }}>
+              <h2 style={{ fontSize: 26, color: '#e8c547', textShadow: '0 2px 8px rgba(0,0,0,0.9)' }}>Армия</h2>
+              <div style={{
+                display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                gap: 12, maxWidth: 800, width: '100%',
+              }}>
+                {(Object.keys(UNITS) as UnitKey[]).map(k => {
+                  const u = UNITS[k];
+                  return (
+                    <div key={k} style={{
+                      background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227',
+                      borderRadius: 12, padding: 14,
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                        <div style={{ fontSize: 28 }}>{u.icon}</div>
+                        <div>
+                          <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700 }}>{u.name}</div>
+                          <div style={{ fontSize: 12, color: '#a89878' }}>В строю: {army[k]}</div>
+                        </div>
+                      </div>
+                      <div style={{ fontSize: 12, color: '#c8b898', marginBottom: 8 }}>
+                        Атака {u.atk} · Защита {u.def} · HP {u.hp}
+                      </div>
+                      <button onClick={() => recruit(k)} style={{
+                        width: '100%', padding: '8px 0',
+                        background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+                        color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8,
+                        fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 13,
+                      }}>
+                        Нанять (🪙 {u.cost.gold} · 🌾 {u.cost.food})
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+              <button onClick={attackEnemy} style={{
+                padding: '12px 30px', fontSize: 15, letterSpacing: '0.1em',
+                fontFamily: 'Georgia, serif', fontWeight: 700,
+                background: 'linear-gradient(180deg, #b84a3a, #8a2a1a)',
+                color: '#fff', border: '2px solid #e74c3c',
+                borderRadius: 8, cursor: 'pointer',
+                boxShadow: '0 6px 20px rgba(184,74,58,0.5)',
+              }}>
+                ⚔ АТАКОВАТЬ ВРАГА
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Правая панель: лог событий */}
+        <div style={{
+          width: 260, background: 'rgba(20,14,8,0.9)',
+          borderLeft: '2px solid #c9a227', padding: 12,
+          display: 'flex', flexDirection: 'column', gap: 8,
+        }}>
+          <div style={{ fontSize: 12, letterSpacing: '0.25em', color: '#a89878' }}>📜 СОБЫТИЯ</div>
+          <div style={{
+            flex: 1, overflowY: 'auto',
+            background: '#0d0804', borderRadius: 8, padding: 8,
+            fontSize: 11, lineHeight: 1.5,
+            fontFamily: 'monospace',
+          }}>
+            {log.length === 0 && <div style={{ color: '#5a4a3a' }}>Пока пусто...</div>}
+            {log.map((line, i) => (
+              <div key={i} style={{ color: '#c8b898', marginBottom: 3 }}>{line}</div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Нижняя панель: переключение вкладок */}
+      <div style={{
+        position: 'absolute', bottom: 14, left: '50%',
+        transform: 'translateX(-50%)', zIndex: 10,
+        display: 'flex', gap: 10,
+      }}>
+        {[
+          { key: 'city', label: '🏰 ГОРОД' },
+          { key: 'map', label: '🗺 КАРТА' },
+          { key: 'army', label: '⚔ АРМИЯ' },
+        ].map(t => (
+          <button key={t.key} onClick={() => setView(t.key as any)} style={{
+            padding: '10px 22px', fontSize: 13, letterSpacing: '0.08em',
+            fontFamily: 'Georgia, serif', fontWeight: 700,
+            background: view === t.key
+              ? 'linear-gradient(180deg, #f5d76e, #b8860b)'
+              : 'rgba(30,22,16,0.9)',
+            color: view === t.key ? '#1a1410' : '#c8b898',
+            border: '2px solid #c9a227', borderRadius: 10, cursor: 'pointer',
+            boxShadow: view === t.key ? '0 6px 20px rgba(232,197,71,0.5)' : 'none',
+          }}>{t.label}</button>
+        ))}
+      </div>
+
+      {/* Модальное окно боя */}
+      {battleReport && (
+        <div onClick={() => setBattleReport(null)} style={{
+          position: 'absolute', inset: 0, zIndex: 30,
+          background: 'rgba(0,0,0,0.75)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <div onClick={e => e.stopPropagation()} style={{
+            width: 'min(440px, 92vw)',
+            background: 'linear-gradient(160deg, #2a1f14, #1e1610)',
+            border: '3px solid #e8c547', borderRadius: 14,
+            padding: 24, boxShadow: '0 20px 60px rgba(0,0,0,0.85)',
+          }}>
+            <div style={{ fontSize: 20, color: '#e8c547', fontWeight: 700, marginBottom: 12, textAlign: 'center' }}>
+              Результат битвы
+            </div>
+            <div style={{ whiteSpace: 'pre-line', fontSize: 14, color: '#f0e6d2', marginBottom: 16, lineHeight: 1.6 }}>
+              {battleReport}
+            </div>
+            <button onClick={() => setBattleReport(null)} style={{
+              width: '100%', padding: '10px 0',
+              background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+              color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8,
+              fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer',
+            }}>ПОНЯТНО</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
