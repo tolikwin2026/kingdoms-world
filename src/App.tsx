@@ -64,14 +64,14 @@ const RACES: Record<RaceKey, RaceDef> = {
 };
 
 const BUILDINGS: Record<BuildingKey, BuildingDef> = {
-  townhall:  { name: 'Ратуша',          icon: '🏛', image: '/ратуша.png',       maxLevel: 5, cost: { wood: 100, stone: 80, gold: 50 }, desc: 'Увеличивает лимит построек', x: 50, y: 38, size: 200 },
-  sawmill:   { name: 'Лесопилка',       icon: '🪵', image: '/лесопилка.png',    maxLevel: 5, cost: { wood: 60, stone: 40 }, prod: { wood: 8 }, desc: '+8 дерева/тик', x: 20, y: 68, size: 160 },
-  quarry:    { name: 'Карьер',           icon: '🪨', image: '/карьер.png',       maxLevel: 5, cost: { wood: 60, stone: 40 }, prod: { stone: 6 }, desc: '+6 камня/тик', x: 30, y: 86, size: 160 },
-  farm:      { name: 'Ферма',           icon: '🌾', image: '/ферма.png',        maxLevel: 5, cost: { wood: 50, stone: 30 }, prod: { food: 10 }, desc: '+10 еды/тик', x: 70, y: 82, size: 170 },
-  goldmine:  { name: 'Золотая шахта',   icon: '🪙', image: '/шахта.png',        maxLevel: 5, cost: { wood: 80, stone: 60 }, prod: { gold: 6 }, desc: '+6 золота/тик', x: 80, y: 58, size: 160 },
-  barracks:  { name: 'Казарма',         icon: '⚔', image: '/казарма.png',      maxLevel: 5, cost: { wood: 120, stone: 100, gold: 80 }, desc: 'Позволяет нанимать войска', x: 65, y: 30, size: 170 },
-  warehouse: { name: 'Склад',           icon: '📦', image: '/склад.png',        maxLevel: 5, cost: { wood: 70, stone: 50 }, desc: 'Увеличивает лимит хранения', x: 35, y: 40, size: 150 },
-  alchemist: { name: 'Лаборатория',     icon: '🔬', image: '/лаборатория.png',  maxLevel: 5, cost: { wood: 100, stone: 80, gold: 60 }, prod: { science: 4 }, desc: '+4 науки/тик', x: 52, y: 62, size: 160 },
+  townhall:  { name: 'Ратуша',          icon: '🏛', image: '/townhall.png',  maxLevel: 5, cost: { wood: 100, stone: 80, gold: 50 }, desc: 'Увеличивает лимит построек', x: 50, y: 38, size: 200 },
+  sawmill:   { name: 'Лесопилка',       icon: '🪵', image: '/sawmill.png',   maxLevel: 5, cost: { wood: 60, stone: 40 }, prod: { wood: 8 }, desc: '+8 дерева/тик', x: 20, y: 68, size: 160 },
+  quarry:    { name: 'Карьер',           icon: '🪨', image: '/quarry.png',    maxLevel: 5, cost: { wood: 60, stone: 40 }, prod: { stone: 6 }, desc: '+6 камня/тик', x: 30, y: 86, size: 160 },
+  farm:      { name: 'Ферма',           icon: '🌾', image: '/farm.png',      maxLevel: 5, cost: { wood: 50, stone: 30 }, prod: { food: 10 }, desc: '+10 еды/тик', x: 70, y: 82, size: 170 },
+  goldmine:  { name: 'Золотая шахта',   icon: '🪙', image: '/goldmine.png',  maxLevel: 5, cost: { wood: 80, stone: 60 }, prod: { gold: 6 }, desc: '+6 золота/тик', x: 80, y: 58, size: 160 },
+  barracks:  { name: 'Казарма',         icon: '⚔', image: '/barracks.png',  maxLevel: 5, cost: { wood: 120, stone: 100, gold: 80 }, desc: 'Позволяет нанимать войска', x: 65, y: 30, size: 170 },
+  warehouse: { name: 'Склад',           icon: '📦', image: '/warehouse.png', maxLevel: 5, cost: { wood: 70, stone: 50 }, desc: 'Увеличивает лимит хранения', x: 35, y: 40, size: 150 },
+  alchemist: { name: 'Лаборатория',     icon: '🔬', image: '/alchemist.png', maxLevel: 5, cost: { wood: 100, stone: 80, gold: 60 }, prod: { science: 4 }, desc: '+4 науки/тик', x: 52, y: 62, size: 160 },
 };
 
 const UNITS: Record<UnitKey, UnitDef> = {
@@ -166,13 +166,11 @@ export default function App() {
   const [storageLimit, setStorageLimit] = useState(2000);
   const [cityLevel, setCityLevel] = useState(1);
 
-  // Уровни зданий
   const [levels, setLevels] = useState<Record<BuildingKey, number>>({
     townhall: 1, sawmill: 1, quarry: 1, farm: 1,
     goldmine: 1, barracks: 0, warehouse: 0, alchemist: 0,
   });
 
-  // Карта мира
   const [mapCells] = useState<MapCell[]>(() => {
     const cells: MapCell[] = [];
     for (let y = 0; y < 10; y++) {
