@@ -16,13 +16,15 @@ type BuildingKey =
 type BuildingDef = {
   name: string;
   icon: string;
+  image: string;
   maxLevel: number;
   cost: Partial<Resources>;
   prod?: Partial<Resources>;
   desc: string;
+  x: number; // позиция в городе (в %)
+  y: number;
+  size: number; // размер спрайта (px)
 };
-
-type Cell = { type: BuildingKey; level: number } | null;
 
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 
@@ -62,14 +64,14 @@ const RACES: Record<RaceKey, RaceDef> = {
 };
 
 const BUILDINGS: Record<BuildingKey, BuildingDef> = {
-  townhall:  { name: 'Ратуша',          icon: '🏛', maxLevel: 5, cost: { wood: 100, stone: 80, gold: 50 }, desc: 'Увеличивает лимит построек' },
-  sawmill:   { name: 'Лесопилка',       icon: '🪵', maxLevel: 5, cost: { wood: 60, stone: 40 }, prod: { wood: 8 }, desc: '+8 дерева/тик' },
-  quarry:    { name: 'Каменоломня',     icon: '🪨', maxLevel: 5, cost: { wood: 60, stone: 40 }, prod: { stone: 6 }, desc: '+6 камня/тик' },
-  farm:      { name: 'Ферма',           icon: '🌾', maxLevel: 5, cost: { wood: 50, stone: 30 }, prod: { food: 10 }, desc: '+10 еды/тик' },
-  goldmine:  { name: 'Золотая шахта',   icon: '🪙', maxLevel: 5, cost: { wood: 80, stone: 60 }, prod: { gold: 6 }, desc: '+6 золота/тик' },
-  barracks:  { name: 'Казарма',         icon: '⚔', maxLevel: 5, cost: { wood: 120, stone: 100, gold: 80 }, desc: 'Позволяет нанимать войска' },
-  warehouse: { name: 'Склад',           icon: '📦', maxLevel: 5, cost: { wood: 70, stone: 50 }, desc: 'Увеличивает лимит хранения' },
-  alchemist: { name: 'Лаборатория',     icon: '🔬', maxLevel: 5, cost: { wood: 100, stone: 80, gold: 60 }, prod: { science: 4 }, desc: '+4 науки/тик' },
+  townhall:  { name: 'Ратуша',          icon: '🏛', image: '/ратуша.png',       maxLevel: 5, cost: { wood: 100, stone: 80, gold: 50 }, desc: 'Увеличивает лимит построек', x: 50, y: 30, size: 180 },
+  sawmill:   { name: 'Лесопилка',       icon: '🪵', image: '/лесопилка.png',    maxLevel: 5, cost: { wood: 60, stone: 40 }, prod: { wood: 8 }, desc: '+8 дерева/тик', x: 20, y: 55, size: 150 },
+  quarry:    { name: 'Карьер',           icon: '🪨', image: '/карьер.png',       maxLevel: 5, cost: { wood: 60, stone: 40 }, prod: { stone: 6 }, desc: '+6 камня/тик', x: 30, y: 75, size: 150 },
+  farm:      { name: 'Ферма',           icon: '🌾', image: '/ферма.png',        maxLevel: 5, cost: { wood: 50, stone: 30 }, prod: { food: 10 }, desc: '+10 еды/тик', x: 70, y: 70, size: 160 },
+  goldmine:  { name: 'Золотая шахта',   icon: '🪙', image: '/шахта.png',        maxLevel: 5, cost: { wood: 80, stone: 60 }, prod: { gold: 6 }, desc: '+6 золота/тик', x: 80, y: 45, size: 150 },
+  barracks:  { name: 'Казарма',         icon: '⚔', image: '/казарма.png',      maxLevel: 5, cost: { wood: 120, stone: 100, gold: 80 }, desc: 'Позволяет нанимать войска', x: 65, y: 20, size: 160 },
+  warehouse: { name: 'Склад',           icon: '📦', image: '/склад.png',        maxLevel: 5, cost: { wood: 70, stone: 50 }, desc: 'Увеличивает лимит хранения', x: 35, y: 25, size: 140 },
+  alchemist: { name: 'Лаборатория',     icon: '🔬', image: '/лаборатория.png',  maxLevel: 5, cost: { wood: 100, stone: 80, gold: 60 }, prod: { science: 4 }, desc: '+4 науки/тик', x: 50, y: 55, size: 150 },
 };
 
 const UNITS: Record<UnitKey, UnitDef> = {
@@ -164,14 +166,13 @@ export default function App() {
   const [storageLimit, setStorageLimit] = useState(2000);
   const [cityLevel, setCityLevel] = useState(1);
 
-  // Город — сетка 6×6
-  const [grid, setGrid] = useState<Cell[]>(() => {
-    const g: Cell[] = Array(36).fill(null);
-    g[14] = { type: 'townhall', level: 1 };
-    return g;
+  // Уровни зданий (без сетки — просто уровни)
+  const [levels, setLevels] = useState<Record<BuildingKey, number>>({
+    townhall: 1, sawmill: 1, quarry: 1, farm: 1,
+    goldmine: 1, barracks: 0, warehouse: 0, alchemist: 0,
   });
 
-  // Карта мира — сетка 10×10 (без setMapCells!)
+  // Карта мира
   const [mapCells] = useState<MapCell[]>(() => {
     const cells: MapCell[] = [];
     for (let y = 0; y < 10; y++) {
@@ -190,7 +191,7 @@ export default function App() {
 
   const [army, setArmy] = useState<Record<UnitKey, number>>({ warrior: 0, archer: 0, cavalry: 0 });
   const [log, setLog] = useState<string[]>([]);
-  const [selectedCell, setSelectedCell] = useState<number | null>(null);
+  const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [battleReport, setBattleReport] = useState<string | null>(null);
 
   const addLog = (msg: string) => {
@@ -203,12 +204,13 @@ export default function App() {
     const interval = setInterval(() => {
       const raceDef = RACES[race];
       const prod = { gold: 0, wood: 0, stone: 0, food: 0, science: 0 };
-      grid.forEach(cell => {
-        if (!cell) return;
-        const def = BUILDINGS[cell.type];
+      (Object.keys(levels) as BuildingKey[]).forEach(key => {
+        const lvl = levels[key];
+        if (lvl <= 0) return;
+        const def = BUILDINGS[key];
         if (def.prod) {
           for (const [res, val] of Object.entries(def.prod)) {
-            prod[res as keyof Resources] += (val as number) * cell.level;
+            prod[res as keyof Resources] += (val as number) * lvl;
           }
         }
       });
@@ -226,7 +228,7 @@ export default function App() {
       setPopulation(prev => Math.min(prev + 1, maxPopulation));
     }, 3000);
     return () => clearInterval(interval);
-  }, [stage, grid, race, storageLimit, maxPopulation]);
+  }, [stage, levels, race, storageLimit, maxPopulation]);
 
   const canPay = (cost: Partial<Resources>) => {
     for (const [res, val] of Object.entries(cost)) {
@@ -245,24 +247,17 @@ export default function App() {
     });
   };
 
-  const buildOnCell = (index: number, key: BuildingKey) => {
+  const upgradeBuilding = (key: BuildingKey) => {
     const def = BUILDINGS[key];
-    const currentLvl = grid[index]?.level ?? 0;
+    const currentLvl = levels[key];
     if (currentLvl >= def.maxLevel) { addLog(`${def.name}: максимальный уровень`); return; }
-    const totalBuildings = grid.filter(c => c !== null).length;
-    const maxBuildings = (grid.find(c => c?.type === 'townhall')?.level ?? 1) * 5 + 3;
-    if (currentLvl === 0 && totalBuildings >= maxBuildings) { addLog(`Лимит построек: ${maxBuildings}. Улучшите Ратушу.`); return; }
     const cost: Partial<Resources> = {};
     for (const [res, val] of Object.entries(def.cost)) {
       cost[res as keyof Resources] = Math.floor((val as number) * (currentLvl === 0 ? 1 : currentLvl * 0.8));
     }
     if (!canPay(cost)) { addLog(`Не хватает ресурсов для ${def.name}`); return; }
     pay(cost);
-    setGrid(prev => {
-      const next = [...prev];
-      next[index] = { type: key, level: currentLvl + 1 };
-      return next;
-    });
+    setLevels(prev => ({ ...prev, [key]: currentLvl + 1 }));
     if (key === 'townhall') {
       setCityLevel(currentLvl + 1);
       setMaxPopulation(50 + (currentLvl + 1) * 30);
@@ -272,8 +267,7 @@ export default function App() {
   };
 
   const recruit = (unit: UnitKey) => {
-    const hasBarracks = grid.some(c => c?.type === 'barracks');
-    if (!hasBarracks) { addLog('Нужна Казарма'); return; }
+    if (levels.barracks <= 0) { addLog('Нужна Казарма'); return; }
     const def = UNITS[unit];
     if (population < 2) { addLog('Недостаточно населения'); return; }
     if (!canPay(def.cost)) { addLog(`Не хватает ресурсов для ${def.name}`); return; }
@@ -387,49 +381,60 @@ export default function App() {
       <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 140px)', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative' }}>
 
-          {/* ГОРОД — сетка 6×6 */}
+          {/* ГОРОД — спрайты зданий поверх картинки */}
           {view === 'city' && (
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-              <div style={{
-                display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6,
-                width: 'min(560px, 80vw)', aspectRatio: '1',
-              }}>
-                {grid.map((cell, idx) => {
-                  const def = cell ? BUILDINGS[cell.type] : null;
-                  return (
-                    <button
-                      key={idx}
-                      onClick={() => setSelectedCell(idx)}
+            <div style={{ position: 'absolute', inset: 0 }}>
+              {(Object.keys(BUILDINGS) as BuildingKey[]).map(key => {
+                const def = BUILDINGS[key];
+                const lvl = levels[key];
+                if (lvl <= 0) return null;
+                return (
+                  <button
+                    key={key}
+                    onClick={() => setSelectedBuilding(key)}
+                    style={{
+                      position: 'absolute',
+                      left: `${def.x}%`,
+                      top: `${def.y}%`,
+                      transform: 'translate(-50%, -50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: 'pointer',
+                      padding: 0,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <img
+                      src={def.image}
+                      alt={def.name}
                       style={{
-                        aspectRatio: '1',
-                        background: cell ? 'rgba(30,22,16,0.92)' : 'rgba(20,14,8,0.6)',
-                        border: cell ? '2px solid #c9a227' : '2px dashed #4a3a26',
-                        borderRadius: 10,
-                        cursor: 'pointer',
-                        display: 'flex', flexDirection: 'column',
-                        alignItems: 'center', justifyContent: 'center',
-                        padding: 4,
-                        color: '#f0e6d2',
-                        fontFamily: 'Georgia, serif',
-                        position: 'relative',
-                        overflow: 'hidden',
+                        width: def.size,
+                        height: def.size,
+                        objectFit: 'contain',
+                        filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.6))',
+                        transition: 'transform 0.2s ease',
                       }}
-                    >
-                      {cell && def ? (
-                        <>
-                          <div style={{ fontSize: 22 }}>{def.icon}</div>
-                          <div style={{ fontSize: 9, color: '#a89878', textAlign: 'center', lineHeight: 1.1 }}>{def.name}</div>
-                          <div style={{ position: 'absolute', top: 2, right: 4, fontSize: 10, color: '#e8c547', fontWeight: 700 }}>
-                            {cell.level}
-                          </div>
-                        </>
-                      ) : (
-                        <div style={{ fontSize: 20, color: '#4a3a26' }}>+</div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                    />
+                    <div style={{
+                      marginTop: -8,
+                      padding: '2px 8px',
+                      background: 'rgba(20,14,8,0.9)',
+                      border: '1px solid #c9a227',
+                      borderRadius: 6,
+                      fontSize: 11,
+                      color: '#e8c547',
+                      fontWeight: 700,
+                      whiteSpace: 'nowrap',
+                      boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
+                    }}>
+                      {def.name} · {lvl}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -542,44 +547,33 @@ export default function App() {
         ))}
       </div>
 
-      {/* Модальное окно выбранной клетки города */}
-      {selectedCell !== null && view === 'city' && (
-        <div onClick={() => setSelectedCell(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      {/* Модальное окно выбранного здания */}
+      {selectedBuilding && (
+        <div onClick={() => setSelectedBuilding(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div onClick={e => e.stopPropagation()} style={{ width: 'min(440px, 92vw)', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)', maxHeight: '92vh', overflowY: 'auto' }}>
-            {grid[selectedCell] ? (
-              <>
-                <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700, marginBottom: 8 }}>
-                  {BUILDINGS[grid[selectedCell]!.type].name} · ур. {grid[selectedCell]!.level}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
+              <img src={BUILDINGS[selectedBuilding].image} alt={BUILDINGS[selectedBuilding].name}
+                style={{ width: 80, height: 80, objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.6))' }}
+                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+              <div>
+                <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700 }}>
+                  {BUILDINGS[selectedBuilding].name}
                 </div>
-                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 12 }}>
-                  {BUILDINGS[grid[selectedCell]!.type].desc}
+                <div style={{ fontSize: 13, color: '#a89878' }}>
+                  Уровень {levels[selectedBuilding]} / {BUILDINGS[selectedBuilding].maxLevel}
                 </div>
-                <button onClick={() => { buildOnCell(selectedCell, grid[selectedCell]!.type); setSelectedCell(null); }} style={{ width: '100%', padding: '10px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 14, marginBottom: 8 }}>
-                  УЛУЧШИТЬ
-                </button>
-              </>
-            ) : (
-              <>
-                <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700, marginBottom: 12 }}>
-                  Свободная клетка — выберите здание
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-                  {(Object.keys(BUILDINGS) as BuildingKey[]).map(key => {
-                    if (key === 'townhall') return null;
-                    const def = BUILDINGS[key];
-                    const costStr = Object.entries(def.cost).map(([r, v]) => `${v} ${r === 'gold' ? '🪙' : r === 'wood' ? '🪵' : r === 'stone' ? '🪨' : r === 'food' ? '🌾' : '🔬'}`).join(' · ');
-                    return (
-                      <button key={key} onClick={() => { buildOnCell(selectedCell, key); setSelectedCell(null); }} style={{ padding: 10, background: '#1a1410', border: '1px solid #4a3a26', borderRadius: 8, color: '#f0e6d2', fontFamily: 'Georgia, serif', cursor: 'pointer', textAlign: 'left' }}>
-                        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700 }}>{def.icon} {def.name}</div>
-                        <div style={{ fontSize: 11, color: '#a89878', marginTop: 4 }}>{def.desc}</div>
-                        <div style={{ fontSize: 10, color: '#c8b898', marginTop: 4 }}>{costStr}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-            <button onClick={() => setSelectedCell(null)} style={{ width: '100%', marginTop: 10, padding: '8px 0', background: 'transparent', color: '#a89878', border: '1px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>
+              </div>
+            </div>
+            <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 12 }}>
+              {BUILDINGS[selectedBuilding].desc}
+            </div>
+            <div style={{ background: '#1a1410', borderRadius: 8, padding: 10, fontSize: 12, color: '#a89878', marginBottom: 12 }}>
+              Стоимость улучшения: {Object.entries(BUILDINGS[selectedBuilding].cost).map(([r, v]) => `${v} ${r === 'gold' ? '🪙' : r === 'wood' ? '🪵' : r === 'stone' ? '🪨' : '🌾'}`).join(' · ')}
+            </div>
+            <button onClick={() => { upgradeBuilding(selectedBuilding); setSelectedBuilding(null); }} style={{ width: '100%', padding: '10px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 14, marginBottom: 8 }}>
+              УЛУЧШИТЬ
+            </button>
+            <button onClick={() => setSelectedBuilding(null)} style={{ width: '100%', padding: '8px 0', background: 'transparent', color: '#a89878', border: '1px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>
               Закрыть
             </button>
           </div>
