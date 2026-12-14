@@ -1,446 +1,373 @@
 
-import { useEffect, useState } from 'react'
-import './App.css'
 
-type Resources = {
-  gold: number
-  wood: number
-  stone: number
-  food: number
-}
 
-type IconName =
-  | 'gold' | 'wood' | 'stone' | 'food'
-  | 'mine' | 'sawmill' | 'quarry' | 'farm'
 
-type Building = {
-  id: number
-  name: string
-  icon: IconName
-  level: number
-  cost: Resources
-  income: Partial<Resources>
-}
 
-const initialResources: Resources = {
-  gold: 1000,
-  wood: 800,
-  stone: 600,
-  food: 1200,
-}
 
-const initialBuildings: Building[] = [
-  {
-    id: 1,
-    name: 'Золотая шахта',
-    icon: 'mine',
-    level: 1,
-    cost: { gold: 150, wood: 100, stone: 80, food: 0 },
-    income: { gold: 15 },
-  },
-  {
-    id: 2,
-    name: 'Лесопилка',
-    icon: 'sawmill',
-    level: 1,
-    cost: { gold: 100, wood: 0, stone: 60, food: 0 },
-    income: { wood: 15 },
-  },
-  {
-    id: 3,
-    name: 'Каменоломня',
-    icon: 'quarry',
-    level: 1,
-    cost: { gold: 120, wood: 80, stone: 0, food: 0 },
-    income: { stone: 12 },
-  },
-  {
-    id: 4,
-    name: 'Ферма',
-    icon: 'farm',
-    level: 1,
-    cost: { gold: 100, wood: 100, stone: 40, food: 0 },
-    income: { food: 20 },
-  },
-]
+<html dir="ltr">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    
+        <title>My Lands – военно-экономическая онлайн стратегия</title>
+    
 
-const resourceNames: Record<keyof Resources, string> = {
-  gold: 'Золото',
-  wood: 'Дерево',
-  stone: 'Камень',
-  food: 'Провиант',
-}
+    
+<meta name="keywords" content="онлайн игры, стратегии, онлайн стратегии, браузерные игры, браузерные стратегии, бесплатные онлайн игры, играть в онлайн игры, военно-экономическая стратегия, игра MyLands, стратегия My Lands, стратегии в интернете, играть онлайн, игры online, online игры бесплатно, mylands, бесплатные игры, играть онлайн бесплатно, mlgame, черный жемчуг, война фракций, соленые озера, соленое озеро, руины, black gem hunting" />
+<meta name="description" content="Бесплатная браузерная онлайн стратегия My Lands. Вам предстоит выбрать за какой из четырех народов сражаться! Клановые войны, торговля, загадочные руины древних ждут Вас!" />
 
-const resourceIcons: Record<keyof Resources, IconName> = {
-  gold: 'gold',
-  wood: 'wood',
-  stone: 'stone',
-  food: 'food',
-}
+    <script src="/js/jquery-3.7.1.min.js" type="text/javascript" charset="utf-8"></script>
+<script src="/js/jquery.tooltip.js" type="text/javascript"></script>
+<script src="/js/jquery.form.js" type="text/javascript"></script>
+<script src="/js/jquery.alerts.js" type="text/javascript"></script>
 
-function GameIcon({ name }: { name: IconName }) {
-  const colors: Record<IconName, string> = {
-    gold: '#f5c542',
-    wood: '#a66a35',
-    stone: '#aeb8c5',
-    food: '#83bd55',
-    mine: '#d5a34a',
-    sawmill: '#bd8145',
-    quarry: '#9da9b8',
-    farm: '#83bd55',
-  }
 
-  return (
-    <span
-      className={`game-icon game-icon-${name}`}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 40,
-        height: 40,
-        minWidth: 40,
-        borderRadius: '50%',
-        background: 'radial-gradient(circle at 35% 25%, #35483a, #101b16 75%)',
-        border: '2px solid #b9954b',
-        boxShadow: 'inset 0 0 8px #000, 0 2px 6px #0008',
-        color: colors[name],
-        fontSize: 25,
-        lineHeight: 1,
-      }}
-    >
-      {name === 'gold' ? '◆' :
-       name === 'wood' ? '▤' :
-       name === 'stone' ? '⬟' :
-       name === 'food' ? '♣' :
-       name === 'mine' ? '⚒' :
-       name === 'sawmill' ? '⌂' :
-       name === 'quarry' ? '⛰' : '🌾'}
-    </span>
-  )
-}
+    <script src="/js/json2.js" type="text/javascript"></script>
+    <script src="/js/webtoolkit.md5.js" type="text/javascript"></script>
+    <link rel="stylesheet" type="text/css" href="/css/portal.css"/>
+    <style type="text/css">
+        img.roundButton {border:none; cursor:pointer;}
+    </style>
+    
 
-function App() {
-  const [resources, setResources] = useState(initialResources)
-  const [buildings, setBuildings] = useState(initialBuildings)
-  const [adminOpen, setAdminOpen] = useState(false)
-  const [message, setMessage] = useState('Добро пожаловать домой, правитель.')
-  const [tab, setTab] = useState('kingdom')
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setResources(current => {
-        const next = { ...current }
 
-        buildings.forEach(building => {
-          Object.entries(building.income).forEach(([key, amount]) => {
-            const resource = key as keyof Resources
-            next[resource] += (amount || 0) * building.level
-          })
-        })
+<script type="text/javascript">
+    if (window.top != window.self) {
+        window.location.replace("/session-expired")
+    }
+</script>
 
-        return next
-      })
-    }, 5000)
+<script type="text/javascript">
+    var mainUrl = "";
 
-    return () => window.clearInterval(timer)
-  }, [buildings])
-
-  function build(id: number) {
-    const building = buildings.find(item => item.id === id)
-    if (!building) return
-
-    const canAfford = Object.entries(building.cost).every(([key, amount]) => {
-      return resources[key as keyof Resources] >= amount
-    })
-
-    if (!canAfford) {
-      setMessage('Недостаточно ресурсов. Пополни запасы и попробуй снова.')
-      return
+    function proceedToSignup() {
+        window.location.href = "/?state=register_simple";
     }
 
-    setResources(current => {
-      const next = { ...current }
+    $(document).ready(function () {
+        $("#loginDiv").keypress(function (e) {
+            if (e.which == 13) {
+                e.preventDefault();
+                doLogin(null);
+            }
+        });
 
-      Object.entries(building.cost).forEach(([key, amount]) => {
-        const resource = key as keyof Resources
-        next[resource] -= amount
-      })
+        $(".userCounter, .roundButton, #forgotPassword").tooltip({ showURL:false });
+        $.alerts.cancelButton = "&nbsp;Отмена&nbsp;";
+    });
 
-      return next
-    })
+    function doLogin(captcha) {
+        $.get(mainUrl + "/salt", function (response) {
+            doLoginWithSalt(response.salt, captcha);
+        }, "json");
+    }
 
-    setBuildings(current =>
-      current.map(item =>
-        item.id === id ? { ...item, level: item.level + 1 } : item
-      )
-    )
+    function doLoginWithSalt(salt, captcha) {
+        $.get(mainUrl + "/auth", {
+            username:$("#username").val() + "",
+            password:getEncodedPassword(salt),
+            autologin:$("#rememberMe").prop("checked"),
+            version: "web77420",
+            captcha:captcha
+        }, handleLogin, "json");
+    }
 
-    setMessage(`${building.name}: новый уровень достигнут!`)
-  }
+    function getEncodedPassword(salt) {
+        var clearText = $("#password").val();
+        return MD5(MD5(clearText) + salt);
+    }
 
-  function addResource(resource: keyof Resources, amount: number) {
-    setResources(current => ({
-      ...current,
-      [resource]: current[resource] + amount,
-    }))
+    function handleLogin(response) {
+        if (response.result == "ok") {
+            window.location = response.url != null ? response.url : (mainUrl + "/");
+        } else if (response.errorText) {
+            showError(response.errorText, false)
+        }
+        if (response.salt) {
+            salt = response.salt;
+        }
+    }
 
-    setMessage(`Добавлено: ${amount} — ${resourceNames[resource].toLowerCase()}.`)
-  }
+    function showError(errorText, soc) {
+        if (errorText == "account banned") {
+            jAlert("Ваш аккаунт заблокирован", "Ошибка");
+        } else if (errorText == "wrong account") {
+            if (soc) {
+                proceedToSignup();
+            } else {
+                jAlert("Пользователь с таким логином или паролем не существует", "Ошибка");
+            }
+        } else if (errorText == "wrong version") {
+            jAlert("Приложение устарело, обновите страницу", "Ошибка");
+        } else if (errorText == "WRONG_CAPTCHA") {
+            jCaptcha("", "", "Введите код на картинке:", onCaptcha);
+        } else if (errorText == "internal error") {
+            jAlert("Сервер не смог выполнить Ваш запрос. Попробуйте еще раз", "Ошибка");
+        }
+    }
 
-  function formatNumber(value: number) {
-    return Math.floor(value).toLocaleString('ru-RU')
-  }
+    function onCaptcha(captcha) {
+        var username = $("#username").val();
+        if (username != "") {
+            doLogin(captcha);
+        }
+    }
 
-  return (
-    <div className="game">
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-emblem">♜</div>
-          <div className="brand-copy">
-            <strong>KINGDOMS WORLD</strong>
-            <small>ЛЕГЕНДА НАЧИНАЕТСЯ ЗДЕСЬ</small>
-          </div>
+    function onRestorePassword() {
+        jPrompt("<div>Если возникла проблема, пишите на: <a href='admin@elyland.net'>admin@elyland.net</a></div>", "", "Введите логин или e-mail:", function (text) {
+            if (!text) return;
+
+            $.post("/restore-password", {"action": "sendLink", "usernameOrEmail": text}, function (data, textStatus, XMLHttpRequest) {
+                if (data == "ok") {
+                    jAlert("На ваш почтовый адрес была выслана ссылка для восстановления пароля", "");
+                } else if (data == "wrong data") {
+                    jAlert("Пользователь с таким логином или e-mail не существует", "Ошибка");
+                } else if (data == "internal error") {
+                    jAlert("Сервер не смог выполнить Ваш запрос. Попробуйте еще раз", "Ошибка");
+                } else if (data == "try again later") {
+                    jAlert("Извините, на сервере произошла ошибка. Попробуйте позже или обратитесь в поддержку.", "Ошибка");
+                }
+            });
+        });
+    }
+
+    function onSocAuth(error) {
+        if (error) {
+            showError(error, true);
+        } else {
+            var returnUrl = "";
+            window.location = returnUrl || "/";
+        }
+    }
+
+    function loginSoc(type) {
+        var target = window.location.protocol + "//" + window.location.host + "/page/social_auth_target.jsp";
+        var popup = window.open("/socauth?mlSocType=" + type + "&mlTarget=" + target, 'SocAuthWin', 'height=600,width=850');
+    }
+</script>
+
+    
+
+
+
+<script type="text/javascript">
+
+  var _gaq = _gaq || [];
+  _gaq.push(['_setAccount', 'UA-16061095-1']);
+  _gaq.push(['_setDomainName', '.ru.mlgame.org']);
+  _gaq.push(['_trackPageview']);
+
+  (function() {
+    var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+    ga.src = ('https:' == document.location.protocol ? 'https://' : 'https://') + 'stats.g.doubleclick.net/dc.js';
+    var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+  })();
+
+</script>
+
+
+
+    
+        <meta name='yandex-verification' content='547aeadcf5d9b5c3' />
+    
+    
+        <link rel="canonical" href="https://ru.mlgame.org/"/>
+    
+
+    <script type="text/javascript">
+        function init() {
+            $('.close').click(function() {
+                $('#flashContent').hide();
+            });
+            if (navigator.userAgent.indexOf('AdobeAIR') === -1) {
+                $('#flashContent').show();
+            }
+            if ('scrollRestoration' in history) {
+                history.scrollRestoration = 'manual';
+            }
+            window.scrollTo(0,0);
+        }
+    </script>
+
+    
+    <!-- Meta Pixel Code -->
+    <script>
+        !function(f,b,e,v,n,t,s)
+        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+            n.queue=[];t=b.createElement(e);t.async=!0;
+            t.src=v;s=b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t,s)}(window, document,'script',
+            'https://connect.facebook.net/en_US/fbevents.js');
+        fbq('init', '711565584155983');
+        fbq('track', 'PageView');
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+                   src="https://www.facebook.com/tr?id=711565584155983>&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
+    
+
+</head>
+<body onload="init()">
+
+<div align="center">
+    <div align="center" style="width: 100%">
+        <div id="back" class="login">
+            
+            <div class="userCounter" align="center" title="Активных игроков" style="top: 42px; right: 78px;">13974</div>
+            <div class="userCounter" align="center" title="Зарегистрированных игроков" style="top: 63px;">17288</div>
+            <div class="userCounter" align="center" title="Игроков онлайн" style="top: 2px; left: 78px;">3894</div>
+            
+            <div style="position:relative; top:-20px; left:-380px; width:200px; height:150px;">
+                
+
+
+
+
+    
+    
+            <img src="/images/thebestgame_2011_main.png" alt="" title="Лучшая игра 2011" style="border: none"/>
+    
+
+
+            </div>
+
+            <div align="center" style="position: relative; top:-213px; left:380px; height:250px; width:200px;">
+            
+
+
+
+
+
+
+
+            </div>
+		<noindex>
+            <div align="center" style="position: relative; top:-468px; height:10px; width:100%;">
+            
+
+
+
+
+
+
+
+            </div>
+		</noindex>
         </div>
-
-        <div className="player">
-          <div className="player-crown">♛</div>
-          <div>
-            <strong>Правитель</strong>
-            <small>Владыка новых земель</small>
-          </div>
-        </div>
-      </header>
-
-      <section className="resource-bar">
-        {(Object.keys(resources) as (keyof Resources)[]).map(key => (
-          <div className={`resource resource-${key}`} key={key}>
-            <span className="resource-icon">
-              <GameIcon name={resourceIcons[key]} />
-            </span>
-            <div className="resource-info">
-              <small>{resourceNames[key]}</small>
-              <strong>{formatNumber(resources[key])}</strong>
-            </div>
-          </div>
-        ))}
-      </section>
-
-      <nav className="navigation">
-        <button
-          onClick={() => setTab('kingdom')}
-          className={tab === 'kingdom' ? 'active' : ''}
-        >
-          <span>♜</span> Королевство
-        </button>
-
-        <button
-          onClick={() => setTab('buildings')}
-          className={tab === 'buildings' ? 'active' : ''}
-        >
-          <span>⚒</span> Развитие
-        </button>
-
-        <button
-          onClick={() => setTab('map')}
-          className={tab === 'map' ? 'active' : ''}
-        >
-          <span>✧</span> Карта мира
-        </button>
-
-        <button
-          onClick={() => setAdminOpen(!adminOpen)}
-          className="admin-button"
-        >
-          ⚙ Администратор
-        </button>
-      </nav>
-
-      <main className="main">
-        <section className="welcome">
-          <div>
-            <span className="eyebrow">ВАШЕ ВЕЛИЧЕСТВО</span>
-            <h1>Королевство Светлой Короны</h1>
-            <p>{message}</p>
-          </div>
-
-          <div className="level">
-            <span>✦</span>
-            Уровень 1
-          </div>
-        </section>
-
-        {tab === 'kingdom' && (
-          <>
-            <section className="hero-castle">
-              <div className="hero-overlay" />
-
-              <div className="castle-content">
-                <span className="castle-label">✦ СТОЛИЦА ВАШИХ ВЛАДЕНИЙ ✦</span>
-                <h2>Эльдорас</h2>
-                <p>Земля древних королей и великих легенд</p>
-
-                <div className="castle-stats">
-                  <div><strong>100</strong><small>Защита</small></div>
-                  <div><strong>50</strong><small>Жители</small></div>
-                  <div><strong>1</strong><small>Уровень замка</small></div>
-                </div>
-              </div>
-
-              <div className="hero-caption">СТОЛИЦА СВЕТЛОЙ КОРОНЫ</div>
-            </section>
-
-            <section className="section">
-              <div className="section-heading">
-                <div>
-                  <span className="eyebrow">ЭКОНОМИКА КОРОЛЕВСТВА</span>
-                  <h2>Ваши владения</h2>
-                </div>
-
-                <span className="section-note">Производство каждые 5 секунд</span>
-              </div>
-
-              <div className="building-grid">
-                {buildings.map(building => (
-                  <article className="building" key={building.id}>
-                    <div className="building-top">
-                      <div className="building-icon">
-                        <GameIcon name={building.icon} />
-                      </div>
-                      <span className="building-level">УР. {building.level}</span>
-                    </div>
-
-                    <h3>{building.name}</h3>
-
-                    <p className="building-description">
-                      Производство ресурсов
-                    </p>
-
-                    <div className="production">
-                      {Object.entries(building.income).map(([key, amount]) => (
-                        <span key={key}>
-                          <GameIcon name={resourceIcons[key as keyof Resources]} />
-                          {' '}+{amount! * building.level}
-                        </span>
-                      ))}
-                      <small>за 5 сек.</small>
-                    </div>
-
-                    <button onClick={() => build(building.id)}>
-                      Улучшить здание <span>✦</span>
-                    </button>
-                  </article>
-                ))}
-              </div>
-            </section>
-          </>
-        )}
-
-        {tab === 'buildings' && (
-          <section className="section">
-            <div className="section-heading">
-              <div>
-                <span className="eyebrow">РАЗВИТИЕ И МОГУЩЕСТВО</span>
-                <h2>Строительство</h2>
-              </div>
-            </div>
-
-            <p className="description">
-              Развивайте свои владения, увеличивайте производство и укрепляйте державу.
-            </p>
-
-            <div className="building-grid">
-              {buildings.map(building => (
-                <article className="building" key={building.id}>
-                  <div className="building-top">
-                    <div className="building-icon">
-                      <GameIcon name={building.icon} />
-                    </div>
-                    <span className="building-level">УР. {building.level}</span>
-                  </div>
-
-                  <h3>{building.name}</h3>
-                  <p>Текущий уровень: {building.level}</p>
-
-                  <small className="cost-title">Стоимость улучшения</small>
-
-                  <div className="cost">
-                    {Object.entries(building.cost)
-                      .filter(([, amount]) => amount > 0)
-                      .map(([key, amount]) => (
-                        <span key={key}>
-                          <GameIcon name={resourceIcons[key as keyof Resources]} />
-                          {' '}{amount}
-                        </span>
-                      ))}
-                  </div>
-
-                  <button onClick={() => build(building.id)}>
-                    Построить / улучшить
-                  </button>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {tab === 'map' && (
-          <section className="map-panel">
-            <span className="eyebrow">ИССЛЕДУЙТЕ НЕИЗВЕДАННОЕ</span>
-            <h2>Земли Светлой Короны</h2>
-            <p>Ваши владения — лишь начало великой истории.</p>
-
-            <div className="map">
-              <div className="map-tile forest">🌲</div>
-              <div className="map-tile forest">🌳</div>
-              <div className="map-tile mountain">⛰️</div>
-              <div className="map-tile field">🌾</div>
-              <div className="map-tile capital">🏰</div>
-              <div className="map-tile forest">🌲</div>
-              <div className="map-tile water">🌊</div>
-              <div className="map-tile forest">🌳</div>
-              <div className="map-tile mountain">⛰️</div>
-            </div>
-
-            <p className="map-note">
-              Новые земли, владения и территории появятся в следующих главах.
-            </p>
-          </section>
-        )}
-
-        {adminOpen && (
-          <section className="admin-panel">
-            <span className="eyebrow">УПРАВЛЕНИЕ ИГРОЙ</span>
-            <h2>Панель администратора</h2>
-
-            <p className="warning">
-              Демонстрационный режим. Панель пока не защищена паролем и доступна
-              любому посетителю сайта. Настоящую защиту настроим отдельно.
-            </p>
-
-            <h3>Добавить ресурсы</h3>
-
-            <div className="admin-actions">
-              {(Object.keys(resources) as (keyof Resources)[]).map(key => (
-                <button key={key} onClick={() => addResource(key, 1000)}>
-                  +1000 <GameIcon name={resourceIcons[key]} /> {resourceNames[key]}
-                </button>
-              ))}
-            </div>
-
-            <button className="close-admin" onClick={() => setAdminOpen(false)}>
-              Закрыть панель
-            </button>
-          </section>
-        )}
-      </main>
-
-      <footer>
-        <span>♜ KINGDOMS WORLD</span>
-        <span>Твой мир. Твоя история. Твоё королевство.</span>
-      </footer>
     </div>
-  )
-}
+    <div align="center">
+        <div id="loginDiv">
+            <table cellspacing="2" style="height: 39px">
+                <tr>
+                    <td><a href="/screenshots"><img class="roundButton" src="/images/common/button_screenshots.png" title="Скриншоты" alt=""/></a> </td>
+                    <td><a href="/forum" target="_blank"><img class="roundButton" src="/images/common/button_forum.png" title="Форум" alt=""/></a> </td>
+                    <td><a href="/wiki" target="_blank"><img class="roundButton" src="/images/common/button_wiki.png" title="Энциклопедия" alt=""/></a> </td>
+                </tr>
+            </table>
+            <div id="loginForm">
+                
+                <table cellspacing="0" style="padding-top: 5px">
+                    <tr>
+                        <th><label for="username">Логин</label></th>
+                        <td><input id="username" type="text" name="username" size="20" maxlength="15" style="width: 140px"/></td>
+                    </tr>
+                    <tr>
+                        <th><label for="password">Пароль</label></th>
+                        <td><input id="password" type="password" name="password" size="20" maxlength="40" style="width: 140px"/></td>
+                        <td><label id="forgotPassword" style="font-size: 13px;padding: 4px" for="password" title="Забыли пароль?" onclick="onRestorePassword()">?</label></td>
+                    </tr>
 
-export default App
+                    <tr>
+                        <td class="label">&nbsp;</td>
+                        <td class="field" colspan="2">
+                            <div>
+                                <input id="rememberMe" style=" vertical-align: middle;" type="checkbox" name="autologin"/>
+                                <label for="rememberMe">входить автоматически</label>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+                <div style="padding-top: 2px">
+                    <span class="switcher" onclick="proceedToSignup();">Зарегистрироваться</span><br/>
+                </div>
+                <div style="width: 310px; padding-top:10px">
+                    <div class="buttonwrapper">
+                        <a id="loginButton" class="ovalbutton" href="javascript:void(0);" onclick="doLogin(null); return true;"><span style="min-width: 90px">Войти</span></a>
+                    </div>
+                </div>
+                
+                
+
+
+
+<img class="roundButton" onclick="loginSoc('vk');" src="/images/common/button_vk.png" title="Войти с помощью ВКонтакте" alt=""/>
+
+<img class="roundButton" onclick="loginSoc('tw');" src="/images/common/button_tw.png" title="Войти с помощью Twitter" alt=""/>
+
+<img class="roundButton" onclick="loginSoc('apple');" src="/images/common/button_apple.png" title="Войти с помощью Apple" alt=""/>
+
+<img class="roundButton" onclick="loginSoc('gl');" src="/images/common/button_gl.png" title="Войти с помощью Google" alt=""/>
+
+
+            </div>
+        </div>
+        
+        <div id="shortDescription" align="center">
+            
+                Военно-экономическая онлайн стратегия
+            
+        </div>
+        
+        <div id="descriptionForHuman" align="justify">
+            <p><span style="font-weight: bold;">My Lands: black gem hunting</span> - браузерная многопользовательская онлайн игра (MMOG). Жанр - военно-экономическая стратегия в реальном времени</p>
+            <p>Вы взаимодействуете с тысячами игроков в режиме реального времени – развиваете свой город, ведете торговлю, заключаете союзы и ведете войны. Есть возможность выбрать боевой или шахтерский сервер.</p>
+        </div>
+        
+
+
+
+<script type="text/javascript">
+    $(document).ready(function() {
+        $("#footerMain").addClass("selected").attr("href", "javascript:void(0);");
+    });
+    function showContacts() {
+        jAlert('E-mail: admin@elyland.net <p>Elyland Investment Company Limited<br/> +35724030060<br/> 7 Florinis Street, Greg Tower, 2nd Floor<br/> PC 1065 Nicosia – Cyprus</p>', 'Контакты');
+        $("#popup_message").css("padding-top", "0px").css("padding-bottom", "0px");
+        $("#popup_panel").css("padding-top", "0px");
+    }
+</script>
+
+
+
+
+
+
+
+<div id="footer" align="center">
+    <a id="footerMain" href="/">Главная</a>
+    
+    <a id="footerForum" href="/forum" target="_blank" >Форум</a>
+    <a id="footerWiki" href="/wiki" target="_blank" >Энциклопедия</a>
+    <a id="footerScreenshots" href="/screenshots" target="_blank" >Скриншоты</a>
+    <a id="footerEula" href="/eula" target="_blank" >Пользовательское соглашение/Политика конфиденциальности</a>
+    <a id="footerVideopolicy" href="/videopolicy" target="_blank" >Видеополитика</a>
+    <a href="javascript:void(0);" onclick="showContacts();">Контакты</a>
+    
+</div>
+
+        
+        <div id="copyright">© Elyland LLC 2009-2026</div>
+    </div>
+</div>
+
+
+<img id="our_pixel" src="/pixel/main?etag=1797255417361" width="1" height="1" style="border:0;position:absolute;bottom:1px;right:1px" alt=""/>
+
+
+</body>
+</html>
+
+
