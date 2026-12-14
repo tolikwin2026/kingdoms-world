@@ -97,7 +97,7 @@ function SplashScreen({ onEnter }: { onEnter: () => void }) {
 // ============ ГЛАВНЫЙ КОМПОНЕНТ ============
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
-  const [rulerName, setRulerName] = useState('Владыка новых земель');
+  const rulerName = 'Владыка новых земель';
 
   const [resources, setResources] = useState<Resources>({
     gold: 1000,
