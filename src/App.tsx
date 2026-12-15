@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import castleImg from './assets/castle.png';
+import castleVideo from './assets/castle.mp4';
 
 // ============ КОНФИГ ============
 const API_URL = 'https://kingdoms-world-server.onrender.com';
@@ -81,70 +81,6 @@ function ScienceIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M9 3 H15 V9 L20 20 H4 L9 9 Z" fill="#4a7fb8" stroke="#2a4a6a" strokeWidth="2" /><circle cx="12" cy="15" r="2" fill="#a0c4ff" /></svg>;
 }
 
-// ============ АНИМАЦИИ (облака, птицы) ============
-function Animations() {
-  return (
-    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 5 }}>
-      <style>{`
-        @keyframes cloudMove1 { from { transform: translateX(-20vw); } to { transform: translateX(120vw); } }
-        @keyframes cloudMove2 { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
-        @keyframes cloudMove3 { from { transform: translateX(-10vw); } to { transform: translateX(110vw); } }
-        @keyframes birdFly { from { transform: translateX(-10vw) translateY(0); } to { transform: translateX(110vw) translateY(-20px); } }
-        @keyframes birdFlap { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(0.6); } }
-        .cloud { position: absolute; opacity: 0.55; }
-        .cloud-1 { top: 8%; animation: cloudMove1 60s linear infinite; }
-        .cloud-2 { top: 18%; animation: cloudMove2 90s linear infinite; animation-delay: -20s; }
-        .cloud-3 { top: 28%; animation: cloudMove3 75s linear infinite; animation-delay: -40s; }
-        .bird { position: absolute; }
-        .bird-1 { top: 14%; animation: birdFly 25s linear infinite; }
-        .bird-2 { top: 22%; animation: birdFly 35s linear infinite; animation-delay: -12s; }
-        .bird-3 { top: 30%; animation: birdFly 45s linear infinite; animation-delay: -25s; }
-        .bird svg { animation: birdFlap 0.6s ease-in-out infinite; }
-      `}</style>
-
-      {/* Облака */}
-      <div className="cloud cloud-1" style={{ left: 0, width: 220, height: 70 }}>
-        <svg viewBox="0 0 220 70" width="220" height="70">
-          <ellipse cx="60" cy="45" rx="50" ry="22" fill="white" />
-          <ellipse cx="110" cy="35" rx="60" ry="28" fill="white" />
-          <ellipse cx="160" cy="45" rx="45" ry="20" fill="white" />
-        </svg>
-      </div>
-      <div className="cloud cloud-2" style={{ left: 0, width: 180, height: 60 }}>
-        <svg viewBox="0 0 180 60" width="180" height="60">
-          <ellipse cx="50" cy="38" rx="45" ry="20" fill="white" />
-          <ellipse cx="100" cy="30" rx="50" ry="22" fill="white" />
-          <ellipse cx="140" cy="38" rx="35" ry="16" fill="white" />
-        </svg>
-      </div>
-      <div className="cloud cloud-3" style={{ left: 0, width: 260, height: 80 }}>
-        <svg viewBox="0 0 260 80" width="260" height="80">
-          <ellipse cx="70" cy="50" rx="60" ry="25" fill="white" />
-          <ellipse cx="130" cy="40" rx="70" ry="30" fill="white" />
-          <ellipse cx="190" cy="50" rx="50" ry="22" fill="white" />
-        </svg>
-      </div>
-
-      {/* Птицы */}
-      <div className="bird bird-1" style={{ left: 0 }}>
-        <svg width="40" height="20" viewBox="0 0 40 20">
-          <path d="M0 10 Q10 0 20 10 Q30 0 40 10" stroke="#1a1410" strokeWidth="2" fill="none" />
-        </svg>
-      </div>
-      <div className="bird bird-2" style={{ left: 0 }}>
-        <svg width="30" height="15" viewBox="0 0 40 20">
-          <path d="M0 10 Q10 0 20 10 Q30 0 40 10" stroke="#1a1410" strokeWidth="2" fill="none" />
-        </svg>
-      </div>
-      <div className="bird bird-3" style={{ left: 0 }}>
-        <svg width="35" height="18" viewBox="0 0 40 20">
-          <path d="M0 10 Q10 0 20 10 Q30 0 40 10" stroke="#1a1410" strokeWidth="2" fill="none" />
-        </svg>
-      </div>
-    </div>
-  );
-}
-
 // ============ ЗАСТАВКА + ФОРМА ВХОДА ============
 function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
   const [username, setUsername] = useState('');
@@ -175,11 +111,16 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
 
   return (
     <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999 }}>
-      <img src={castleImg} alt="Королевство" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+      {/* Видео-фон */}
+      <video
+        src={castleVideo}
+        autoPlay
+        loop
+        muted
+        playsInline
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+      />
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.6) 65%, rgba(0,0,0,0.9) 100%)', pointerEvents: 'none' }} />
-
-      {/* Анимации (облака, птицы) */}
-      <Animations />
 
       {/* Название сверху */}
       <div style={{
