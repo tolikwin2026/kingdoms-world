@@ -80,7 +80,7 @@ function ScienceIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M9 3 H15 V9 L20 20 H4 L9 9 Z" fill="#4a7fb8" stroke="#2a4a6a" strokeWidth="2" /><circle cx="12" cy="15" r="2" fill="#a0c4ff" /></svg>;
 }
 
-// ============ ЗАСТАВКА + ФОРМА ВХОДА (ВНИЗУ) ============
+// ============ ЗАСТАВКА + ФОРМА ВХОДА ============
 function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -107,9 +107,17 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
     setLoading(false);
   };
 
+  // Зелёно-голубая палитра
+  const c = {
+    green: '#6ba368',
+    blue: '#7ec8e3',
+    darkGreen: '#2a4a2a',
+    darkBlue: '#2a4a6a',
+    accent: '#8fd18f',
+  };
+
   return (
     <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999 }}>
-      {/* Фон */}
       <img src="/scenario-inspired-by-videogame.jpg" alt="Королевство" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.6) 65%, rgba(0,0,0,0.9) 100%)', pointerEvents: 'none' }} />
 
@@ -117,28 +125,28 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
       <div style={{
         position: 'absolute', top: '6%', left: '50%', transform: 'translateX(-50%)',
         padding: '10px 32px', borderRadius: 40,
-        background: 'rgba(20, 35, 20, 0.85)', border: '2px solid #e8c547',
-        boxShadow: '0 0 30px rgba(232,197,71,0.5)', textAlign: 'center', backdropFilter: 'blur(4px)',
+        background: 'rgba(20, 35, 20, 0.85)', border: '2px solid #6ba368',
+        boxShadow: '0 0 30px rgba(107,163,104,0.6)', textAlign: 'center', backdropFilter: 'blur(4px)',
       }}>
-        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#e8c547', fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>
+        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#8fd18f', fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>
           Мир королевств
         </div>
-        <div style={{ marginTop: 2, fontSize: 10, letterSpacing: '0.35em', color: '#b8a888' }}>
+        <div style={{ marginTop: 2, fontSize: 10, letterSpacing: '0.35em', color: '#7ec8e3' }}>
           ЛЕГЕНДА НАЧИНАЕТСЯ ЗДЕСЬ
         </div>
       </div>
 
-      {/* Форма входа — ВНИЗУ (вместо кнопки) */}
+      {/* Форма входа — ВНИЗУ */}
       <form onSubmit={handleSubmit} style={{
         position: 'absolute', bottom: '4%', left: '50%', transform: 'translateX(-50%)',
         width: 'min(420px, 92vw)',
-        background: 'linear-gradient(180deg, rgba(25,18,10,0.95), rgba(12,8,4,0.98))',
-        border: '2px solid #c9a227', borderRadius: 14, padding: '16px 20px',
-        boxShadow: '0 12px 40px rgba(0,0,0,0.85), 0 0 30px rgba(232,197,71,0.25)',
+        background: 'linear-gradient(180deg, rgba(20,30,20,0.95), rgba(10,18,15,0.98))',
+        border: '2px solid #6ba368', borderRadius: 14, padding: '16px 20px',
+        boxShadow: '0 12px 40px rgba(0,0,0,0.85), 0 0 30px rgba(107,163,104,0.3)',
         display: 'flex', flexDirection: 'column', gap: 8,
         zIndex: 10,
       }}>
-        <div style={{ textAlign: 'center', fontSize: 15, color: '#e8c547', letterSpacing: '0.1em', fontWeight: 700 }}>
+        <div style={{ textAlign: 'center', fontSize: 15, color: '#7ec8e3', letterSpacing: '0.1em', fontWeight: 700 }}>
           {isRegister ? 'Регистрация' : 'Вход в королевство'}
         </div>
 
@@ -150,9 +158,9 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
 
         <div style={{ display: 'flex', gap: 8 }}>
           <input type="text" value={username} onChange={e => setUsername(e.target.value)} placeholder="Имя правителя" autoFocus
-            style={{ flex: 1, padding: '9px 12px', background: '#1a1410', border: '1px solid #4a3a26', borderRadius: 6, color: '#f0e6d2', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none' }} />
+            style={{ flex: 1, padding: '9px 12px', background: '#0e1a14', border: '1px solid #4a7a5a', borderRadius: 6, color: '#d8f0e0', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none' }} />
           <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Пароль"
-            style={{ flex: 1, padding: '9px 12px', background: '#1a1410', border: '1px solid #4a3a26', borderRadius: 6, color: '#f0e6d2', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none' }} />
+            style={{ flex: 1, padding: '9px 12px', background: '#0e1a14', border: '1px solid #4a7a5a', borderRadius: 6, color: '#d8f0e0', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none' }} />
         </div>
 
         {isRegister && (
@@ -160,9 +168,9 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
             {(Object.keys(RACES) as RaceKey[]).map(rk => (
               <button key={rk} type="button" onClick={() => setRace(rk)} style={{
                 padding: '6px 4px',
-                background: race === rk ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#1a1410',
-                color: race === rk ? '#1a1410' : '#e0d0b0',
-                border: race === rk ? '2px solid #c9a227' : '1px solid #4a3a26',
+                background: race === rk ? 'linear-gradient(180deg, #8fd18f, #4a7fb8)' : '#0e1a14',
+                color: race === rk ? '#0a1a10' : '#b8d0c0',
+                border: race === rk ? '2px solid #7ec8e3' : '1px solid #4a7a5a',
                 borderRadius: 6, cursor: 'pointer', fontFamily: 'Georgia, serif',
                 fontSize: 10, fontWeight: race === rk ? 700 : 400, textAlign: 'center',
               }}>
@@ -176,18 +184,19 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
           <button type="submit" disabled={loading} style={{
             flex: 1, padding: '10px 0', fontSize: 14, letterSpacing: '0.1em',
             fontFamily: 'Georgia, serif', fontWeight: 700,
-            background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
-            color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8,
+            background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)',
+            color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 8,
             cursor: loading ? 'wait' : 'pointer',
-            boxShadow: '0 4px 16px rgba(232,197,71,0.5)', opacity: loading ? 0.7 : 1,
+            boxShadow: '0 4px 16px rgba(107,163,104,0.5)', opacity: loading ? 0.7 : 1,
+            textShadow: '0 1px 2px rgba(255,255,255,0.3)',
           }}>
             {loading ? '...' : (isRegister ? '⚔ ЗАРЕГИСТРИРОВАТЬСЯ ⚔' : '⚔ ВОЙТИ ⚔')}
           </button>
         </div>
 
-        <div style={{ textAlign: 'center', fontSize: 11, color: '#a89878' }}>
+        <div style={{ textAlign: 'center', fontSize: 11, color: '#8fa898' }}>
           {isRegister ? 'Уже есть аккаунт?' : 'Нет аккаунта?'}{' '}
-          <span style={{ color: '#e8c547', cursor: 'pointer', textDecoration: 'underline' }}
+          <span style={{ color: '#7ec8e3', cursor: 'pointer', textDecoration: 'underline' }}
             onClick={() => { setIsRegister(!isRegister); setError(''); }}>
             {isRegister ? 'Войти' : 'Зарегистрироваться'}
           </span>
@@ -432,10 +441,10 @@ export default function App() {
           <button key={t.key} onClick={() => setView(t.key as any)} style={{
             padding: '10px 22px', fontSize: 13, letterSpacing: '0.08em',
             fontFamily: 'Georgia, serif', fontWeight: 700,
-            background: view === t.key ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : 'rgba(30,22,16,0.9)',
-            color: view === t.key ? '#1a1410' : '#c8b898',
+            background: view === t.key ? 'linear-gradient(180deg, #8fd18f, #4a7fb8)' : 'rgba(30,22,16,0.9)',
+            color: view === t.key ? '#0a1a10' : '#c8b898',
             border: '2px solid #c9a227', borderRadius: 10, cursor: 'pointer',
-            boxShadow: view === t.key ? '0 6px 20px rgba(232,197,71,0.5)' : 'none',
+            boxShadow: view === t.key ? '0 6px 20px rgba(107,163,104,0.5)' : 'none',
           }}>{t.label}</button>
         ))}
       </div>
