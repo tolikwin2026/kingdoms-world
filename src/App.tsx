@@ -6,10 +6,8 @@ import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
 
-// ============ КОНФИГ ============
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
-// ============ ТИПЫ ============
 type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist';
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
@@ -30,7 +28,6 @@ type State = {
   map: MapCell[];
 };
 
-// ============ ДАННЫЕ ============
 const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonus2: string; desc: string }> = {
   human:     { name: 'Люди',     image: humanImg,     bonus1: 'Золото +20%',  bonus2: 'Население +10%', desc: 'Торговцы и строители' },
   dwarf:     { name: 'Гномы',    image: dwarfImg,     bonus1: 'Камень +20%',  bonus2: 'Золото +10%',    desc: 'Кузнецы и шахтёры' },
@@ -55,7 +52,6 @@ const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
   cavalry: { name: 'Кавалерия', icon: '🐎' },
 };
 
-// ============ API ============
 async function api(path: string, method = 'GET', body?: any, token?: string) {
   const headers: any = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -69,7 +65,6 @@ async function api(path: string, method = 'GET', body?: any, token?: string) {
   return data;
 }
 
-// ============ ИКОНКИ ============
 function GoldIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#e8c547" stroke="#8a6d1a" strokeWidth="2" /><circle cx="12" cy="12" r="5" fill="#f5d76e" /><circle cx="12" cy="12" r="2" fill="#8a6d1a" /></svg>;
 }
@@ -86,7 +81,6 @@ function ScienceIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M9 3 H15 V9 L20 20 H4 L9 9 Z" fill="#4a7fb8" stroke="#2a4a6a" strokeWidth="2" /><circle cx="12" cy="15" r="2" fill="#a0c4ff" /></svg>;
 }
 
-// ============ ЗАСТАВКА + ФОРМА ВХОДА ============
 function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void; onRegister: (token: string) => void }) {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -106,11 +100,8 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
       if (isRegister) body.email = email.trim();
       const data = await api(isRegister ? '/api/register' : '/api/login', 'POST', body);
       if (remember) localStorage.setItem('token', data.token);
-      if (isRegister) {
-        onRegister(data.token);
-      } else {
-        onLogin(data.token);
-      }
+      if (isRegister) onRegister(data.token);
+      else onLogin(data.token);
     } catch (err: any) {
       setError(err.message);
     }
@@ -119,14 +110,7 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
 
   return (
     <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999 }}>
-      <video
-        src={castleVideo}
-        autoPlay
-        loop
-        muted
-        playsInline
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
-      />
+      <video src={castleVideo} autoPlay loop muted playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.6) 65%, rgba(0,0,0,0.9) 100%)', pointerEvents: 'none' }} />
 
       <div style={{
@@ -193,7 +177,6 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
                 background: 'transparent', border: 'none', cursor: 'pointer',
                 color: '#7ec8e3', fontSize: 16, padding: 4, lineHeight: 1,
               }}
-              title={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
             >
               {showPassword ? '🙈' : '👁'}
             </button>
@@ -211,19 +194,16 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <button type="submit" disabled={loading} style={{
-            flex: 1, padding: '10px 0', fontSize: 14, letterSpacing: '0.1em',
-            fontFamily: 'Georgia, serif', fontWeight: 700,
-            background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)',
-            color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 8,
-            cursor: loading ? 'wait' : 'pointer',
-            boxShadow: '0 4px 16px rgba(107,163,104,0.5)', opacity: loading ? 0.7 : 1,
-            textShadow: '0 1px 2px rgba(255,255,255,0.3)',
-          }}>
-            {loading ? '...' : (isRegister ? '⚔ ЗАРЕГИСТРИРОВАТЬСЯ ⚔' : '⚔ ВОЙТИ ⚔')}
-          </button>
-        </div>
+        <button type="submit" disabled={loading} style={{
+          marginTop: 4, padding: '10px 0', fontSize: 14, letterSpacing: '0.1em',
+          fontFamily: 'Georgia, serif', fontWeight: 700,
+          background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)',
+          color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 8,
+          cursor: loading ? 'wait' : 'pointer',
+          boxShadow: '0 4px 16px rgba(107,163,104,0.5)', opacity: loading ? 0.7 : 1,
+        }}>
+          {loading ? '...' : (isRegister ? '⚔ ЗАРЕГИСТРИРОВАТЬСЯ ⚔' : '⚔ ВОЙТИ ⚔')}
+        </button>
 
         <div style={{ textAlign: 'center', fontSize: 11, color: '#8fa898' }}>
           {isRegister ? 'Уже есть аккаунт?' : 'Нет аккаунта?'}{' '}
@@ -237,7 +217,6 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
   );
 }
 
-// ============ ВЫБОР РАСЫ ============
 function RaceSelectScreen({ onSelect }: { onSelect: (race: RaceKey) => void }) {
   const [selected, setSelected] = useState<RaceKey>('human');
   const [loading, setLoading] = useState(false);
@@ -252,6 +231,8 @@ function RaceSelectScreen({ onSelect }: { onSelect: (race: RaceKey) => void }) {
       onSelect(selected);
     } catch (err: any) {
       setError(err.message);
+      // Даже если ошибка — пускаем в игру
+      onSelect(selected);
     }
     setLoading(false);
   };
@@ -311,11 +292,7 @@ function RaceSelectScreen({ onSelect }: { onSelect: (race: RaceKey) => void }) {
                 }}
               >
                 <div style={{ width: '100%', aspectRatio: '1', overflow: 'hidden' }}>
-                  <img
-                    src={r.image}
-                    alt={r.name}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                  />
+                  <img src={r.image} alt={r.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                 </div>
                 <div style={{ padding: '6px 4px 8px' }}>
                   <div style={{ fontSize: 14, fontWeight: 700, color: active ? '#8fd18f' : '#c8b898' }}>{r.name}</div>
@@ -352,7 +329,6 @@ function RaceSelectScreen({ onSelect }: { onSelect: (race: RaceKey) => void }) {
             cursor: loading ? 'wait' : 'pointer',
             boxShadow: '0 6px 24px rgba(107,163,104,0.5)',
             opacity: loading ? 0.7 : 1,
-            textShadow: '0 1px 2px rgba(255,255,255,0.3)',
           }}
         >
           {loading ? '...' : '⚔ ИГРАТЬ ⚔'}
@@ -362,7 +338,6 @@ function RaceSelectScreen({ onSelect }: { onSelect: (race: RaceKey) => void }) {
   );
 }
 
-// ============ ГЛАВНЫЙ КОМПОНЕНТ ============
 export default function App() {
   const [stage, setStage] = useState<'login' | 'race' | 'game'>('login');
   const [token, setToken] = useState<string | null>(null);
@@ -386,7 +361,6 @@ export default function App() {
       try {
         const data = await api('/api/state', 'GET', undefined, token);
         setState(data);
-        // Если раса не выбрана — показать выбор расы
         if (!data.player.race) {
           setStage('race');
         }
@@ -470,7 +444,6 @@ export default function App() {
       <img src="/city.jpg" alt="Город" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: view === 'city' ? 'brightness(0.85)' : 'blur(6px) brightness(0.4)', transition: 'filter 0.3s ease' }} />
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.1) 25%, rgba(0,0,0,0.1) 70%, rgba(0,0,0,0.75) 100%)', pointerEvents: 'none' }} />
 
-      {/* Верхняя панель */}
       <div style={{ position: 'relative', zIndex: 5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', gap: 10, background: 'linear-gradient(180deg, rgba(20,14,8,0.95), rgba(20,14,8,0.6))', borderBottom: '2px solid #c9a227' }}>
         <div>
           <div style={{ fontSize: 10, letterSpacing: '0.3em', color: '#a89878' }}>♜ KINGDOMS WORLD</div>
@@ -513,11 +486,9 @@ export default function App() {
         </div>
       </div>
 
-      {/* Основная сцена */}
       <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 140px)', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
-          {/* ГОРОД */}
           {view === 'city' && (
             <div style={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, padding: 20, alignContent: 'center', overflowY: 'auto' }}>
               {buildings.map(b => {
@@ -544,7 +515,6 @@ export default function App() {
             </div>
           )}
 
-          {/* КАРТА МИРА */}
           {view === 'map' && (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
               <h2 style={{ fontSize: 22, color: '#e8c547', marginBottom: 12, textShadow: '0 2px 8px rgba(0,0,0,0.9)' }}>Карта мира 10×10</h2>
@@ -562,7 +532,6 @@ export default function App() {
             </div>
           )}
 
-          {/* АРМИЯ */}
           {view === 'army' && (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, gap: 16, overflowY: 'auto' }}>
               <h2 style={{ fontSize: 24, color: '#e8c547', textShadow: '0 2px 8px rgba(0,0,0,0.9)' }}>Армия</h2>
@@ -589,7 +558,6 @@ export default function App() {
           )}
         </div>
 
-        {/* Правая панель: лог событий */}
         <div style={{ width: 260, background: 'rgba(20,14,8,0.9)', borderLeft: '2px solid #c9a227', padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ fontSize: 12, letterSpacing: '0.25em', color: '#a89878' }}>📜 СОБЫТИЯ</div>
           <div style={{ flex: 1, overflowY: 'auto', background: '#0d0804', borderRadius: 8, padding: 8, fontSize: 11, lineHeight: 1.5, fontFamily: 'monospace' }}>
@@ -601,7 +569,6 @@ export default function App() {
         </div>
       </div>
 
-      {/* Нижняя панель */}
       <div style={{ position: 'absolute', bottom: 14, left: '50%', transform: 'translateX(-50%)', zIndex: 10, display: 'flex', gap: 10 }}>
         {[
           { key: 'city', label: '🏰 ГОРОД' },
@@ -619,7 +586,6 @@ export default function App() {
         ))}
       </div>
 
-      {/* Модальное окно здания */}
       {selectedBuilding && (() => {
         const b = buildings.find(x => x.type === selectedBuilding);
         const info = BUILDING_NAMES[selectedBuilding];
