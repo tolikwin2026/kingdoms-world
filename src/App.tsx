@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 
 // ============ ТИПЫ ============
@@ -17,7 +16,6 @@ type BuildingKey =
 type BuildingDef = {
   name: string;
   icon: string;
-  image: string;
   maxLevel: number;
   cost: Partial<Resources>;
   prod?: Partial<Resources>;
@@ -65,14 +63,14 @@ const RACES: Record<RaceKey, RaceDef> = {
 };
 
 const BUILDINGS: Record<BuildingKey, BuildingDef> = {
-  townhall:  { name: 'Ратуша',          icon: '🏛', image: '/townhall.png',  maxLevel: 5, cost: { wood: 100, stone: 80, gold: 50 }, desc: 'Увеличивает лимит построек', x: 50, y: 38, size: 200 },
-  sawmill:   { name: 'Лесопилка',       icon: '🪵', image: '/sawmill.png',   maxLevel: 5, cost: { wood: 60, stone: 40 }, prod: { wood: 8 }, desc: '+8 дерева/тик', x: 20, y: 68, size: 160 },
-  quarry:    { name: 'Карьер',           icon: '🪨', image: '/quarry.png',    maxLevel: 5, cost: { wood: 60, stone: 40 }, prod: { stone: 6 }, desc: '+6 камня/тик', x: 30, y: 86, size: 160 },
-  farm:      { name: 'Ферма',           icon: '🌾', image: '/farm.png',      maxLevel: 5, cost: { wood: 50, stone: 30 }, prod: { food: 10 }, desc: '+10 еды/тик', x: 70, y: 82, size: 170 },
-  goldmine:  { name: 'Золотая шахта',   icon: '🪙', image: '/goldmine.png',  maxLevel: 5, cost: { wood: 80, stone: 60 }, prod: { gold: 6 }, desc: '+6 золота/тик', x: 80, y: 58, size: 160 },
-  barracks:  { name: 'Казарма',         icon: '⚔', image: '/barracks.png',  maxLevel: 5, cost: { wood: 120, stone: 100, gold: 80 }, desc: 'Позволяет нанимать войска', x: 65, y: 30, size: 170 },
-  warehouse: { name: 'Склад',           icon: '📦', image: '/warehouse.png', maxLevel: 5, cost: { wood: 70, stone: 50 }, desc: 'Увеличивает лимит хранения', x: 35, y: 40, size: 150 },
-  alchemist: { name: 'Лаборатория',     icon: '🔬', image: '/alchemist.png', maxLevel: 5, cost: { wood: 100, stone: 80, gold: 60 }, prod: { science: 4 }, desc: '+4 науки/тик', x: 52, y: 62, size: 160 },
+  townhall:  { name: 'Ратуша',          icon: '🏛', maxLevel: 5, cost: { wood: 100, stone: 80, gold: 50 }, desc: 'Увеличивает лимит построек', x: 50, y: 38, size: 200 },
+  sawmill:   { name: 'Лесопилка',       icon: '🪵', maxLevel: 5, cost: { wood: 60, stone: 40 }, prod: { wood: 8 }, desc: '+8 дерева/тик', x: 20, y: 68, size: 160 },
+  quarry:    { name: 'Карьер',           icon: '🪨', maxLevel: 5, cost: { wood: 60, stone: 40 }, prod: { stone: 6 }, desc: '+6 камня/тик', x: 30, y: 86, size: 160 },
+  farm:      { name: 'Ферма',           icon: '🌾', maxLevel: 5, cost: { wood: 50, stone: 30 }, prod: { food: 10 }, desc: '+10 еды/тик', x: 70, y: 82, size: 170 },
+  goldmine:  { name: 'Золотая шахта',   icon: '🪙', maxLevel: 5, cost: { wood: 80, stone: 60 }, prod: { gold: 6 }, desc: '+6 золота/тик', x: 80, y: 58, size: 160 },
+  barracks:  { name: 'Казарма',         icon: '⚔', maxLevel: 5, cost: { wood: 120, stone: 100, gold: 80 }, desc: 'Позволяет нанимать войска', x: 65, y: 30, size: 170 },
+  warehouse: { name: 'Склад',           icon: '📦', maxLevel: 5, cost: { wood: 70, stone: 50 }, desc: 'Увеличивает лимит хранения', x: 35, y: 40, size: 150 },
+  alchemist: { name: 'Лаборатория',     icon: '🔬', maxLevel: 5, cost: { wood: 100, stone: 80, gold: 60 }, prod: { science: 4 }, desc: '+4 науки/тик', x: 52, y: 62, size: 160 },
 };
 
 const UNITS: Record<UnitKey, UnitDef> = {
@@ -81,7 +79,88 @@ const UNITS: Record<UnitKey, UnitDef> = {
   cavalry: { name: 'Кавалерия', icon: '🐎', cost: { gold: 60, food: 40 }, atk: 18, def: 8, hp: 45 },
 };
 
-// ============ ИКОНКИ ============
+// ============ ВСТРОЕННЫЕ СПРАЙТЫ ЗДАНИЙ (SVG) ============
+function BuildingSprite({ type, size }: { type: BuildingKey; size: number }) {
+  const common = { width: size, height: size, viewBox: '0 0 100 100' };
+  if (type === 'townhall') return (
+    <svg {...common}>
+      <polygon points="50,5 80,25 80,85 20,85 20,25" fill="#d8c8aa" stroke="#5a3a1a" strokeWidth="2" />
+      <polygon points="20,25 50,5 80,25" fill="#4a7fb8" stroke="#2a4a6a" strokeWidth="2" />
+      <rect x="35" y="45" width="12" height="20" fill="#e8c547" stroke="#8a6d1a" strokeWidth="1.5" />
+      <rect x="53" y="45" width="12" height="20" fill="#e8c547" stroke="#8a6d1a" strokeWidth="1.5" />
+      <rect x="44" y="65" width="12" height="20" fill="#5a3a1a" />
+      <polygon points="50,0 50,8 60,5" fill="#b84a3a" />
+    </svg>
+  );
+  if (type === 'sawmill') return (
+    <svg {...common}>
+      <rect x="15" y="40" width="50" height="40" fill="#8b5a2b" stroke="#5a3a1a" strokeWidth="2" />
+      <polygon points="15,40 40,15 65,40" fill="#b84a3a" stroke="#5a3a1a" strokeWidth="2" />
+      <circle cx="70" cy="55" r="15" fill="#c89b6a" stroke="#5a3a1a" strokeWidth="2" />
+      <circle cx="70" cy="55" r="4" fill="#5a3a1a" />
+      <rect x="25" y="65" width="25" height="15" fill="#c89b6a" />
+    </svg>
+  );
+  if (type === 'quarry') return (
+    <svg {...common}>
+      <polygon points="15,85 15,50 35,35 50,55 65,35 85,55 85,85" fill="#9a9a9a" stroke="#5a5a5a" strokeWidth="2" />
+      <polygon points="30,85 30,65 50,50 70,65 70,85" fill="#b8b8b8" stroke="#5a5a5a" strokeWidth="1.5" />
+      <line x1="20" y1="45" x2="40" y2="45" stroke="#8a6d1a" strokeWidth="2" />
+      <circle cx="40" cy="45" r="3" fill="#e8c547" />
+    </svg>
+  );
+  if (type === 'farm') return (
+    <svg {...common}>
+      <rect x="20" y="50" width="45" height="35" fill="#d8c8aa" stroke="#5a3a1a" strokeWidth="2" />
+      <polygon points="20,50 42,25 65,50" fill="#6ba368" stroke="#3f6b3a" strokeWidth="2" />
+      <rect x="38" y="65" width="10" height="20" fill="#5a3a1a" />
+      <circle cx="75" cy="70" r="8" fill="#d9a441" stroke="#8a6d1a" strokeWidth="1.5" />
+      <line x1="75" y1="75" x2="75" y2="85" stroke="#8a6d1a" strokeWidth="1.5" />
+    </svg>
+  );
+  if (type === 'goldmine') return (
+    <svg {...common}>
+      <polygon points="15,85 15,55 35,40 55,50 55,85" fill="#7a7a7a" stroke="#4a4a4a" strokeWidth="2" />
+      <circle cx="35" cy="70" r="10" fill="#e8c547" stroke="#8a6d1a" strokeWidth="1.5" />
+      <circle cx="35" cy="70" r="4" fill="#f5d76e" />
+      <rect x="60" y="50" width="25" height="35" fill="#8b5a2b" stroke="#5a3a1a" strokeWidth="2" />
+      <polygon points="60,50 72,35 85,50" fill="#4a7fb8" stroke="#2a4a6a" strokeWidth="2" />
+    </svg>
+  );
+  if (type === 'barracks') return (
+    <svg {...common}>
+      <rect x="20" y="45" width="60" height="40" fill="#b8a888" stroke="#5a3a1a" strokeWidth="2" />
+      <polygon points="20,45 50,15 80,45" fill="#4a7fb8" stroke="#2a4a6a" strokeWidth="2" />
+      <rect x="35" y="55" width="10" height="15" fill="#e8c547" />
+      <rect x="55" y="55" width="10" height="15" fill="#e8c547" />
+      <rect x="44" y="65" width="12" height="20" fill="#5a3a1a" />
+      <line x1="65" y1="30" x2="65" y2="15" stroke="#5a3a1a" strokeWidth="2" />
+      <polygon points="65,15 75,18 65,22" fill="#b84a3a" />
+    </svg>
+  );
+  if (type === 'warehouse') return (
+    <svg {...common}>
+      <rect x="15" y="45" width="60" height="40" fill="#8b5a2b" stroke="#5a3a1a" strokeWidth="2" />
+      <polygon points="15,45 45,20 75,45" fill="#c89b6a" stroke="#5a3a1a" strokeWidth="2" />
+      <rect x="25" y="60" width="15" height="20" fill="#c89b6a" stroke="#5a3a1a" strokeWidth="1.5" />
+      <rect x="45" y="60" width="15" height="20" fill="#c89b6a" stroke="#5a3a1a" strokeWidth="1.5" />
+      <line x1="25" y1="68" x2="40" y2="68" stroke="#5a3a1a" strokeWidth="1" />
+      <line x1="45" y1="68" x2="60" y2="68" stroke="#5a3a1a" strokeWidth="1" />
+    </svg>
+  );
+  if (type === 'alchemist') return (
+    <svg {...common}>
+      <rect x="25" y="40" width="50" height="45" fill="#9a8ab8" stroke="#4a3a6a" strokeWidth="2" />
+      <polygon points="25,40 50,15 75,40" fill="#6a4a9a" stroke="#3a2a6a" strokeWidth="2" />
+      <rect x="40" y="55" width="20" height="20" fill="#6ba368" stroke="#3f6b3a" strokeWidth="1.5" />
+      <circle cx="50" cy="65" r="6" fill="#b8e888" />
+      <rect x="60" y="20" width="6" height="15" fill="#8a8a8a" />
+    </svg>
+  );
+  return null;
+}
+
+// ============ ИКОНКИ РЕСУРСОВ ============
 function GoldIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#e8c547" stroke="#8a6d1a" strokeWidth="2" /><circle cx="12" cy="12" r="5" fill="#f5d76e" /><circle cx="12" cy="12" r="2" fill="#8a6d1a" /></svg>;
 }
@@ -380,14 +459,9 @@ export default function App() {
       <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 140px)', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
-          {/* ГОРОД — спрайты зданий */}
+          {/* ГОРОД — встроенные SVG-спрайты */}
           {view === 'city' && (
-            <div style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-            }}>
+            <div style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
               {(Object.keys(BUILDINGS) as BuildingKey[]).map(key => {
                 const def = BUILDINGS[key];
                 const lvl = levels[key];
@@ -413,23 +487,7 @@ export default function App() {
                       zIndex: 10,
                     }}
                   >
-                    <img
-                      src={def.image}
-                      alt={def.name}
-                      style={{
-                        width: def.size,
-                        height: def.size,
-                        objectFit: 'contain',
-                        filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.6))',
-                        transition: 'transform 0.2s ease',
-                        display: 'block',
-                      }}
-                      onError={(e) => {
-                        const img = e.target as HTMLImageElement;
-                        img.style.display = 'none';
-                        console.error('Не загрузилась картинка:', def.image);
-                      }}
-                    />
+                    <BuildingSprite type={key} size={def.size} />
                     <div style={{
                       marginTop: -8,
                       padding: '2px 8px',
@@ -564,8 +622,7 @@ export default function App() {
         <div onClick={() => setSelectedBuilding(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div onClick={e => e.stopPropagation()} style={{ width: 'min(440px, 92vw)', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)', maxHeight: '92vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
-              <img src={BUILDINGS[selectedBuilding].image} alt={BUILDINGS[selectedBuilding].name}
-                style={{ width: 80, height: 80, objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.6))' }} />
+              <BuildingSprite type={selectedBuilding} size={80} />
               <div>
                 <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700 }}>
                   {BUILDINGS[selectedBuilding].name}
