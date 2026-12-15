@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import castleVideo from './assets/castle.mp4';
+import raceBg from './assets/race-bg.jpg';
 
 // ============ КОНФИГ ============
 const API_URL = 'https://kingdoms-world-server.onrender.com';
@@ -7,8 +8,9 @@ const API_URL = 'https://kingdoms-world-server.onrender.com';
 // ============ ТИПЫ ============
 type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist';
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
+type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
 
-type Player = { id: number; username: string; email?: string; role: string; crystals: number };
+type Player = { id: number; username: string; email?: string; role: string; race?: string; crystals: number };
 type City = { id: number; name: string; level: number; gold: number; wood: number; stone: number; food: number; science: number; population: number; max_population: number; storage_limit: number; x: number; y: number };
 type Building = { id: number; city_id: number; type: BuildingKey; level: number };
 type Army = { id: number; city_id: number; unit_type: UnitKey; count: number };
@@ -25,6 +27,13 @@ type State = {
 };
 
 // ============ ДАННЫЕ ============
+const RACES: Record<RaceKey, { name: string; icon: string; bonus1: string; bonus2: string; desc: string }> = {
+  human:     { name: 'Люди',     icon: '⚔',  bonus1: 'Золото +20%',  bonus2: 'Население +10%', desc: 'Торговцы и строители' },
+  dwarf:     { name: 'Гномы',    icon: '⛏',  bonus1: 'Камень +20%',  bonus2: 'Золото +10%',    desc: 'Кузнецы и шахтёры' },
+  barbarian: { name: 'Варвары',  icon: '🪓',  bonus1: 'Еда +20%',     bonus2: 'Атака +10%',     desc: 'Воины и охотники' },
+  orc:       { name: 'Орки',     icon: '🏹',  bonus1: 'Дерево +20%',  bonus2: 'Скорость +10%',  desc: 'Лесные и быстрые' },
+};
+
 const BUILDING_NAMES: Record<BuildingKey, { name: string; icon: string; desc: string }> = {
   townhall:  { name: 'Ратуша',        icon: '🏛', desc: 'Увеличивает лимит построек' },
   sawmill:   { name: 'Лесопилка',     icon: '🪵', desc: '+8 дерева/тик' },
@@ -74,7 +83,7 @@ function ScienceIcon({ size = 24 }: { size?: number }) {
 }
 
 // ============ ЗАСТАВКА + ФОРМА ВХОДА ============
-function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
+function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void; onRegister: (token: string) => void }) {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -93,7 +102,11 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
       if (isRegister) body.email = email.trim();
       const data = await api(isRegister ? '/api/register' : '/api/login', 'POST', body);
       if (remember) localStorage.setItem('token', data.token);
-      onLogin(data.token);
+      if (isRegister) {
+        onRegister(data.token);
+      } else {
+        onLogin(data.token);
+      }
     } catch (err: any) {
       setError(err.message);
     }
@@ -148,7 +161,6 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
           </div>
         )}
 
-        {/* Email — только при регистрации */}
         {isRegister && (
           <input
             type="email"
@@ -163,7 +175,6 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
           <input type="text" value={username} onChange={e => setUsername(e.target.value)} placeholder="Имя правителя" autoFocus
             style={{ flex: 1, padding: '9px 12px', background: '#0e1a14', border: '1px solid #4a7a5a', borderRadius: 6, color: '#d8f0e0', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none' }} />
 
-          {/* Пароль + глаз */}
           <div style={{ flex: 1, position: 'relative' }}>
             <input
               type={showPassword ? 'text' : 'password'}
@@ -224,9 +235,127 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
   );
 }
 
+// ============ ВЫБОР РАСЫ ============
+function RaceSelectScreen({ onSelect }: { onSelect: (race: RaceKey) => void }) {
+  const [selected, setSelected] = useState<RaceKey>('human');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handlePlay = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const token = localStorage.getItem('token');
+      await api('/api/set-race', 'POST', { race: selected }, token || undefined);
+      onSelect(selected);
+    } catch (err: any) {
+      setError(err.message);
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999 }}>
+      <img src={raceBg} alt="Мир" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.85) 100%)', pointerEvents: 'none' }} />
+
+      {/* Название */}
+      <div style={{
+        position: 'absolute', top: '5%', left: '50%', transform: 'translateX(-50%)',
+        padding: '10px 32px', borderRadius: 40,
+        background: 'rgba(20, 35, 20, 0.85)', border: '2px solid #6ba368',
+        boxShadow: '0 0 30px rgba(107,163,104,0.6)', textAlign: 'center', backdropFilter: 'blur(4px)',
+        zIndex: 10,
+      }}>
+        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#8fd18f', fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>
+          Выбор расы
+        </div>
+        <div style={{ marginTop: 2, fontSize: 10, letterSpacing: '0.35em', color: '#7ec8e3' }}>
+          КЕМ БУДЕТЕ ПРАВИТЬ?
+        </div>
+      </div>
+
+      {/* Панель рас */}
+      <div style={{
+        position: 'relative', zIndex: 10,
+        width: 'min(760px, 94vw)',
+        background: 'linear-gradient(180deg, rgba(20,30,20,0.95), rgba(10,18,15,0.98))',
+        border: '3px solid #6ba368', borderRadius: 16, padding: '20px 24px',
+        boxShadow: '0 20px 60px rgba(0,0,0,0.85), 0 0 40px rgba(107,163,104,0.3)',
+        display: 'flex', flexDirection: 'column', gap: 14,
+      }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
+          {(Object.keys(RACES) as RaceKey[]).map(rk => {
+            const r = RACES[rk];
+            const active = selected === rk;
+            return (
+              <button
+                key={rk}
+                type="button"
+                onClick={() => setSelected(rk)}
+                style={{
+                  padding: '12px 8px',
+                  background: active
+                    ? 'linear-gradient(180deg, rgba(143,209,143,0.25), rgba(74,127,184,0.25))'
+                    : 'rgba(14,26,20,0.7)',
+                  border: active ? '2px solid #7ec8e3' : '1px solid #4a7a5a',
+                  borderRadius: 12,
+                  cursor: 'pointer',
+                  color: active ? '#e8f6ff' : '#b8d0c0',
+                  fontFamily: 'Georgia, serif',
+                  textAlign: 'center',
+                  transition: 'all 0.2s ease',
+                  boxShadow: active ? '0 0 20px rgba(126,200,227,0.5)' : 'none',
+                }}
+              >
+                <div style={{ fontSize: 36, marginBottom: 4 }}>{r.icon}</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: active ? '#8fd18f' : '#c8b898' }}>{r.name}</div>
+                <div style={{ fontSize: 10, color: '#7ec8e3', marginTop: 4, minHeight: 14 }}>{r.bonus1}</div>
+                <div style={{ fontSize: 10, color: '#7ec8e3', minHeight: 14 }}>{r.bonus2}</div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Описание выбранной расы */}
+        <div style={{
+          background: 'rgba(14,26,20,0.7)',
+          border: '1px solid #4a7a5a', borderRadius: 10, padding: '10px 14px',
+          textAlign: 'center', fontSize: 13, color: '#c8b898',
+        }}>
+          <span style={{ color: '#8fd18f', fontWeight: 700 }}>{RACES[selected].name}</span> — {RACES[selected].desc}
+        </div>
+
+        {error && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 11, color: '#ffb0a0', textAlign: 'center' }}>
+            {error}
+          </div>
+        )}
+
+        <button
+          onClick={handlePlay}
+          disabled={loading}
+          style={{
+            padding: '12px 0', fontSize: 15, letterSpacing: '0.12em',
+            fontFamily: 'Georgia, serif', fontWeight: 700,
+            background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)',
+            color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 10,
+            cursor: loading ? 'wait' : 'pointer',
+            boxShadow: '0 6px 24px rgba(107,163,104,0.5)',
+            opacity: loading ? 0.7 : 1,
+            textShadow: '0 1px 2px rgba(255,255,255,0.3)',
+          }}
+        >
+          {loading ? '...' : '⚔ ИГРАТЬ ⚔'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ============ ГЛАВНЫЙ КОМПОНЕНТ ============
 export default function App() {
-  const [stage, setStage] = useState<'login' | 'game'>('login');
+  const [stage, setStage] = useState<'login' | 'race' | 'game'>('login');
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [view, setView] = useState<'city' | 'map' | 'army'>('city');
@@ -267,6 +396,15 @@ export default function App() {
     setStage('game');
   };
 
+  const handleRegister = (t: string) => {
+    setToken(t);
+    setStage('race');
+  };
+
+  const handleRaceSelect = (_race: RaceKey) => {
+    setStage('game');
+  };
+
   const handleUpgrade = async (type: BuildingKey) => {
     if (!token) return;
     setLoading(true);
@@ -300,7 +438,8 @@ export default function App() {
     setStage('login');
   };
 
-  if (stage === 'login') return <LoginScreen onLogin={handleLogin} />;
+  if (stage === 'login') return <LoginScreen onLogin={handleLogin} onRegister={handleRegister} />;
+  if (stage === 'race') return <RaceSelectScreen onSelect={handleRaceSelect} />;
 
   if (!state) {
     return (
