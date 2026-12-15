@@ -14,7 +14,7 @@ type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'ba
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
 
-type Player = { id: number; username: string; email?: string; role: string; race?: string; crystals: number };
+type Player = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number };
 type City = { id: number; name: string; level: number; gold: number; wood: number; stone: number; food: number; science: number; population: number; max_population: number; storage_limit: number; x: number; y: number };
 type Building = { id: number; city_id: number; type: BuildingKey; level: number };
 type Army = { id: number; city_id: number; unit_type: UnitKey; count: number };
@@ -129,7 +129,6 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
       />
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.6) 65%, rgba(0,0,0,0.9) 100%)', pointerEvents: 'none' }} />
 
-      {/* Название сверху */}
       <div style={{
         position: 'absolute', top: '6%', left: '50%', transform: 'translateX(-50%)',
         padding: '10px 32px', borderRadius: 40,
@@ -145,7 +144,6 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
         </div>
       </div>
 
-      {/* Форма входа — ВНИЗУ */}
       <form onSubmit={handleSubmit} style={{
         position: 'absolute', bottom: '4%', left: '50%', transform: 'translateX(-50%)',
         width: 'min(420px, 92vw)',
@@ -263,7 +261,6 @@ function RaceSelectScreen({ onSelect }: { onSelect: (race: RaceKey) => void }) {
       <img src={raceBg} alt="Мир" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.85) 100%)', pointerEvents: 'none' }} />
 
-      {/* Название */}
       <div style={{
         position: 'absolute', top: '5%', left: '50%', transform: 'translateX(-50%)',
         padding: '10px 32px', borderRadius: 40,
@@ -279,7 +276,6 @@ function RaceSelectScreen({ onSelect }: { onSelect: (race: RaceKey) => void }) {
         </div>
       </div>
 
-      {/* Панель рас */}
       <div style={{
         position: 'relative', zIndex: 10,
         width: 'min(860px, 94vw)',
@@ -331,7 +327,6 @@ function RaceSelectScreen({ onSelect }: { onSelect: (race: RaceKey) => void }) {
           })}
         </div>
 
-        {/* Описание выбранной расы */}
         <div style={{
           background: 'rgba(14,26,20,0.7)',
           border: '1px solid #4a7a5a', borderRadius: 10, padding: '10px 14px',
@@ -391,6 +386,10 @@ export default function App() {
       try {
         const data = await api('/api/state', 'GET', undefined, token);
         setState(data);
+        // Если раса не выбрана — показать выбор расы
+        if (!data.player.race) {
+          setStage('race');
+        }
       } catch (err: any) {
         setError(err.message);
         if (err.message.includes('токен')) {
