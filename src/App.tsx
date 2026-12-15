@@ -107,15 +107,6 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
     setLoading(false);
   };
 
-  // Зелёно-голубая палитра
-  const c = {
-    green: '#6ba368',
-    blue: '#7ec8e3',
-    darkGreen: '#2a4a2a',
-    darkBlue: '#2a4a6a',
-    accent: '#8fd18f',
-  };
-
   return (
     <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999 }}>
       <img src="/scenario-inspired-by-videogame.jpg" alt="Королевство" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
