@@ -80,25 +80,7 @@ function ScienceIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M9 3 H15 V9 L20 20 H4 L9 9 Z" fill="#4a7fb8" stroke="#2a4a6a" strokeWidth="2" /><circle cx="12" cy="15" r="2" fill="#a0c4ff" /></svg>;
 }
 
-// ============ ЗАСТАВКА ============
-function SplashScreen({ onEnter }: { onEnter: () => void }) {
-  return (
-    <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999 }}>
-      <img src="/scenario-inspired-by-videogame.jpg" alt="Королевство" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.1) 40%, rgba(0,0,0,0.55) 70%, rgba(0,0,0,0.85) 100%)', pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', top: '8%', left: '50%', transform: 'translateX(-50%)', padding: '10px 32px', borderRadius: 40, background: 'rgba(20, 35, 20, 0.85)', border: '2px solid #e8c547', boxShadow: '0 0 30px rgba(232,197,71,0.5)', textAlign: 'center', backdropFilter: 'blur(4px)' }}>
-        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#e8c547', fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>Мир королевств</div>
-        <div style={{ marginTop: 2, fontSize: 10, letterSpacing: '0.35em', color: '#b8a888' }}>ЛЕГЕНДА НАЧИНАЕТСЯ ЗДЕСЬ</div>
-      </div>
-      <div style={{ position: 'absolute', bottom: '10%', left: '50%', transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-        <button onClick={onEnter} style={{ padding: '14px 44px', fontSize: 16, letterSpacing: '0.12em', fontFamily: 'Georgia, serif', fontWeight: 700, background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, cursor: 'pointer', boxShadow: '0 6px 30px rgba(232,197,71,0.6)' }}>⚔ ВОЙТИ В КОРОЛЕВСТВО ⚔</button>
-        <div style={{ fontSize: 11, letterSpacing: '0.3em', color: '#c8b898', textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>ВОЕННО-ЭКОНОМИЧЕСКАЯ ОНЛАЙН СТРАТЕГИЯ</div>
-      </div>
-    </div>
-  );
-}
-
-// ============ ФОРМА ВХОДА ============
+// ============ ЗАСТАВКА + ФОРМА ВХОДА (ВНИЗУ) ============
 function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -126,50 +108,87 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999, padding: 20 }}>
-      <img src="/scenario-inspired-by-videogame.jpg" alt="Королевство" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(3px) brightness(0.6)' }} />
-      <form onSubmit={handleSubmit} style={{ position: 'relative', zIndex: 10, width: 'min(460px, 92vw)', background: 'linear-gradient(180deg, rgba(40,30,18,0.95), rgba(20,14,8,0.98))', border: '3px solid #c9a227', borderRadius: 14, padding: '24px 22px', boxShadow: '0 20px 60px rgba(0,0,0,0.85), 0 0 40px rgba(232,197,71,0.25)', display: 'flex', flexDirection: 'column', gap: 12, maxHeight: '92vh', overflowY: 'auto' }}>
-        <div style={{ textAlign: 'center', fontSize: 20, color: '#e8c547', letterSpacing: '0.08em', fontWeight: 700 }}>
-          {isRegister ? 'Регистрация' : 'Вход в королевство'}
+    <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999 }}>
+      {/* Фон */}
+      <img src="/scenario-inspired-by-videogame.jpg" alt="Королевство" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.6) 65%, rgba(0,0,0,0.9) 100%)', pointerEvents: 'none' }} />
+
+      {/* Название сверху */}
+      <div style={{
+        position: 'absolute', top: '6%', left: '50%', transform: 'translateX(-50%)',
+        padding: '10px 32px', borderRadius: 40,
+        background: 'rgba(20, 35, 20, 0.85)', border: '2px solid #e8c547',
+        boxShadow: '0 0 30px rgba(232,197,71,0.5)', textAlign: 'center', backdropFilter: 'blur(4px)',
+      }}>
+        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#e8c547', fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>
+          Мир королевств
         </div>
-        <div style={{ textAlign: 'center', fontSize: 10, letterSpacing: '0.3em', color: '#b8a888', marginBottom: 4 }}>
-          {isRegister ? 'СОЗДАЙТЕ СВОЁ КОРОЛЕВСТВО' : 'ВЛАДЫКА, ПРЕДСТАВЬТЕСЬ'}
+        <div style={{ marginTop: 2, fontSize: 10, letterSpacing: '0.35em', color: '#b8a888' }}>
+          ЛЕГЕНДА НАЧИНАЕТСЯ ЗДЕСЬ
+        </div>
+      </div>
+
+      {/* Форма входа — ВНИЗУ (вместо кнопки) */}
+      <form onSubmit={handleSubmit} style={{
+        position: 'absolute', bottom: '4%', left: '50%', transform: 'translateX(-50%)',
+        width: 'min(420px, 92vw)',
+        background: 'linear-gradient(180deg, rgba(25,18,10,0.95), rgba(12,8,4,0.98))',
+        border: '2px solid #c9a227', borderRadius: 14, padding: '16px 20px',
+        boxShadow: '0 12px 40px rgba(0,0,0,0.85), 0 0 30px rgba(232,197,71,0.25)',
+        display: 'flex', flexDirection: 'column', gap: 8,
+        zIndex: 10,
+      }}>
+        <div style={{ textAlign: 'center', fontSize: 15, color: '#e8c547', letterSpacing: '0.1em', fontWeight: 700 }}>
+          {isRegister ? 'Регистрация' : 'Вход в королевство'}
         </div>
 
         {error && (
-          <div style={{ background: 'rgba(184,74,58,0.3)', border: '1px solid #b84a3a', borderRadius: 6, padding: 8, fontSize: 12, color: '#ffb0a0' }}>
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 11, color: '#ffb0a0', textAlign: 'center' }}>
             {error}
           </div>
         )}
 
-        <label style={{ fontSize: 13, color: '#c8b898' }}>Имя правителя
-          <input type="text" value={username} onChange={e => setUsername(e.target.value)} placeholder="Владыка" autoFocus style={{ width: '100%', marginTop: 4, padding: '10px 12px', background: '#1a1410', border: '1px solid #4a3a26', borderRadius: 6, color: '#f0e6d2', fontSize: 15, fontFamily: 'Georgia, serif', outline: 'none' }} />
-        </label>
-
-        <label style={{ fontSize: 13, color: '#c8b898' }}>Пароль
-          <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••" style={{ width: '100%', marginTop: 4, padding: '10px 12px', background: '#1a1410', border: '1px solid #4a3a26', borderRadius: 6, color: '#f0e6d2', fontSize: 15, fontFamily: 'Georgia, serif', outline: 'none' }} />
-        </label>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input type="text" value={username} onChange={e => setUsername(e.target.value)} placeholder="Имя правителя" autoFocus
+            style={{ flex: 1, padding: '9px 12px', background: '#1a1410', border: '1px solid #4a3a26', borderRadius: 6, color: '#f0e6d2', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none' }} />
+          <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Пароль"
+            style={{ flex: 1, padding: '9px 12px', background: '#1a1410', border: '1px solid #4a3a26', borderRadius: 6, color: '#f0e6d2', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none' }} />
+        </div>
 
         {isRegister && (
-          <div style={{ fontSize: 13, color: '#c8b898', marginTop: 4 }}>Раса
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8, marginTop: 6 }}>
-              {(Object.keys(RACES) as RaceKey[]).map(rk => (
-                <button key={rk} type="button" onClick={() => setRace(rk)} style={{ padding: '10px 8px', background: race === rk ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#1a1410', color: race === rk ? '#1a1410' : '#e0d0b0', border: race === rk ? '2px solid #c9a227' : '1px solid #4a3a26', borderRadius: 8, cursor: 'pointer', fontFamily: 'Georgia, serif', fontSize: 12, fontWeight: race === rk ? 700 : 400, textAlign: 'center' }}>
-                  <div>{RACES[rk].name}</div>
-                  <div style={{ fontSize: 10, opacity: 0.8 }}>{RACES[rk].bonus}</div>
-                </button>
-              ))}
-            </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
+            {(Object.keys(RACES) as RaceKey[]).map(rk => (
+              <button key={rk} type="button" onClick={() => setRace(rk)} style={{
+                padding: '6px 4px',
+                background: race === rk ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#1a1410',
+                color: race === rk ? '#1a1410' : '#e0d0b0',
+                border: race === rk ? '2px solid #c9a227' : '1px solid #4a3a26',
+                borderRadius: 6, cursor: 'pointer', fontFamily: 'Georgia, serif',
+                fontSize: 10, fontWeight: race === rk ? 700 : 400, textAlign: 'center',
+              }}>
+                {RACES[rk].name}
+              </button>
+            ))}
           </div>
         )}
 
-        <button type="submit" disabled={loading} style={{ marginTop: 4, padding: '12px 0', fontSize: 15, letterSpacing: '0.12em', fontFamily: 'Georgia, serif', fontWeight: 700, background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, cursor: loading ? 'wait' : 'pointer', boxShadow: '0 6px 24px rgba(232,197,71,0.5)', opacity: loading ? 0.7 : 1 }}>
-          {loading ? '...' : (isRegister ? '⚔ ЗАРЕГИСТРИРОВАТЬСЯ ⚔' : '⚔ ВОЙТИ ⚔')}
-        </button>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button type="submit" disabled={loading} style={{
+            flex: 1, padding: '10px 0', fontSize: 14, letterSpacing: '0.1em',
+            fontFamily: 'Georgia, serif', fontWeight: 700,
+            background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+            color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8,
+            cursor: loading ? 'wait' : 'pointer',
+            boxShadow: '0 4px 16px rgba(232,197,71,0.5)', opacity: loading ? 0.7 : 1,
+          }}>
+            {loading ? '...' : (isRegister ? '⚔ ЗАРЕГИСТРИРОВАТЬСЯ ⚔' : '⚔ ВОЙТИ ⚔')}
+          </button>
+        </div>
 
-        <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878', marginTop: 2 }}>
+        <div style={{ textAlign: 'center', fontSize: 11, color: '#a89878' }}>
           {isRegister ? 'Уже есть аккаунт?' : 'Нет аккаунта?'}{' '}
-          <span style={{ color: '#e8c547', cursor: 'pointer', textDecoration: 'underline' }} onClick={() => { setIsRegister(!isRegister); setError(''); }}>
+          <span style={{ color: '#e8c547', cursor: 'pointer', textDecoration: 'underline' }}
+            onClick={() => { setIsRegister(!isRegister); setError(''); }}>
             {isRegister ? 'Войти' : 'Зарегистрироваться'}
           </span>
         </div>
@@ -180,13 +199,21 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
 
 // ============ ГЛАВНЫЙ КОМПОНЕНТ ============
 export default function App() {
-  const [stage, setStage] = useState<'splash' | 'login' | 'game'>('splash');
+  const [stage, setStage] = useState<'login' | 'game'>('login');
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [view, setView] = useState<'city' | 'map' | 'army'>('city');
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem('token');
+    if (saved) {
+      setToken(saved);
+      setStage('game');
+    }
+  }, []);
 
   useEffect(() => {
     if (stage !== 'game' || !token) return;
@@ -196,6 +223,11 @@ export default function App() {
         setState(data);
       } catch (err: any) {
         setError(err.message);
+        if (err.message.includes('токен')) {
+          localStorage.removeItem('token');
+          setToken(null);
+          setStage('login');
+        }
       }
     };
     load();
@@ -234,7 +266,13 @@ export default function App() {
     setLoading(false);
   };
 
-  if (stage === 'splash') return <SplashScreen onEnter={() => setStage('login')} />;
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    setToken(null);
+    setState(null);
+    setStage('login');
+  };
+
   if (stage === 'login') return <LoginScreen onLogin={handleLogin} />;
 
   if (!state) {
@@ -290,6 +328,9 @@ export default function App() {
               <div style={{ fontSize: 9, color: '#a89878' }}>Кристаллы</div>
             </div>
           </div>
+          <button onClick={handleLogout} style={{ background: 'rgba(184,74,58,0.3)', border: '1px solid #b84a3a', borderRadius: 10, padding: '5px 12px', color: '#ffb0a0', fontFamily: 'Georgia, serif', fontSize: 12, cursor: 'pointer' }}>
+            Выйти
+          </button>
         </div>
       </div>
 
