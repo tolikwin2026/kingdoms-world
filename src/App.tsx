@@ -7,9 +7,8 @@ const API_URL = 'https://kingdoms-world-server.onrender.com';
 // ============ ТИПЫ ============
 type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist';
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
-type RaceKey = 'human' | 'elf' | 'demon' | 'darkelf';
 
-type Player = { id: number; username: string; role: string; crystals: number };
+type Player = { id: number; username: string; email?: string; role: string; crystals: number };
 type City = { id: number; name: string; level: number; gold: number; wood: number; stone: number; food: number; science: number; population: number; max_population: number; storage_limit: number; x: number; y: number };
 type Building = { id: number; city_id: number; type: BuildingKey; level: number };
 type Army = { id: number; city_id: number; unit_type: UnitKey; count: number };
@@ -26,13 +25,6 @@ type State = {
 };
 
 // ============ ДАННЫЕ ============
-const RACES: Record<RaceKey, { name: string; bonus: string }> = {
-  human:   { name: 'Люди',         bonus: 'Золото +20%' },
-  elf:     { name: 'Эльфы',        bonus: 'Дерево +20%' },
-  demon:   { name: 'Демоны',       bonus: 'Камень +20%' },
-  darkelf: { name: 'Тёмные эльфы', bonus: 'Еда +20%' },
-};
-
 const BUILDING_NAMES: Record<BuildingKey, { name: string; icon: string; desc: string }> = {
   townhall:  { name: 'Ратуша',        icon: '🏛', desc: 'Увеличивает лимит построек' },
   sawmill:   { name: 'Лесопилка',     icon: '🪵', desc: '+8 дерева/тик' },
@@ -84,9 +76,9 @@ function ScienceIcon({ size = 24 }: { size?: number }) {
 // ============ ЗАСТАВКА + ФОРМА ВХОДА ============
 function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [race, setRace] = useState<RaceKey>('human');
   const [isRegister, setIsRegister] = useState(false);
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
@@ -97,11 +89,9 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
     setError('');
     setLoading(true);
     try {
-      const data = await api(isRegister ? '/api/register' : '/api/login', 'POST', {
-        username: username.trim(),
-        password,
-        race,
-      });
+      const body: any = { username: username.trim(), password };
+      if (isRegister) body.email = email.trim();
+      const data = await api(isRegister ? '/api/register' : '/api/login', 'POST', body);
       if (remember) localStorage.setItem('token', data.token);
       onLogin(data.token);
     } catch (err: any) {
@@ -158,6 +148,17 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
           </div>
         )}
 
+        {/* Email — только при регистрации */}
+        {isRegister && (
+          <input
+            type="email"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            placeholder="Email (для восстановления пароля)"
+            style={{ width: '100%', padding: '9px 12px', background: '#0e1a14', border: '1px solid #4a7a5a', borderRadius: 6, color: '#d8f0e0', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none', boxSizing: 'border-box' }}
+          />
+        )}
+
         <div style={{ display: 'flex', gap: 8 }}>
           <input type="text" value={username} onChange={e => setUsername(e.target.value)} placeholder="Имя правителя" autoFocus
             style={{ flex: 1, padding: '9px 12px', background: '#0e1a14', border: '1px solid #4a7a5a', borderRadius: 6, color: '#d8f0e0', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none' }} />
@@ -196,23 +197,6 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
             Забыли пароль?
           </span>
         </div>
-
-        {isRegister && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
-            {(Object.keys(RACES) as RaceKey[]).map(rk => (
-              <button key={rk} type="button" onClick={() => setRace(rk)} style={{
-                padding: '6px 4px',
-                background: race === rk ? 'linear-gradient(180deg, #8fd18f, #4a7fb8)' : '#0e1a14',
-                color: race === rk ? '#0a1a10' : '#b8d0c0',
-                border: race === rk ? '2px solid #7ec8e3' : '1px solid #4a7a5a',
-                borderRadius: 6, cursor: 'pointer', fontFamily: 'Georgia, serif',
-                fontSize: 10, fontWeight: race === rk ? 700 : 400, textAlign: 'center',
-              }}>
-                {RACES[rk].name}
-              </button>
-            ))}
-          </div>
-        )}
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button type="submit" disabled={loading} style={{
