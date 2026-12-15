@@ -86,6 +86,7 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
   const [password, setPassword] = useState('');
   const [race, setRace] = useState<RaceKey>('human');
   const [isRegister, setIsRegister] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -99,7 +100,7 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
         password,
         race,
       });
-      localStorage.setItem('token', data.token);
+      if (remember) localStorage.setItem('token', data.token);
       onLogin(data.token);
     } catch (err: any) {
       setError(err.message);
@@ -152,6 +153,18 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
             style={{ flex: 1, padding: '9px 12px', background: '#0e1a14', border: '1px solid #4a7a5a', borderRadius: 6, color: '#d8f0e0', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none' }} />
           <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Пароль"
             style={{ flex: 1, padding: '9px 12px', background: '#0e1a14', border: '1px solid #4a7a5a', borderRadius: 6, color: '#d8f0e0', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none' }} />
+        </div>
+
+        {/* «Забыли пароль?» и «Запомнить меня» */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#8fa898' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
+            <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} style={{ cursor: 'pointer' }} />
+            Запомнить меня
+          </label>
+          <span style={{ color: '#7ec8e3', cursor: 'pointer', textDecoration: 'underline' }}
+            onClick={() => alert('Обратитесь к администратору для восстановления пароля.')}>
+            Забыли пароль?
+          </span>
         </div>
 
         {isRegister && (
