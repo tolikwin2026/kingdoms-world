@@ -94,8 +94,9 @@ async function api(path: string, method = 'GET', body?: any, token?: string) {
 function worldBonusList(w: WorldInfo): string[] {
   const list: string[] = [];
   const add = (val: number | undefined, label: string) => {
-    if (!val || val === 1) return;
-    const pct = Math.round((val - 1) * 100);
+    const num = Number(val);
+    if (!num || num === 1) return;
+    const pct = Math.round((num - 1) * 100);
     const sign = pct > 0 ? '+' : '';
     list.push(`${label} ${sign}${pct}%`);
   };
@@ -108,16 +109,19 @@ function worldBonusList(w: WorldInfo): string[] {
   add(w.bonus_speed, 'Скорость');
   add(w.bonus_attack, 'Атака');
   add(w.bonus_storage, 'Хранение');
-  // build_speed < 1 — быстрее (положительный бонус)
-  if (w.build_speed && w.build_speed !== 1) {
-    const pct = Math.round((1 - w.build_speed) * 100);
+
+  const bs = Number(w.build_speed);
+  if (bs && bs !== 1) {
+    const pct = Math.round((1 - bs) * 100);
     list.push(`Стройка ${pct > 0 ? '−' + pct : '+' + (-pct)}%`);
   }
-  // recruit_speed > 1 — дольше (отрицательный бонус)
-  if (w.recruit_speed && w.recruit_speed !== 1) {
-    const pct = Math.round((w.recruit_speed - 1) * 100);
+
+  const rs = Number(w.recruit_speed);
+  if (rs && rs !== 1) {
+    const pct = Math.round((rs - 1) * 100);
     list.push(`Найм ${pct > 0 ? '+' + pct : '−' + (-pct)}%`);
   }
+
   return list;
 }
 
