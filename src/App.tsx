@@ -222,6 +222,136 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
     </div>
   );
 }
+function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number, worldName: string) => void; onLogout: () => void }) {
+  const [worlds, setWorlds] = useState<{ id: number; name: string; description: string; is_active: boolean }[]>([]);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const data = await api('/api/worlds');
+        setWorlds(data.worlds || []);
+        if (data.worlds && data.worlds.length > 0) {
+          setSelected(data.worlds[0].id);
+        }
+      } catch (err: any) {
+        setError(err.message);
+      }
+    };
+    load();
+  }, []);
+
+  const handleContinue = () => {
+    if (!selected) return;
+    const world = worlds.find(w => w.id === selected);
+    if (!world) return;
+    onSelect(world.id, world.name);
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999 }}>
+      <img src={raceBg} alt="Мир" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.85) 100%)', pointerEvents: 'none' }} />
+
+      <button
+        onClick={onLogout}
+        style={{
+          position: 'absolute', top: 16, right: 16, zIndex: 20,
+          padding: '8px 16px',
+          background: 'rgba(184,74,58,0.3)',
+          border: '1px solid #b84a3a',
+          borderRadius: 10,
+          color: '#ffb0a0',
+          fontFamily: 'Georgia, serif',
+          fontSize: 12,
+          cursor: 'pointer',
+        }}
+      >
+        Выйти
+      </button>
+
+      <div style={{
+        position: 'absolute', top: '5%', left: '50%', transform: 'translateX(-50%)',
+        padding: '10px 32px', borderRadius: 40,
+        background: 'rgba(20, 35, 20, 0.85)', border: '2px solid #6ba368',
+        boxShadow: '0 0 30px rgba(107,163,104,0.6)', textAlign: 'center', backdropFilter: 'blur(4px)',
+        zIndex: 10,
+      }}>
+        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#8fd18f', fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>
+          Выбор мира
+        </div>
+        <div style={{ marginTop: 2, fontSize: 10, letterSpacing: '0.35em', color: '#7ec8e3' }}>
+          ГДЕ БУДЕТЕ ПРАВИТЬ?
+        </div>
+      </div>
+
+      <div style={{
+        position: 'relative', zIndex: 10,
+        width: 'min(700px, 94vw)',
+        background: 'linear-gradient(180deg, rgba(20,30,20,0.95), rgba(10,18,15,0.98))',
+        border: '3px solid #6ba368', borderRadius: 16, padding: '20px 24px',
+        boxShadow: '0 20px 60px rgba(0,0,0,0.85), 0 0 40px rgba(107,163,104,0.3)',
+        display: 'flex', flexDirection: 'column', gap: 14,
+      }}>
+        {error && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 11, color: '#ffb0a0', textAlign: 'center' }}>
+            {error}
+          </div>
+        )}
+
+        {worlds.map(w => {
+          const active = selected === w.id;
+          return (
+            <button
+              key={w.id}
+              type="button"
+              onClick={() => setSelected(w.id)}
+              style={{
+                padding: '14px 18px',
+                background: active
+                  ? 'linear-gradient(180deg, rgba(143,209,143,0.25), rgba(74,127,184,0.25))'
+                  : 'rgba(14,26,20,0.7)',
+                border: active ? '2px solid #7ec8e3' : '1px solid #4a7a5a',
+                borderRadius: 12,
+                cursor: 'pointer',
+                color: active ? '#e8f6ff' : '#b8d0c0',
+                fontFamily: 'Georgia, serif',
+                textAlign: 'left',
+                transition: 'all 0.25s ease',
+                boxShadow: active ? '0 0 20px rgba(126,200,227,0.5)' : 'none',
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: active ? '#8fd18f' : '#c8b898' }}>{w.name}</div>
+                <div style={{ fontSize: 12, color: '#7ec8e3', marginTop: 2 }}>{w.description}</div>
+              </div>
+              {active && <div style={{ fontSize: 18 }}>✓</div>}
+            </button>
+          );
+        })}
+
+        <button
+          onClick={handleContinue}
+          disabled={!selected || loading}
+          style={{
+            padding: '12px 0', fontSize: 15, letterSpacing: '0.12em',
+            fontFamily: 'Georgia, serif', fontWeight: 700,
+            background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)',
+            color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 10,
+            cursor: !selected || loading ? 'not-allowed' : 'pointer',
+            boxShadow: '0 6px 24px rgba(107,163,104,0.5)',
+            opacity: !selected || loading ? 0.6 : 1,
+          }}
+        >
+          Продолжить →
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) => void; onLogout: () => void }) {
     const playClick = () => {
