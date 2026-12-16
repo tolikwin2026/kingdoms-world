@@ -329,8 +329,9 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
                   color: active ? '#e8f6ff' : '#b8d0c0',
                   fontFamily: 'Georgia, serif',
                   textAlign: 'center',
-                  transition: 'all 0.2s ease',
-                  boxShadow: active ? '0 0 20px rgba(126,200,227,0.5)' : 'none',
+                                    transition: 'all 0.25s ease',
+                  transform: active ? 'scale(1.05)' : 'scale(1)',
+                  boxShadow: active ? '0 0 25px rgba(126,200,227,0.7)' : 'none',
                   overflow: 'hidden',
                   display: 'flex', flexDirection: 'column',
                 }}
