@@ -692,7 +692,7 @@ export default function App() {
     const saved = localStorage.getItem('token');
     if (saved) {
       setToken(saved);
-      setStage('game');
+      setStage('world');
     }
   }, []);
 
