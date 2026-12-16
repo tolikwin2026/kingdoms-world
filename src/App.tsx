@@ -679,7 +679,8 @@ function AdminPanel({ token }: { token: string }) {
 }
 
 export default function App() {
-  const [stage, setStage] = useState<'login' | 'race' | 'game'>('login');
+    const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
+  const [world, setWorld] = useState<{ id: number; name: string } | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
