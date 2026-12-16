@@ -769,6 +769,7 @@ export default function App() {
   const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
   const [buildMenu, setBuildMenu] = useState<{ x: number; y: number } | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
+  const [zoom, setZoom] = useState(1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -881,6 +882,9 @@ export default function App() {
     setStage('login');
   };
 
+  const zoomIn = () => setZoom(z => Math.min(2, +(z + 0.1).toFixed(2)));
+  const zoomOut = () => setZoom(z => Math.max(0.5, +(z - 0.1).toFixed(2)));
+
   if (stage === 'login') return <LoginScreen onLogin={handleLogin} onRegister={handleRegister} />;
   if (stage === 'world') return <WorldSelectScreen onSelect={handleWorldSelect} onLogout={handleLogout} />;
   if (stage === 'race') return <RaceSelectScreen onSelect={handleRaceSelect} onLogout={handleLogout} />;
@@ -946,15 +950,17 @@ export default function App() {
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (
-            <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#1a1208' }}>
+            <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#1a1208', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <img
                 src={cityBg}
                 alt="Площадка города"
                 style={{
-                  position: 'absolute', inset: 0,
-                  width: '100%', height: '100%',
-                  objectFit: 'cover',
+                  maxWidth: '100%',
+                  maxHeight: '100%',
+                  objectFit: 'contain',
                   filter: 'brightness(0.95)',
+                  transform: `scale(${zoom})`,
+                  transition: 'transform 0.2s ease',
                 }}
               />
             </div>
@@ -1019,6 +1025,35 @@ export default function App() {
           </div>
         )}
       </div>
+
+      {/* Панель зума (только в городе) */}
+      {view === 'city' && (
+        <div style={{
+          position: 'absolute', right: 20, bottom: 80, zIndex: 12,
+          display: 'flex', alignItems: 'center', gap: 6,
+          background: 'rgba(20,14,8,0.9)', border: '2px solid #c9a227',
+          borderRadius: 10, padding: '4px 8px',
+          boxShadow: '0 4px 16px rgba(0,0,0,0.6)',
+        }}>
+          <button
+            onClick={zoomOut}
+            style={{ background: 'transparent', border: 'none', color: '#e8c547', fontSize: 20, cursor: 'pointer', padding: '0 6px', lineHeight: 1 }}
+            title="Уменьшить"
+          >
+            −
+          </button>
+          <div style={{ minWidth: 44, textAlign: 'center', color: '#e8c547', fontSize: 13, fontWeight: 700 }}>
+            {Math.round(zoom * 100)}%
+          </div>
+          <button
+            onClick={zoomIn}
+            style={{ background: 'transparent', border: 'none', color: '#e8c547', fontSize: 20, cursor: 'pointer', padding: '0 6px', lineHeight: 1 }}
+            title="Увеличить"
+          >
+            +
+          </button>
+        </div>
+      )}
 
       <div style={{ position: 'absolute', bottom: 14, left: '50%', transform: 'translateX(-50%)', zIndex: 10, display: 'flex', gap: 10 }}>
         {[
