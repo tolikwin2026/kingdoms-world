@@ -729,8 +729,20 @@ export default function App() {
     setStage('world');
   };
 
-  const handleWorldSelect = (_worldId: number, _worldName: string) => {
-    setStage('race');
+    const handleWorldSelect = async (_worldId: number, _worldName: string) => {
+    if (!token) { setStage('login'); return; }
+    try {
+      const data = await api('/api/state', 'GET', undefined, token);
+      setState(data);
+      if (data.player.race) {
+        setStage('game');
+      } else {
+        setStage('race');
+      }
+    } catch (err: any) {
+      setError(err.message);
+      setStage('race');
+    }
   };
 
   const handleRaceSelect = (_race: RaceKey) => {
