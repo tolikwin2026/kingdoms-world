@@ -768,7 +768,6 @@ export default function App() {
   const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
   const [buildMenu, setBuildMenu] = useState<{ x: number; y: number } | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
-  const [hoverCell, setHoverCell] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -897,10 +896,9 @@ export default function App() {
   const isAdmin = player.role === 'admin';
 
   return (
-    <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#120d08' }}>
-      <img src="/city.jpg" alt="Город" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: view === 'city' ? 'brightness(0.55)' : 'blur(6px) brightness(0.4)', transition: 'filter 0.3s ease' }} />
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.1) 25%, rgba(0,0,0,0.1) 70%, rgba(0,0,0,0.75) 100%)', pointerEvents: 'none' }} />
+    <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
+      {/* Верхняя панель */}
       <div style={{ position: 'relative', zIndex: 5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', gap: 10, background: 'linear-gradient(180deg, rgba(20,14,8,0.95), rgba(20,14,8,0.6))', borderBottom: '2px solid #c9a227' }}>
         <div>
           <div style={{ fontSize: 10, letterSpacing: '0.3em', color: '#a89878' }}>♜ KINGDOMS WORLD</div>
@@ -947,83 +945,36 @@ export default function App() {
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, overflowY: 'auto' }}>
+            <div style={{
+              position: 'absolute', inset: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'radial-gradient(ellipse at center, #3a2a18 0%, #1a1208 70%)',
+              overflow: 'hidden',
+            }}>
+              {/* Пока просто заглушка — тут будет площадка города (фон + здания) */}
               <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(6, 1fr)',
-                gap: 8,
-                width: 'min(600px, 92vw)',
-                aspectRatio: '1',
-                background: 'linear-gradient(180deg, #3a2a18, #2a1e12)',
-                padding: 14,
-                borderRadius: 16,
-                border: '3px solid #c9a227',
-                boxShadow: '0 20px 60px rgba(0,0,0,0.8), inset 0 0 40px rgba(0,0,0,0.6)',
                 position: 'relative',
+                width: 'min(700px, 92vw)',
+                aspectRatio: '1.2',
+                borderRadius: 16,
+                border: '2px solid #c9a227',
+                background: 'repeating-linear-gradient(45deg, rgba(60,45,25,0.35) 0 12px, rgba(45,33,18,0.35) 12px 24px)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#a89878',
+                fontSize: 14,
+                textAlign: 'center',
+                padding: 20,
+                boxShadow: '0 20px 60px rgba(0,0,0,0.8)',
               }}>
-                {Array.from({ length: 36 }).map((_, idx) => {
-                  const gx = idx % 6;
-                  const gy = Math.floor(idx / 6);
-                  const b = buildings.find(x => x.grid_x === gx && x.grid_y === gy);
-                  const key = `${gx},${gy}`;
-                  const hovered = hoverCell === key;
-                  const isTownhall = b?.type === 'townhall';
-                  return (
-                    <div
-                      key={idx}
-                      onMouseEnter={() => setHoverCell(key)}
-                      onMouseLeave={() => setHoverCell(null)}
-                      onClick={() => {
-                        if (b) {
-                          setSelectedBuilding(b.type);
-                        } else {
-                          setBuildMenu({ x: gx, y: gy });
-                        }
-                      }}
-                      style={{
-                        aspectRatio: '1',
-                        borderRadius: 10,
-                        cursor: 'pointer',
-                        background: b
-                          ? (isTownhall
-                              ? 'linear-gradient(180deg, rgba(201,162,39,0.35), rgba(30,22,16,0.95))'
-                              : 'rgba(30,22,16,0.95)')
-                          : hovered
-                            ? 'rgba(60,45,25,0.7)'
-                            : 'rgba(20,14,8,0.45)',
-                        border: b
-                          ? (isTownhall ? '2px solid #e8c547' : '2px solid #c9a227')
-                          : hovered
-                            ? '1px solid #c9a227'
-                            : '1px dashed #4a3a26',
-                        boxShadow: b
-                          ? (isTownhall ? '0 0 18px rgba(232,197,71,0.6)' : '0 2px 8px rgba(0,0,0,0.5)')
-                          : 'none',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#c8b898',
-                        textAlign: 'center',
-                        transition: 'all 0.15s ease',
-                        overflow: 'hidden',
-                        position: 'relative',
-                      }}
-                      title={b ? BUILDING_NAMES[b.type].name : `Пустая клетка (${gx},${gy})`}
-                    >
-                      {b ? (
-                        <>
-                          <BuildingIcon type={b.type} size={isTownhall ? 34 : 28} />
-                          <div style={{ fontSize: 10, color: '#e8c547', marginTop: 2, fontWeight: 700 }}>
-                            УР. {b.level}
-                          </div>
-                        </>
-                      ) : (
-                        <div style={{ fontSize: 22, opacity: hovered ? 0.9 : 0.35, color: '#c9a227' }}>+</div>
-                      )}
-                    </div>
-                  );
-                })}
+                <div>
+                  <div style={{ fontSize: 18, color: '#e8c547', marginBottom: 6 }}>Площадка города</div>
+                  <div style={{ fontSize: 12 }}>Здесь будет фон города и здания на участках.</div>
+                  <div style={{ marginTop: 12, fontSize: 12, color: '#7ec8e3' }}>
+                    (Ратуша: {buildings.find(b => b.type === 'townhall') ? `ур. ${buildings.find(b => b.type === 'townhall')!.level}` : '—'})
+                  </div>
+                </div>
               </div>
             </div>
           )}
