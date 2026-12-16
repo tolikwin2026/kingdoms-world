@@ -222,10 +222,11 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
     </div>
   );
 }
+
 function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number, worldName: string) => void; onLogout: () => void }) {
   const [worlds, setWorlds] = useState<{ id: number; name: string; description: string; is_active: boolean }[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -354,7 +355,7 @@ function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number,
 }
 
 function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) => void; onLogout: () => void }) {
-    const playClick = () => {
+  const playClick = () => {
     try {
       const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
       const osc = ctx.createOscillator();
@@ -368,14 +369,14 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
       osc.start();
       osc.stop(ctx.currentTime + 0.15);
     } catch (e) {
-      // Звук не критичен — если браузер не поддерживает, просто игнорируем
+      // Звук не критичен
     }
   };
   const [selected, setSelected] = useState<RaceKey>('human');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-    const handlePlay = async () => {
+  const handlePlay = async () => {
     const ok = confirm(
       `Вы уверены, что хотите выбрать расу «${RACES[selected].name}»?\nИзменить её потом будет нельзя.`
     );
@@ -397,7 +398,7 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
 
   return (
     <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999 }}>
-           <button
+      <button
         onClick={onLogout}
         style={{
           position: 'absolute', top: 16, right: 16, zIndex: 20,
@@ -459,7 +460,7 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
                   color: active ? '#e8f6ff' : '#b8d0c0',
                   fontFamily: 'Georgia, serif',
                   textAlign: 'center',
-                                    transition: 'all 0.25s ease',
+                  transition: 'all 0.25s ease',
                   transform: active ? 'scale(1.05)' : 'scale(1)',
                   boxShadow: active ? '0 0 25px rgba(126,200,227,0.7)' : 'none',
                   overflow: 'hidden',
@@ -479,8 +480,7 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
           })}
         </div>
 
-        
-                  <div style={{
+        <div style={{
           background: 'rgba(14,26,20,0.7)',
           border: '1px solid #4a7a5a', borderRadius: 10, padding: '10px 14px',
           textAlign: 'center', fontSize: 13, color: '#c8b898',
@@ -568,7 +568,8 @@ function AdminPanel({ token }: { token: string }) {
     }
     setLoading(false);
   };
-    const resetRace = async (playerId: number, username: string) => {
+
+  const resetRace = async (playerId: number, username: string) => {
     if (!confirm(`Сбросить расу игроку ${username}? Он сможет выбрать расу заново при следующем входе.`)) return;
     setError(''); setMessage(''); setLoading(true);
     try {
@@ -651,23 +652,23 @@ function AdminPanel({ token }: { token: string }) {
                   <td style={{ padding: 6 }}>{p.race || '—'}</td>
                   <td style={{ padding: 6, textAlign: 'right' }}>{p.crystals}</td>
                   <td style={{ padding: 6, textAlign: 'right' }}>
-  <button
-    onClick={() => resetRace(p.id, p.username)}
-    disabled={loading}
-    style={{
-      padding: '4px 10px',
-      background: 'rgba(184,74,58,0.3)',
-      border: '1px solid #b84a3a',
-      borderRadius: 6,
-      color: '#ffb0a0',
-      fontFamily: 'Georgia, serif',
-      fontSize: 11,
-      cursor: 'pointer',
-    }}
-  >
-    Сбросить расу
-  </button>
-</td>
+                    <button
+                      onClick={() => resetRace(p.id, p.username)}
+                      disabled={loading}
+                      style={{
+                        padding: '4px 10px',
+                        background: 'rgba(184,74,58,0.3)',
+                        border: '1px solid #b84a3a',
+                        borderRadius: 6,
+                        color: '#ffb0a0',
+                        fontFamily: 'Georgia, serif',
+                        fontSize: 11,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Сбросить расу
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -679,8 +680,7 @@ function AdminPanel({ token }: { token: string }) {
 }
 
 export default function App() {
-    const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
-  const [world, setWorld] = useState<{ id: number; name: string } | null>(null);
+  const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
@@ -719,7 +719,7 @@ export default function App() {
     return () => clearInterval(interval);
   }, [stage, token]);
 
-    const handleLogin = (t: string) => {
+  const handleLogin = (t: string) => {
     setToken(t);
     setStage('world');
   };
@@ -729,8 +729,7 @@ export default function App() {
     setStage('world');
   };
 
-  const handleWorldSelect = (worldId: number, worldName: string) => {
-    setWorld({ id: worldId, name: worldName });
+  const handleWorldSelect = (_worldId: number, _worldName: string) => {
     setStage('race');
   };
 
