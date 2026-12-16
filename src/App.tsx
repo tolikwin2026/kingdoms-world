@@ -57,15 +57,15 @@ const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonu
   orc:       { name: 'Орки',     image: orcImg,       bonus1: 'Дерево +20%',  bonus2: 'Скорость +10%',  desc: 'Лесные и быстрые' },
 };
 
-const BUILDING_NAMES: Record<BuildingKey, { name: string; icon: string; desc: string; cost: Record<string, number> }> = {
-  townhall:  { name: 'Ратуша',        icon: '🏛', desc: 'Увеличивает лимит построек', cost: { wood: 100, stone: 80, gold: 50 } },
-  sawmill:   { name: 'Лесопилка',     icon: '🪵', desc: '+8 дерева/тик',              cost: { wood: 60,  stone: 40 } },
-  quarry:    { name: 'Карьер',         icon: '🪨', desc: '+6 камня/тик',               cost: { wood: 60,  stone: 40 } },
-  farm:      { name: 'Ферма',         icon: '🌾', desc: '+10 еды/тик',                cost: { wood: 50,  stone: 30 } },
-  goldmine:  { name: 'Золотая шахта', icon: '🪙', desc: '+6 золота/тик',              cost: { wood: 80,  stone: 60 } },
-  barracks:  { name: 'Казарма',       icon: '⚔', desc: 'Позволяет нанимать войска',  cost: { wood: 120, stone: 100, gold: 80 } },
-  warehouse: { name: 'Склад',         icon: '📦', desc: 'Увеличивает лимит хранения', cost: { wood: 70,  stone: 50 } },
-  alchemist: { name: 'Лаборатория',   icon: '🔬', desc: '+4 науки/тик',               cost: { wood: 100, stone: 80, gold: 60 } },
+const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Record<string, number> }> = {
+  townhall:  { name: 'Ратуша',        desc: 'Увеличивает лимит построек', cost: { wood: 100, stone: 80, gold: 50 } },
+  sawmill:   { name: 'Лесопилка',     desc: '+8 дерева/тик',              cost: { wood: 60,  stone: 40 } },
+  quarry:    { name: 'Карьер',         desc: '+6 камня/тик',               cost: { wood: 60,  stone: 40 } },
+  farm:      { name: 'Ферма',         desc: '+10 еды/тик',                cost: { wood: 50,  stone: 30 } },
+  goldmine:  { name: 'Золотая шахта', desc: '+6 золота/тик',              cost: { wood: 80,  stone: 60 } },
+  barracks:  { name: 'Казарма',       desc: 'Позволяет нанимать войска',  cost: { wood: 120, stone: 100, gold: 80 } },
+  warehouse: { name: 'Склад',         desc: 'Увеличивает лимит хранения', cost: { wood: 70,  stone: 50 } },
+  alchemist: { name: 'Лаборатория',   desc: '+4 науки/тик',               cost: { wood: 100, stone: 80, gold: 60 } },
 };
 
 const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
@@ -139,6 +139,28 @@ function FoodIcon({ size = 24 }: { size?: number }) {
 }
 function ScienceIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M9 3 H15 V9 L20 20 H4 L9 9 Z" fill="#4a7fb8" stroke="#2a4a6a" strokeWidth="2" /><circle cx="12" cy="15" r="2" fill="#a0c4ff" /></svg>;
+}
+
+function BuildingIcon({ type, size = 28 }: { type: BuildingKey; size?: number }) {
+  const c = '#e8c547';
+  switch (type) {
+    case 'townhall':
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M3 21 H21 M5 21 V10 L12 4 L19 10 V21" stroke={c} strokeWidth="2" fill="rgba(232,197,71,0.15)" /><path d="M9 21 V14 H15 V21" stroke={c} strokeWidth="1.5" /></svg>;
+    case 'sawmill':
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke={c} strokeWidth="2" fill="rgba(232,197,71,0.1)" /><circle cx="12" cy="12" r="2" fill={c} /><path d="M12 4 V8 M12 16 V20 M4 12 H8 M16 12 H20" stroke={c} strokeWidth="1.5" /></svg>;
+    case 'quarry':
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M4 20 L8 8 L16 6 L20 16 L14 20 Z" stroke={c} strokeWidth="2" fill="rgba(232,197,71,0.1)" /><path d="M8 8 L10 14 L14 20" stroke={c} strokeWidth="1.5" /></svg>;
+    case 'farm':
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M12 21 V10" stroke={c} strokeWidth="2" /><path d="M12 10 Q7 8 7 4 Q12 4 12 10 Z M12 10 Q17 8 17 4 Q12 4 12 10 Z" stroke={c} strokeWidth="1.5" fill="rgba(232,197,71,0.15)" /><path d="M8 21 H16" stroke={c} strokeWidth="2" /></svg>;
+    case 'goldmine':
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke={c} strokeWidth="2" fill="rgba(232,197,71,0.15)" /><path d="M12 5 L14 9 L18 9 L15 12 L16 16 L12 14 L8 16 L9 12 L6 9 L10 9 Z" fill={c} /></svg>;
+    case 'barracks':
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 20 L19 6 M19 20 L5 6" stroke={c} strokeWidth="2" /><path d="M5 6 L9 8 L8 10 Z M19 6 L15 8 L16 10 Z" fill={c} /></svg>;
+    case 'warehouse':
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="10" stroke={c} strokeWidth="2" fill="rgba(232,197,71,0.1)" /><path d="M4 10 L12 4 L20 10 M9 20 V14 H15 V20" stroke={c} strokeWidth="1.5" /></svg>;
+    case 'alchemist':
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M9 3 H15 M10 3 V8 L5 19 A2 2 0 0 0 7 21 H17 A2 2 0 0 0 19 19 L14 8 V3" stroke={c} strokeWidth="2" fill="rgba(232,197,71,0.1)" /><circle cx="12" cy="16" r="2" fill={c} /></svg>;
+  }
 }
 
 function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void; onRegister: (token: string) => void }) {
@@ -744,9 +766,9 @@ export default function App() {
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
-  
   const [buildMenu, setBuildMenu] = useState<{ x: number; y: number } | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
+  const [hoverCell, setHoverCell] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -876,7 +898,7 @@ export default function App() {
 
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#120d08' }}>
-      <img src="/city.jpg" alt="Город" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: view === 'city' ? 'brightness(0.85)' : 'blur(6px) brightness(0.4)', transition: 'filter 0.3s ease' }} />
+      <img src="/city.jpg" alt="Город" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: view === 'city' ? 'brightness(0.55)' : 'blur(6px) brightness(0.4)', transition: 'filter 0.3s ease' }} />
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.1) 25%, rgba(0,0,0,0.1) 70%, rgba(0,0,0,0.75) 100%)', pointerEvents: 'none' }} />
 
       <div style={{ position: 'relative', zIndex: 5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', gap: 10, background: 'linear-gradient(180deg, rgba(20,14,8,0.95), rgba(20,14,8,0.6))', borderBottom: '2px solid #c9a227' }}>
@@ -929,22 +951,28 @@ export default function App() {
               <div style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(6, 1fr)',
-                gap: 6,
-                width: 'min(560px, 92vw)',
+                gap: 8,
+                width: 'min(600px, 92vw)',
                 aspectRatio: '1',
-                background: 'rgba(20,14,8,0.85)',
-                padding: 10,
-                borderRadius: 14,
-                border: '2px solid #c9a227',
-                boxShadow: '0 20px 60px rgba(0,0,0,0.6)',
+                background: 'linear-gradient(180deg, #3a2a18, #2a1e12)',
+                padding: 14,
+                borderRadius: 16,
+                border: '3px solid #c9a227',
+                boxShadow: '0 20px 60px rgba(0,0,0,0.8), inset 0 0 40px rgba(0,0,0,0.6)',
+                position: 'relative',
               }}>
                 {Array.from({ length: 36 }).map((_, idx) => {
                   const gx = idx % 6;
                   const gy = Math.floor(idx / 6);
                   const b = buildings.find(x => x.grid_x === gx && x.grid_y === gy);
+                  const key = `${gx},${gy}`;
+                  const hovered = hoverCell === key;
+                  const isTownhall = b?.type === 'townhall';
                   return (
                     <div
                       key={idx}
+                      onMouseEnter={() => setHoverCell(key)}
+                      onMouseLeave={() => setHoverCell(null)}
                       onClick={() => {
                         if (b) {
                           setSelectedBuilding(b.type);
@@ -954,29 +982,44 @@ export default function App() {
                       }}
                       style={{
                         aspectRatio: '1',
-                        borderRadius: 8,
+                        borderRadius: 10,
                         cursor: 'pointer',
-                        background: b ? 'rgba(30,22,16,0.95)' : 'rgba(20,14,8,0.5)',
-                        border: b ? '2px solid #c9a227' : '1px dashed #4a3a26',
+                        background: b
+                          ? (isTownhall
+                              ? 'linear-gradient(180deg, rgba(201,162,39,0.35), rgba(30,22,16,0.95))'
+                              : 'rgba(30,22,16,0.95)')
+                          : hovered
+                            ? 'rgba(60,45,25,0.7)'
+                            : 'rgba(20,14,8,0.45)',
+                        border: b
+                          ? (isTownhall ? '2px solid #e8c547' : '2px solid #c9a227')
+                          : hovered
+                            ? '1px solid #c9a227'
+                            : '1px dashed #4a3a26',
+                        boxShadow: b
+                          ? (isTownhall ? '0 0 18px rgba(232,197,71,0.6)' : '0 2px 8px rgba(0,0,0,0.5)')
+                          : 'none',
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
                         color: '#c8b898',
-                        fontSize: 11,
                         textAlign: 'center',
-                        transition: 'all 0.2s ease',
+                        transition: 'all 0.15s ease',
                         overflow: 'hidden',
+                        position: 'relative',
                       }}
                       title={b ? BUILDING_NAMES[b.type].name : `Пустая клетка (${gx},${gy})`}
                     >
                       {b ? (
                         <>
-                          <div style={{ fontSize: 22 }}>{BUILDING_NAMES[b.type].icon}</div>
-                          <div style={{ fontSize: 9, color: '#e8c547' }}>УР. {b.level}</div>
+                          <BuildingIcon type={b.type} size={isTownhall ? 34 : 28} />
+                          <div style={{ fontSize: 10, color: '#e8c547', marginTop: 2, fontWeight: 700 }}>
+                            УР. {b.level}
+                          </div>
                         </>
                       ) : (
-                        <div style={{ fontSize: 20, opacity: 0.5 }}>+</div>
+                        <div style={{ fontSize: 22, opacity: hovered ? 0.9 : 0.35, color: '#c9a227' }}>+</div>
                       )}
                     </div>
                   );
@@ -1061,7 +1104,6 @@ export default function App() {
         ))}
       </div>
 
-      {/* Окно улучшения здания */}
       {selectedBuilding && (() => {
         const b = buildings.find(x => x.type === selectedBuilding);
         const info = BUILDING_NAMES[selectedBuilding];
@@ -1069,7 +1111,10 @@ export default function App() {
         return (
           <div onClick={() => setSelectedBuilding(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(440px, 92vw)', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
-              <div style={{ fontSize: 20, color: '#e8c547', fontWeight: 700, marginBottom: 8 }}>{info.icon} {info.name}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                <BuildingIcon type={selectedBuilding} size={32} />
+                <div style={{ fontSize: 20, color: '#e8c547', fontWeight: 700 }}>{info.name}</div>
+              </div>
               <div style={{ fontSize: 13, color: '#a89878', marginBottom: 12 }}>Уровень {b.level}</div>
               <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 12 }}>{info.desc}</div>
               {error && <div style={{ color: '#ffb0a0', fontSize: 12, marginBottom: 8 }}>{error}</div>}
@@ -1084,7 +1129,6 @@ export default function App() {
         );
       })()}
 
-      {/* Окно выбора постройки */}
       {buildMenu && (() => {
         return (
           <div onClick={() => setBuildMenu(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1116,7 +1160,7 @@ export default function App() {
                         gap: 10,
                       }}
                     >
-                      <div style={{ fontSize: 26 }}>{info.icon}</div>
+                      <BuildingIcon type={k} size={28} />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 14, fontWeight: 700, color: alreadyBuilt ? '#5a4a3a' : '#e8c547' }}>
                           {info.name} {alreadyBuilt ? '— уже построено' : ''}
