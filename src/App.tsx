@@ -224,6 +224,23 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
 }
 
 function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) => void; onLogout: () => void }) {
+    const playClick = () => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 660;
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.15);
+    } catch (e) {
+      // Звук не критичен — если браузер не поддерживает, просто игнорируем
+    }
+  };
   const [selected, setSelected] = useState<RaceKey>('human');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -233,6 +250,7 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
       `Вы уверены, что хотите выбрать расу «${RACES[selected].name}»?\nИзменить её потом будет нельзя.`
     );
     if (!ok) return;
+    playClick();
 
     setLoading(true);
     setError('');
@@ -299,7 +317,7 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
               <button
                 key={rk}
                 type="button"
-                onClick={() => setSelected(rk)}
+                onClick={() => { playClick(); setSelected(rk); }}
                 style={{
                   padding: 0,
                   background: active
