@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import castleVideo from './assets/castle.mp4';
 import raceBg from './assets/race-bg.jpg';
 import humanImg from './assets/human.png';
@@ -770,6 +770,9 @@ export default function App() {
   const [buildMenu, setBuildMenu] = useState<{ x: number; y: number } | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{ active: boolean; startX: number; startY: number; startPanX: number; startPanY: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -882,8 +885,34 @@ export default function App() {
     setStage('login');
   };
 
-  const zoomIn = () => setZoom(z => Math.min(2, +(z + 0.1).toFixed(2)));
-  const zoomOut = () => setZoom(z => Math.max(0.5, +(z - 0.1).toFixed(2)));
+  const zoomIn = () => setZoom(z => Math.min(3, +(z + 0.1).toFixed(2)));
+  const zoomOut = () => setZoom(z => Math.max(0.4, +(z - 0.1).toFixed(2)));
+
+  const onMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      startPanX: pan.x,
+      startPanY: pan.y,
+    };
+    setDragging(true);
+  };
+
+  const onMouseMove = (e: React.MouseEvent) => {
+    if (!dragRef.current || !dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    setPan({ x: dragRef.current.startPanX + dx, y: dragRef.current.startPanY + dy });
+  };
+
+  const onMouseUp = () => {
+    if (dragRef.current) {
+      dragRef.current.active = false;
+    }
+    setDragging(false);
+  };
 
   if (stage === 'login') return <LoginScreen onLogin={handleLogin} onRegister={handleRegister} />;
   if (stage === 'world') return <WorldSelectScreen onSelect={handleWorldSelect} onLogout={handleLogout} />;
@@ -949,19 +978,32 @@ export default function App() {
       <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 140px)', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
-                    {view === 'city' && (
-            <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#1a1208' }}>
+          {view === 'city' && (
+            <div
+              onMouseDown={onMouseDown}
+              onMouseMove={onMouseMove}
+              onMouseUp={onMouseUp}
+              onMouseLeave={onMouseUp}
+              style={{
+                position: 'absolute', inset: 0, overflow: 'hidden',
+                background: '#1a1208',
+                cursor: dragging ? 'grabbing' : 'grab',
+                userSelect: 'none',
+              }}
+            >
               <img
                 src={cityBg}
                 alt="Площадка города"
+                draggable={false}
                 style={{
                   position: 'absolute',
                   top: '50%', left: '50%',
                   width: '100%', height: '100%',
                   objectFit: 'cover',
-                  transform: `translate(-50%, -50%) scale(${zoom})`,
-                  transition: 'transform 0.2s ease',
+                  transform: `translate(-50%, -50%) translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                  transition: dragging ? 'none' : 'transform 0.2s ease',
                   filter: 'brightness(0.95)',
+                  pointerEvents: 'none',
                 }}
               />
             </div>
