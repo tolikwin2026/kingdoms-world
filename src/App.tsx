@@ -719,13 +719,18 @@ export default function App() {
     return () => clearInterval(interval);
   }, [stage, token]);
 
-  const handleLogin = (t: string) => {
+    const handleLogin = (t: string) => {
     setToken(t);
-    setStage('game');
+    setStage('world');
   };
 
   const handleRegister = (t: string) => {
     setToken(t);
+    setStage('world');
+  };
+
+  const handleWorldSelect = (worldId: number, worldName: string) => {
+    setWorld({ id: worldId, name: worldName });
     setStage('race');
   };
 
