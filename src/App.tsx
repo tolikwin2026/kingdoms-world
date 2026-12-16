@@ -223,7 +223,7 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
   );
 }
 
-function RaceSelectScreen({ onSelect }: { onSelect: (race: RaceKey) => void }) {
+function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) => void; onLogout: () => void }) {
   const [selected, setSelected] = useState<RaceKey>('human');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
