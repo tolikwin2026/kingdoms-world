@@ -28,6 +28,8 @@ type State = {
   map: MapCell[];
 };
 
+type AdminPlayer = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number; created_at?: string };
+
 const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonus2: string; desc: string }> = {
   human:     { name: 'Люди',     image: humanImg,     bonus1: 'Золото +20%',  bonus2: 'Население +10%', desc: 'Торговцы и строители' },
   dwarf:     { name: 'Гномы',    image: dwarfImg,     bonus1: 'Камень +20%',  bonus2: 'Золото +10%',    desc: 'Кузнецы и шахтёры' },
@@ -50,6 +52,10 @@ const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
   warrior: { name: 'Воин',     icon: '🗡' },
   archer:  { name: 'Лучник',   icon: '🏹' },
   cavalry: { name: 'Кавалерия', icon: '🐎' },
+};
+
+const RESOURCE_NAMES: Record<string, string> = {
+  gold: 'Золото', wood: 'Дерево', stone: 'Камень', food: 'Еда', science: 'Наука',
 };
 
 async function api(path: string, method = 'GET', body?: any, token?: string) {
@@ -231,7 +237,6 @@ function RaceSelectScreen({ onSelect }: { onSelect: (race: RaceKey) => void }) {
       onSelect(selected);
     } catch (err: any) {
       setError(err.message);
-      // Даже если ошибка — пускаем в игру
       onSelect(selected);
     }
     setLoading(false);
@@ -338,11 +343,139 @@ function RaceSelectScreen({ onSelect }: { onSelect: (race: RaceKey) => void }) {
   );
 }
 
+function AdminPanel({ token }: { token: string }) {
+  const [players, setPlayers] = useState<AdminPlayer[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const [resPlayerId, setResPlayerId] = useState<number | ''>('');
+  const [resType, setResType] = useState<string>('gold');
+  const [resAmount, setResAmount] = useState<number>(100);
+
+  const [cryPlayerId, setCryPlayerId] = useState<number | ''>('');
+  const [cryAmount, setCryAmount] = useState<number>(10);
+
+  const loadPlayers = async () => {
+    try {
+      const data = await api('/api/admin/players', 'GET', undefined, token);
+      setPlayers(data.players || []);
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  useEffect(() => { loadPlayers(); }, []);
+
+  const giveResources = async () => {
+    if (!resPlayerId) { setError('Выберите игрока'); return; }
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      await api('/api/admin/resources', 'POST', { playerId: resPlayerId, resource: resType, amount: Number(resAmount) }, token);
+      setMessage(`Выдано ${resAmount} ${RESOURCE_NAMES[resType]} игроку #${resPlayerId}`);
+      await loadPlayers();
+    } catch (err: any) {
+      setError(err.message);
+    }
+    setLoading(false);
+  };
+
+  const giveCrystals = async () => {
+    if (!cryPlayerId) { setError('Выберите игрока'); return; }
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      await api('/api/admin/crystals', 'POST', { playerId: cryPlayerId, amount: Number(cryAmount) }, token);
+      setMessage(`Выдано ${cryAmount} кристаллов игроку #${cryPlayerId}`);
+      await loadPlayers();
+    } catch (err: any) {
+      setError(err.message);
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div style={{ position: 'absolute', inset: 0, padding: 20, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <h2 style={{ fontSize: 22, color: '#e8c547', textAlign: 'center', textShadow: '0 2px 8px rgba(0,0,0,0.9)' }}>
+        👑 Панель администратора
+      </h2>
+
+      {error && <div style={{ background: 'rgba(184,74,58,0.5)', border: '1px solid #b84a3a', borderRadius: 8, padding: 8, color: '#ffb0a0', textAlign: 'center' }}>{error}</div>}
+      {message && <div style={{ background: 'rgba(74,127,184,0.4)', border: '1px solid #7ec8e3', borderRadius: 8, padding: 8, color: '#a0d8ff', textAlign: 'center' }}>{message}</div>}
+
+      <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
+        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700, marginBottom: 10 }}>📦 Выдать ресурсы</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <select value={resPlayerId} onChange={e => setResPlayerId(e.target.value ? Number(e.target.value) : '')}
+            style={{ padding: 8, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }}>
+            <option value="">— игрок —</option>
+            {players.map(p => <option key={p.id} value={p.id}>#{p.id} {p.username}</option>)}
+          </select>
+          <select value={resType} onChange={e => setResType(e.target.value)}
+            style={{ padding: 8, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }}>
+            {Object.keys(RESOURCE_NAMES).map(k => <option key={k} value={k}>{RESOURCE_NAMES[k]}</option>)}
+          </select>
+          <input type="number" value={resAmount} onChange={e => setResAmount(Number(e.target.value))}
+            style={{ padding: 8, width: 100, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }} />
+          <button onClick={giveResources} disabled={loading}
+            style={{ padding: '8px 16px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>
+            Выдать
+          </button>
+        </div>
+      </div>
+
+      <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
+        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700, marginBottom: 10 }}>💎 Выдать кристаллы</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <select value={cryPlayerId} onChange={e => setCryPlayerId(e.target.value ? Number(e.target.value) : '')}
+            style={{ padding: 8, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }}>
+            <option value="">— игрок —</option>
+            {players.map(p => <option key={p.id} value={p.id}>#{p.id} {p.username}</option>)}
+          </select>
+          <input type="number" value={cryAmount} onChange={e => setCryAmount(Number(e.target.value))}
+            style={{ padding: 8, width: 100, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }} />
+          <button onClick={giveCrystals} disabled={loading}
+            style={{ padding: '8px 16px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>
+            Выдать
+          </button>
+        </div>
+      </div>
+
+      <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
+        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700, marginBottom: 10 }}>📜 Игроки ({players.length})</div>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <thead>
+              <tr style={{ color: '#a89878', borderBottom: '1px solid #4a3a26' }}>
+                <th style={{ textAlign: 'left', padding: 6 }}>#</th>
+                <th style={{ textAlign: 'left', padding: 6 }}>Имя</th>
+                <th style={{ textAlign: 'left', padding: 6 }}>Роль</th>
+                <th style={{ textAlign: 'left', padding: 6 }}>Раса</th>
+                <th style={{ textAlign: 'right', padding: 6 }}>Кристаллы</th>
+              </tr>
+            </thead>
+            <tbody>
+              {players.map(p => (
+                <tr key={p.id} style={{ borderBottom: '1px solid #2a2018', color: '#c8b898' }}>
+                  <td style={{ padding: 6 }}>{p.id}</td>
+                  <td style={{ padding: 6 }}>{p.username}</td>
+                  <td style={{ padding: 6 }}>{p.role === 'admin' ? '👑 админ' : 'игрок'}</td>
+                  <td style={{ padding: 6 }}>{p.race || '—'}</td>
+                  <td style={{ padding: 6, textAlign: 'right' }}>{p.crystals}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [stage, setStage] = useState<'login' | 'race' | 'game'>('login');
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
-  const [view, setView] = useState<'city' | 'map' | 'army'>('city');
+  const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -556,6 +689,10 @@ export default function App() {
               </div>
             </div>
           )}
+
+          {view === 'admin' && isAdmin && token && (
+            <AdminPanel token={token} />
+          )}
         </div>
 
         <div style={{ width: 260, background: 'rgba(20,14,8,0.9)', borderLeft: '2px solid #c9a227', padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -574,6 +711,7 @@ export default function App() {
           { key: 'city', label: '🏰 ГОРОД' },
           { key: 'map', label: '🗺 КАРТА' },
           { key: 'army', label: '⚔ АРМИЯ' },
+          ...(isAdmin ? [{ key: 'admin', label: '👑 АДМИН' }] : []),
         ].map(t => (
           <button key={t.key} onClick={() => setView(t.key as any)} style={{
             padding: '10px 22px', fontSize: 13, letterSpacing: '0.08em',
