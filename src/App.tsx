@@ -30,6 +30,26 @@ type State = {
 
 type AdminPlayer = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number; created_at?: string };
 
+type WorldInfo = {
+  id: number;
+  name: string;
+  description: string;
+  is_active: boolean;
+  bonus_gold?: number;
+  bonus_wood?: number;
+  bonus_stone?: number;
+  bonus_food?: number;
+  bonus_science?: number;
+  bonus_population?: number;
+  bonus_speed?: number;
+  bonus_attack?: number;
+  bonus_storage?: number;
+  build_speed?: number;
+  recruit_speed?: number;
+  pve_difficulty?: number;
+  loot_bonus?: number;
+};
+
 const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonus2: string; desc: string }> = {
   human:     { name: 'Люди',     image: humanImg,     bonus1: 'Золото +20%',  bonus2: 'Население +10%', desc: 'Торговцы и строители' },
   dwarf:     { name: 'Гномы',    image: dwarfImg,     bonus1: 'Камень +20%',  bonus2: 'Золото +10%',    desc: 'Кузнецы и шахтёры' },
@@ -69,6 +89,36 @@ async function api(path: string, method = 'GET', body?: any, token?: string) {
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Ошибка сервера');
   return data;
+}
+
+function worldBonusList(w: WorldInfo): string[] {
+  const list: string[] = [];
+  const add = (val: number | undefined, label: string) => {
+    if (!val || val === 1) return;
+    const pct = Math.round((val - 1) * 100);
+    const sign = pct > 0 ? '+' : '';
+    list.push(`${label} ${sign}${pct}%`);
+  };
+  add(w.bonus_gold, 'Золото');
+  add(w.bonus_wood, 'Дерево');
+  add(w.bonus_stone, 'Камень');
+  add(w.bonus_food, 'Еда');
+  add(w.bonus_science, 'Наука');
+  add(w.bonus_population, 'Население');
+  add(w.bonus_speed, 'Скорость');
+  add(w.bonus_attack, 'Атака');
+  add(w.bonus_storage, 'Хранение');
+  // build_speed < 1 — быстрее (положительный бонус)
+  if (w.build_speed && w.build_speed !== 1) {
+    const pct = Math.round((1 - w.build_speed) * 100);
+    list.push(`Стройка ${pct > 0 ? '−' + pct : '+' + (-pct)}%`);
+  }
+  // recruit_speed > 1 — дольше (отрицательный бонус)
+  if (w.recruit_speed && w.recruit_speed !== 1) {
+    const pct = Math.round((w.recruit_speed - 1) * 100);
+    list.push(`Найм ${pct > 0 ? '+' + pct : '−' + (-pct)}%`);
+  }
+  return list;
 }
 
 function GoldIcon({ size = 24 }: { size?: number }) {
@@ -224,7 +274,7 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
 }
 
 function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number, worldName: string) => void; onLogout: () => void }) {
-  const [worlds, setWorlds] = useState<{ id: number; name: string; description: string; is_active: boolean }[]>([]);
+  const [worlds, setWorlds] = useState<WorldInfo[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [loading] = useState(false);
   const [error, setError] = useState('');
@@ -290,7 +340,7 @@ function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number,
 
       <div style={{
         position: 'relative', zIndex: 10,
-        width: 'min(700px, 94vw)',
+        width: 'min(760px, 94vw)',
         background: 'linear-gradient(180deg, rgba(20,30,20,0.95), rgba(10,18,15,0.98))',
         border: '3px solid #6ba368', borderRadius: 16, padding: '20px 24px',
         boxShadow: '0 20px 60px rgba(0,0,0,0.85), 0 0 40px rgba(107,163,104,0.3)',
@@ -304,6 +354,7 @@ function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number,
 
         {worlds.map(w => {
           const active = selected === w.id;
+          const bonuses = worldBonusList(w);
           return (
             <button
               key={w.id}
@@ -322,14 +373,19 @@ function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number,
                 textAlign: 'left',
                 transition: 'all 0.25s ease',
                 boxShadow: active ? '0 0 20px rgba(126,200,227,0.5)' : 'none',
-                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12,
               }}
             >
-              <div>
+              <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 16, fontWeight: 700, color: active ? '#8fd18f' : '#c8b898' }}>{w.name}</div>
                 <div style={{ fontSize: 12, color: '#7ec8e3', marginTop: 2 }}>{w.description}</div>
+                {bonuses.length > 0 && (
+                  <div style={{ fontSize: 11, color: '#a8d8b8', marginTop: 6, lineHeight: 1.5 }}>
+                    {bonuses.join(' · ')}
+                  </div>
+                )}
               </div>
-              {active && <div style={{ fontSize: 18 }}>✓</div>}
+              {active && <div style={{ fontSize: 18, marginTop: 4 }}>✓</div>}
             </button>
           );
         })}
@@ -729,7 +785,7 @@ export default function App() {
     setStage('world');
   };
 
-    const handleWorldSelect = async (_worldId: number, _worldName: string) => {
+  const handleWorldSelect = async (_worldId: number, _worldName: string) => {
     if (!token) { setStage('login'); return; }
     try {
       const data = await api('/api/state', 'GET', undefined, token);
