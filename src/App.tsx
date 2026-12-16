@@ -5,6 +5,7 @@ import humanImg from './assets/human.png';
 import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
+import cityBg from './assets/city-bg.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
@@ -945,37 +946,17 @@ export default function App() {
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (
-            <div style={{
-              position: 'absolute', inset: 0,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: 'radial-gradient(ellipse at center, #3a2a18 0%, #1a1208 70%)',
-              overflow: 'hidden',
-            }}>
-              {/* Пока просто заглушка — тут будет площадка города (фон + здания) */}
-              <div style={{
-                position: 'relative',
-                width: 'min(700px, 92vw)',
-                aspectRatio: '1.2',
-                borderRadius: 16,
-                border: '2px solid #c9a227',
-                background: 'repeating-linear-gradient(45deg, rgba(60,45,25,0.35) 0 12px, rgba(45,33,18,0.35) 12px 24px)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#a89878',
-                fontSize: 14,
-                textAlign: 'center',
-                padding: 20,
-                boxShadow: '0 20px 60px rgba(0,0,0,0.8)',
-              }}>
-                <div>
-                  <div style={{ fontSize: 18, color: '#e8c547', marginBottom: 6 }}>Площадка города</div>
-                  <div style={{ fontSize: 12 }}>Здесь будет фон города и здания на участках.</div>
-                  <div style={{ marginTop: 12, fontSize: 12, color: '#7ec8e3' }}>
-                    (Ратуша: {buildings.find(b => b.type === 'townhall') ? `ур. ${buildings.find(b => b.type === 'townhall')!.level}` : '—'})
-                  </div>
-                </div>
-              </div>
+            <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#1a1208' }}>
+              <img
+                src={cityBg}
+                alt="Площадка города"
+                style={{
+                  position: 'absolute', inset: 0,
+                  width: '100%', height: '100%',
+                  objectFit: 'contain',
+                  filter: 'brightness(0.95)',
+                }}
+              />
             </div>
           )}
 
