@@ -611,7 +611,7 @@ export default function App() {
   };
 
   if (stage === 'login') return <LoginScreen onLogin={handleLogin} onRegister={handleRegister} />;
-  if (stage === 'race') return <RaceSelectScreen onSelect={handleRaceSelect} />;
+  if (stage === 'race') return <RaceSelectScreen onSelect={handleRaceSelect} onLogout={handleLogout} />;
 
   if (!state) {
     return (
