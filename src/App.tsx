@@ -249,6 +249,22 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
 
   return (
     <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999 }}>
+           <button
+        onClick={onLogout}
+        style={{
+          position: 'absolute', top: 16, right: 16, zIndex: 20,
+          padding: '8px 16px',
+          background: 'rgba(184,74,58,0.3)',
+          border: '1px solid #b84a3a',
+          borderRadius: 10,
+          color: '#ffb0a0',
+          fontFamily: 'Georgia, serif',
+          fontSize: 12,
+          cursor: 'pointer',
+        }}
+      >
+        Выйти
+      </button>
       <img src={raceBg} alt="Мир" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.85) 100%)', pointerEvents: 'none' }} />
 
