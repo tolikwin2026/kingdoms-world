@@ -228,7 +228,12 @@ function RaceSelectScreen({ onSelect }: { onSelect: (race: RaceKey) => void }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handlePlay = async () => {
+    const handlePlay = async () => {
+    const ok = confirm(
+      `Вы уверены, что хотите выбрать расу «${RACES[selected].name}»?\nИзменить её потом будет нельзя.`
+    );
+    if (!ok) return;
+
     setLoading(true);
     setError('');
     try {
