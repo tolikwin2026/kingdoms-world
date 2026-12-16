@@ -942,7 +942,7 @@ export default function App() {
         </div>
       </div>
 
-            <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 140px)', display: 'flex' }}>
+      <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 140px)', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (
@@ -1007,15 +1007,17 @@ export default function App() {
           )}
         </div>
 
-        <div style={{ width: 260, background: 'rgba(20,14,8,0.9)', borderLeft: '2px solid #c9a227', padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontSize: 12, letterSpacing: '0.25em', color: '#a89878' }}>📜 СОБЫТИЯ</div>
-          <div style={{ flex: 1, overflowY: 'auto', background: '#0d0804', borderRadius: 8, padding: 8, fontSize: 11, lineHeight: 1.5, fontFamily: 'monospace' }}>
-            {log.length === 0 && <div style={{ color: '#5a4a3a' }}>Пока пусто...</div>}
-            {log.map((entry) => (
-              <div key={entry.id} style={{ color: '#c8b898', marginBottom: 3 }}>{entry.message}</div>
-            ))}
+        {view !== 'city' && (
+          <div style={{ width: 260, background: 'rgba(20,14,8,0.9)', borderLeft: '2px solid #c9a227', padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ fontSize: 12, letterSpacing: '0.25em', color: '#a89878' }}>📜 СОБЫТИЯ</div>
+            <div style={{ flex: 1, overflowY: 'auto', background: '#0d0804', borderRadius: 8, padding: 8, fontSize: 11, lineHeight: 1.5, fontFamily: 'monospace' }}>
+              {log.length === 0 && <div style={{ color: '#5a4a3a' }}>Пока пусто...</div>}
+              {log.map((entry) => (
+                <div key={entry.id} style={{ color: '#c8b898', marginBottom: 3 }}>{entry.message}</div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div style={{ position: 'absolute', bottom: 14, left: '50%', transform: 'translateX(-50%)', zIndex: 10, display: 'flex', gap: 10 }}>
