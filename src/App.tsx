@@ -5,7 +5,7 @@ import humanImg from './assets/human.png';
 import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
-import cityBg from './assets/city-bg-v3.png';
+import cityBg from './assets/city-bg-big.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
