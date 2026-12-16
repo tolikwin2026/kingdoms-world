@@ -349,12 +349,18 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
           })}
         </div>
 
-        <div style={{
+        
+                  <div style={{
           background: 'rgba(14,26,20,0.7)',
           border: '1px solid #4a7a5a', borderRadius: 10, padding: '10px 14px',
           textAlign: 'center', fontSize: 13, color: '#c8b898',
         }}>
-          <span style={{ color: '#8fd18f', fontWeight: 700 }}>{RACES[selected].name}</span> — {RACES[selected].desc}
+          <div>
+            <span style={{ color: '#8fd18f', fontWeight: 700 }}>{RACES[selected].name}</span> — {RACES[selected].desc}
+          </div>
+          <div style={{ marginTop: 6, fontSize: 12, color: '#7ec8e3' }}>
+            Бонусы: {RACES[selected].bonus1}, {RACES[selected].bonus2}
+          </div>
         </div>
 
         {error && (
