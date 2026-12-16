@@ -744,7 +744,7 @@ export default function App() {
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
-  const [selectedCell, setSelectedCell] = useState<{ x: number; y: number } | null>(null);
+  
   const [buildMenu, setBuildMenu] = useState<{ x: number; y: number } | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [error, setError] = useState('');
