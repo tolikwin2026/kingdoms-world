@@ -14,7 +14,7 @@ type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
 
 type Player = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number };
 type City = { id: number; name: string; level: number; gold: number; wood: number; stone: number; food: number; science: number; population: number; max_population: number; storage_limit: number; x: number; y: number };
-type Building = { id: number; city_id: number; type: BuildingKey; level: number };
+type Building = { id: number; city_id: number; type: BuildingKey; level: number; grid_x: number | null; grid_y: number | null };
 type Army = { id: number; city_id: number; unit_type: UnitKey; count: number };
 type LogEntry = { id: number; message: string; created_at: string };
 type MapCell = { id: number; x: number; y: number; type: string; owner_city_id: number | null; name: string | null };
@@ -57,15 +57,15 @@ const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonu
   orc:       { name: 'Орки',     image: orcImg,       bonus1: 'Дерево +20%',  bonus2: 'Скорость +10%',  desc: 'Лесные и быстрые' },
 };
 
-const BUILDING_NAMES: Record<BuildingKey, { name: string; icon: string; desc: string }> = {
-  townhall:  { name: 'Ратуша',        icon: '🏛', desc: 'Увеличивает лимит построек' },
-  sawmill:   { name: 'Лесопилка',     icon: '🪵', desc: '+8 дерева/тик' },
-  quarry:    { name: 'Карьер',         icon: '🪨', desc: '+6 камня/тик' },
-  farm:      { name: 'Ферма',         icon: '🌾', desc: '+10 еды/тик' },
-  goldmine:  { name: 'Золотая шахта', icon: '🪙', desc: '+6 золота/тик' },
-  barracks:  { name: 'Казарма',       icon: '⚔', desc: 'Позволяет нанимать войска' },
-  warehouse: { name: 'Склад',         icon: '📦', desc: 'Увеличивает лимит хранения' },
-  alchemist: { name: 'Лаборатория',   icon: '🔬', desc: '+4 науки/тик' },
+const BUILDING_NAMES: Record<BuildingKey, { name: string; icon: string; desc: string; cost: Record<string, number> }> = {
+  townhall:  { name: 'Ратуша',        icon: '🏛', desc: 'Увеличивает лимит построек', cost: { wood: 100, stone: 80, gold: 50 } },
+  sawmill:   { name: 'Лесопилка',     icon: '🪵', desc: '+8 дерева/тик',              cost: { wood: 60,  stone: 40 } },
+  quarry:    { name: 'Карьер',         icon: '🪨', desc: '+6 камня/тик',               cost: { wood: 60,  stone: 40 } },
+  farm:      { name: 'Ферма',         icon: '🌾', desc: '+10 еды/тик',                cost: { wood: 50,  stone: 30 } },
+  goldmine:  { name: 'Золотая шахта', icon: '🪙', desc: '+6 золота/тик',              cost: { wood: 80,  stone: 60 } },
+  barracks:  { name: 'Казарма',       icon: '⚔', desc: 'Позволяет нанимать войска',  cost: { wood: 120, stone: 100, gold: 80 } },
+  warehouse: { name: 'Склад',         icon: '📦', desc: 'Увеличивает лимит хранения', cost: { wood: 70,  stone: 50 } },
+  alchemist: { name: 'Лаборатория',   icon: '🔬', desc: '+4 науки/тик',               cost: { wood: 100, stone: 80, gold: 60 } },
 };
 
 const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
@@ -744,6 +744,8 @@ export default function App() {
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
+  const [selectedCell, setSelectedCell] = useState<{ x: number; y: number } | null>(null);
+  const [buildMenu, setBuildMenu] = useState<{ x: number; y: number } | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -816,6 +818,21 @@ export default function App() {
       await api('/api/upgrade', 'POST', { type }, token);
       const data = await api('/api/state', 'GET', undefined, token);
       setState(data);
+    } catch (err: any) {
+      setError(err.message);
+    }
+    setLoading(false);
+  };
+
+  const handleBuild = async (type: BuildingKey, gridX: number, gridY: number) => {
+    if (!token) return;
+    setLoading(true);
+    setError('');
+    try {
+      await api('/api/build', 'POST', { type, gridX, gridY }, token);
+      const data = await api('/api/state', 'GET', undefined, token);
+      setState(data);
+      setBuildMenu(null);
     } catch (err: any) {
       setError(err.message);
     }
@@ -908,28 +925,63 @@ export default function App() {
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (
-            <div style={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, padding: 20, alignContent: 'center', overflowY: 'auto' }}>
-              {buildings.map(b => {
-                const info = BUILDING_NAMES[b.type];
-                const isBuilt = b.level > 0;
-                return (
-                  <button key={b.id} onClick={() => setSelectedBuilding(b.type)} style={{
-                    background: isBuilt ? 'rgba(30,22,16,0.92)' : 'rgba(20,14,8,0.75)',
-                    border: isBuilt ? '2px solid #c9a227' : '2px dashed #4a3a26',
-                    borderRadius: 12, padding: 14, cursor: 'pointer',
-                    color: '#f0e6d2', fontFamily: 'Georgia, serif',
-                    display: 'flex', alignItems: 'center', gap: 12,
-                    opacity: isBuilt ? 1 : 0.7,
-                    textAlign: 'left',
-                  }}>
-                    <div style={{ fontSize: 36 }}>{info.icon}</div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: '#e8c547' }}>{info.name}</div>
-                      <div style={{ fontSize: 12, color: '#a89878' }}>{isBuilt ? `УР. ${b.level}` : 'Не построено'}</div>
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, overflowY: 'auto' }}>
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(6, 1fr)',
+                gap: 6,
+                width: 'min(560px, 92vw)',
+                aspectRatio: '1',
+                background: 'rgba(20,14,8,0.85)',
+                padding: 10,
+                borderRadius: 14,
+                border: '2px solid #c9a227',
+                boxShadow: '0 20px 60px rgba(0,0,0,0.6)',
+              }}>
+                {Array.from({ length: 36 }).map((_, idx) => {
+                  const gx = idx % 6;
+                  const gy = Math.floor(idx / 6);
+                  const b = buildings.find(x => x.grid_x === gx && x.grid_y === gy);
+                  return (
+                    <div
+                      key={idx}
+                      onClick={() => {
+                        if (b) {
+                          setSelectedBuilding(b.type);
+                        } else {
+                          setBuildMenu({ x: gx, y: gy });
+                        }
+                      }}
+                      style={{
+                        aspectRatio: '1',
+                        borderRadius: 8,
+                        cursor: 'pointer',
+                        background: b ? 'rgba(30,22,16,0.95)' : 'rgba(20,14,8,0.5)',
+                        border: b ? '2px solid #c9a227' : '1px dashed #4a3a26',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#c8b898',
+                        fontSize: 11,
+                        textAlign: 'center',
+                        transition: 'all 0.2s ease',
+                        overflow: 'hidden',
+                      }}
+                      title={b ? BUILDING_NAMES[b.type].name : `Пустая клетка (${gx},${gy})`}
+                    >
+                      {b ? (
+                        <>
+                          <div style={{ fontSize: 22 }}>{BUILDING_NAMES[b.type].icon}</div>
+                          <div style={{ fontSize: 9, color: '#e8c547' }}>УР. {b.level}</div>
+                        </>
+                      ) : (
+                        <div style={{ fontSize: 20, opacity: 0.5 }}>+</div>
+                      )}
                     </div>
-                  </button>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -1009,6 +1061,7 @@ export default function App() {
         ))}
       </div>
 
+      {/* Окно улучшения здания */}
       {selectedBuilding && (() => {
         const b = buildings.find(x => x.type === selectedBuilding);
         const info = BUILDING_NAMES[selectedBuilding];
@@ -1025,6 +1078,62 @@ export default function App() {
               </button>
               <button onClick={() => setSelectedBuilding(null)} style={{ width: '100%', padding: '8px 0', background: 'transparent', color: '#a89878', border: '1px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>
                 Закрыть
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Окно выбора постройки */}
+      {buildMenu && (() => {
+        return (
+          <div onClick={() => setBuildMenu(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div onClick={e => e.stopPropagation()} style={{ width: 'min(520px, 92vw)', maxHeight: '80vh', overflowY: 'auto', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
+              <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center' }}>
+                Что построить на клетке ({buildMenu.x}, {buildMenu.y})?
+              </div>
+              {error && <div style={{ color: '#ffb0a0', fontSize: 12, marginBottom: 8, textAlign: 'center' }}>{error}</div>}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {(Object.keys(BUILDING_NAMES) as BuildingKey[]).filter(k => k !== 'townhall').map(k => {
+                  const info = BUILDING_NAMES[k];
+                  const alreadyBuilt = buildings.some(b => b.type === k);
+                  return (
+                    <button
+                      key={k}
+                      disabled={alreadyBuilt || loading}
+                      onClick={() => handleBuild(k, buildMenu.x, buildMenu.y)}
+                      style={{
+                        padding: '10px 14px',
+                        background: alreadyBuilt ? 'rgba(30,22,16,0.5)' : 'rgba(30,22,16,0.9)',
+                        border: alreadyBuilt ? '1px dashed #4a3a26' : '2px solid #c9a227',
+                        borderRadius: 10,
+                        color: alreadyBuilt ? '#5a4a3a' : '#f0e6d2',
+                        fontFamily: 'Georgia, serif',
+                        textAlign: 'left',
+                        cursor: alreadyBuilt || loading ? 'not-allowed' : 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ fontSize: 26 }}>{info.icon}</div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: alreadyBuilt ? '#5a4a3a' : '#e8c547' }}>
+                          {info.name} {alreadyBuilt ? '— уже построено' : ''}
+                        </div>
+                        <div style={{ fontSize: 11, color: alreadyBuilt ? '#4a3a26' : '#a89878' }}>{info.desc}</div>
+                        {!alreadyBuilt && (
+                          <div style={{ fontSize: 11, color: '#7ec8e3', marginTop: 2 }}>
+                            Цена: {Object.entries(info.cost).map(([r, v]) => `${RESOURCE_NAMES[r] || r} ${v}`).join(', ')}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <button onClick={() => setBuildMenu(null)} style={{ marginTop: 12, width: '100%', padding: '8px 0', background: 'transparent', color: '#a89878', border: '1px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>
+                Отмена
               </button>
             </div>
           </div>
