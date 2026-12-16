@@ -942,7 +942,7 @@ export default function App() {
         </div>
       </div>
 
-      <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 140px)', display: 'flex' }}>
+            <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 140px)', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (
@@ -953,7 +953,7 @@ export default function App() {
                 style={{
                   position: 'absolute', inset: 0,
                   width: '100%', height: '100%',
-                  objectFit: 'contain',
+                  objectFit: 'cover',
                   filter: 'brightness(0.95)',
                 }}
               />
