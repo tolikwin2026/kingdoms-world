@@ -392,6 +392,18 @@ function AdminPanel({ token }: { token: string }) {
     }
     setLoading(false);
   };
+    const resetRace = async (playerId: number, username: string) => {
+    if (!confirm(`Сбросить расу игроку ${username}? Он сможет выбрать расу заново при следующем входе.`)) return;
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      await api('/api/admin/reset-race', 'POST', { playerId }, token);
+      setMessage(`Раса игрока ${username} сброшена`);
+      await loadPlayers();
+    } catch (err: any) {
+      setError(err.message);
+    }
+    setLoading(false);
+  };
 
   return (
     <div style={{ position: 'absolute', inset: 0, padding: 20, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -451,6 +463,7 @@ function AdminPanel({ token }: { token: string }) {
                 <th style={{ textAlign: 'left', padding: 6 }}>Роль</th>
                 <th style={{ textAlign: 'left', padding: 6 }}>Раса</th>
                 <th style={{ textAlign: 'right', padding: 6 }}>Кристаллы</th>
+                <th style={{ textAlign: 'right', padding: 6 }}>Действия</th>
               </tr>
             </thead>
             <tbody>
@@ -461,6 +474,24 @@ function AdminPanel({ token }: { token: string }) {
                   <td style={{ padding: 6 }}>{p.role === 'admin' ? '👑 админ' : 'игрок'}</td>
                   <td style={{ padding: 6 }}>{p.race || '—'}</td>
                   <td style={{ padding: 6, textAlign: 'right' }}>{p.crystals}</td>
+                  <td style={{ padding: 6, textAlign: 'right' }}>
+  <button
+    onClick={() => resetRace(p.id, p.username)}
+    disabled={loading}
+    style={{
+      padding: '4px 10px',
+      background: 'rgba(184,74,58,0.3)',
+      border: '1px solid #b84a3a',
+      borderRadius: 6,
+      color: '#ffb0a0',
+      fontFamily: 'Georgia, serif',
+      fontSize: 11,
+      cursor: 'pointer',
+    }}
+  >
+    Сбросить расу
+  </button>
+</td>
                 </tr>
               ))}
             </tbody>
