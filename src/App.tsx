@@ -1096,38 +1096,19 @@ export default function App() {
         </div>
       )}
 
-      {/* Нижнее меню */}
-      <div style={{
-        position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)', zIndex: 10,
-        display: 'flex', gap: 4,
-        padding: '3px 6px',
-        background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)',
-        border: '1px solid #c9a227',
-        borderRadius: 8,
-        boxShadow: '0 4px 16px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.1)',
-      }}>
-        {[
-          { key: 'city', label: '🏰 ГОРОД' },
-          { key: 'map', label: '🗺 КАРТА' },
-          { key: 'army', label: '⚔ АРМИЯ' },
-          ...(isAdmin ? [{ key: 'admin', label: '👑 АДМИН' }] : []),
-        ].map(t => (
-          <button key={t.key} onClick={() => setView(t.key as any)} style={{
-            padding: '3px 8px', fontSize: 10, letterSpacing: '0.03em',
-            fontFamily: 'Georgia, serif', fontWeight: 700,
-            background: view === t.key
-              ? 'linear-gradient(180deg, #8fd18f, #4a7fb8)'
-              : 'linear-gradient(180deg, rgba(40,70,120,0.85) 0%, rgba(20,35,65,0.9) 100%)',
-            color: view === t.key ? '#0a1a10' : '#c8d8f0',
-            border: view === t.key ? '1px solid #ffe07a' : '1px solid #4a7a9a',
-            borderRadius: 5, cursor: 'pointer',
-            boxShadow: view === t.key
-              ? '0 0 10px rgba(143,209,143,0.6), inset 0 1px 0 rgba(255,255,255,0.2)'
-              : 'inset 0 1px 0 rgba(255,255,255,0.1), 0 2px 4px rgba(0,0,0,0.5)',
-            whiteSpace: 'nowrap',
-          }}>{t.label}</button>
-        ))}
-      </div>
+            {/* Нижнее меню (новое, круглое) */}
+      <BottomMenu
+        active={view as TabKey}
+        onChange={(tab) => {
+          if (tab === 'city' || tab === 'map' || tab === 'army') {
+            setView(tab);
+          } else if (tab === 'ratings' && isAdmin) {
+            setView('admin');
+          } else {
+            console.log('Раздел в разработке:', tab);
+          }
+        }}
+      />
 
       {selectedBuilding && (() => {
         const b = buildings.find(x => x.type === selectedBuilding);
