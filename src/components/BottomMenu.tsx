@@ -13,6 +13,7 @@ export type TabKey =
 interface BottomMenuProps {
   active: TabKey;
   onChange: (tab: TabKey) => void;
+  onLogout?: () => void;
   badges?: Partial<Record<TabKey, number>>;
 }
 
@@ -27,7 +28,7 @@ const TABS: { key: TabKey; label: string; icon: string }[] = [
   { key: 'ratings', label: 'РЕЙТИНГИ', icon: '🏆' },
 ];
 
-export const BottomMenu: React.FC<BottomMenuProps> = ({ active, onChange, badges }) => {
+export const BottomMenu: React.FC<BottomMenuProps> = ({ active, onChange, onLogout, badges }) => {
   return (
     <div
       style={{
@@ -135,6 +136,54 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ active, onChange, badges
           </button>
         );
       })}
+
+      {onLogout && (
+        <button
+          onClick={onLogout}
+          title="Выйти"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 4,
+            background: 'transparent',
+            border: 'none',
+            cursor: 'pointer',
+            padding: 0,
+            width: 66,
+            marginLeft: 6,
+          }}
+        >
+          <div
+            style={{
+              width: 54,
+              height: 54,
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 24,
+              background: 'radial-gradient(circle at 30% 25%, #e06a5a, #7a2a20 75%)',
+              border: '2px solid rgba(255,180,160,0.65)',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.25), 0 3px 8px rgba(0,0,0,0.5)',
+            }}
+          >
+            <span>🚪</span>
+          </div>
+          <span
+            style={{
+              fontSize: 10,
+              fontWeight: 700,
+              letterSpacing: 0.5,
+              color: '#ffb0a0',
+              textShadow: '0 1px 2px rgba(0,0,0,0.9)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            ВЫЙТИ
+          </span>
+        </button>
+      )}
     </div>
   );
 };
