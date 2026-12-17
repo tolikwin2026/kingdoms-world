@@ -1034,7 +1034,7 @@ export default function App() {
                 <div style={{
                   position: 'absolute',
                   left: '50%',
-                  top: '32%',
+                  top: '40%',
                   transform: 'translateX(-50%)',
                   width: '14%',
                   height: '16%',
