@@ -989,16 +989,11 @@ export default function App() {
       <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 140px)', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
-                   {view === 'city' && (
+                             {view === 'city' && (
             <div
-              onMouseDown={onMouseDown}
-              onMouseMove={onMouseMove}
-              onMouseUp={onMouseUp}
-              onMouseLeave={onMouseUp}
               style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 background: '#1a1208',
-                cursor: dragging ? 'grabbing' : 'grab',
                 userSelect: 'none',
               }}
             >
@@ -1008,11 +1003,14 @@ export default function App() {
                 draggable={false}
                 style={{
                   position: 'absolute',
-                  top: '50%', left: '50%',
-                  width: '100%', height: '100%',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
                   objectFit: 'cover',
-                  transform: `translate(-50%, -50%) translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-                  transition: dragging ? 'none' : 'transform 0.2s ease',
+                  objectPosition: 'center',
+                  transform: `scale(${zoom})`,
+                  transformOrigin: 'center center',
+                  transition: 'transform 0.2s ease',
                   filter: 'brightness(0.95)',
                   pointerEvents: 'none',
                 }}
