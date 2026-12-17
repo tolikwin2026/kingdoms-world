@@ -1021,9 +1021,9 @@ export default function App() {
                   style={{
                     position: 'absolute',
                     left: '50%',
-                    top: '2%',
+                    top: '22%',
                     transform: 'translateX(-50%)',
-                    width: '24%',
+                    width: '12%',
                     height: 'auto',
                     pointerEvents: 'none',
                     filter: 'drop-shadow(0 10px 20px rgba(0,0,0,0.5))',
