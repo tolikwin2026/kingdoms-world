@@ -903,12 +903,19 @@ export default function App() {
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
-      {/* Верхняя панель */}
-      <div style={{ position: 'relative', zIndex: 5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', padding: '10px 20px', gap: 10, background: 'linear-gradient(180deg, rgba(20,14,8,0.95), rgba(20,14,8,0.6))', borderBottom: '2px solid #c9a227' }}>
+            {/* Верхняя панель */}
+      <div style={{
+        position: 'relative', zIndex: 5,
+        display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
+        padding: '10px 20px', gap: 10,
+        background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)',
+        borderBottom: '2px solid #c9a227',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.6)',
+      }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: '0.3em', color: '#a89878' }}>♜ KINGDOMS WORLD</div>
-          <div style={{ fontSize: 16, color: '#e8c547', fontWeight: 700 }}>{city.name} · ур. {city.level}</div>
-          <div style={{ fontSize: 11, color: '#a89878' }}>{player.username} {isAdmin ? '· 👑 АДМИН' : ''}</div>
+          <div style={{ fontSize: 10, letterSpacing: '0.3em', color: '#7fa8d8' }}>♜ KINGDOMS WORLD</div>
+          <div style={{ fontSize: 16, color: '#e8c547', fontWeight: 700, textShadow: '0 1px 2px rgba(0,0,0,0.8)' }}>{city.name} · ур. {city.level}</div>
+          <div style={{ fontSize: 11, color: '#8fb0d8' }}>{player.username} {isAdmin ? '· 👑 АДМИН' : ''}</div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {[
@@ -918,29 +925,53 @@ export default function App() {
             { Icon: FoodIcon, value: city.food, label: 'Еда' },
             { Icon: ScienceIcon, value: city.science, label: 'Наука' },
           ].map(({ Icon, value, label }) => (
-            <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(30,22,16,0.9)', border: '1px solid #c9a227', borderRadius: 10, padding: '5px 10px', minWidth: 100 }}>
+            <div key={label} style={{
+              display: 'flex', alignItems: 'center', gap: 6,
+              background: 'linear-gradient(180deg, #1e2f52 0%, #14213a 100%)',
+              border: '1px solid #c9a227',
+              borderRadius: 10, padding: '5px 10px', minWidth: 100,
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 6px rgba(0,0,0,0.5)',
+            }}>
               <Icon size={20} />
               <div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#e8c547' }}>{Math.floor(value)}</div>
-                <div style={{ fontSize: 9, color: '#a89878' }}>{label}</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#e8c547', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }}>{Math.floor(value)}</div>
+                <div style={{ fontSize: 9, color: '#8fb0d8' }}>{label}</div>
               </div>
             </div>
           ))}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(30,22,16,0.9)', border: '1px solid #c9a227', borderRadius: 10, padding: '5px 10px', minWidth: 90 }}>
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 6,
+            background: 'linear-gradient(180deg, #1e2f52 0%, #14213a 100%)',
+            border: '1px solid #c9a227',
+            borderRadius: 10, padding: '5px 10px', minWidth: 90,
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 6px rgba(0,0,0,0.5)',
+          }}>
             <span style={{ fontSize: 18 }}>👥</span>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#e8c547' }}>{city.population}/{city.max_population}</div>
-              <div style={{ fontSize: 9, color: '#a89878' }}>Население</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#e8c547', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }}>{city.population}/{city.max_population}</div>
+              <div style={{ fontSize: 9, color: '#8fb0d8' }}>Население</div>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(30,22,16,0.9)', border: '1px solid #e8c547', borderRadius: 10, padding: '5px 10px', minWidth: 90 }}>
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 6,
+            background: 'linear-gradient(180deg, #1e2f52 0%, #14213a 100%)',
+            border: '1px solid #e8c547',
+            borderRadius: 10, padding: '5px 10px', minWidth: 90,
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08), 0 0 12px rgba(232,197,71,0.25)',
+          }}>
             <span style={{ fontSize: 18 }}>💎</span>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#e8c547' }}>{player.crystals}</div>
-              <div style={{ fontSize: 9, color: '#a89878' }}>Кристаллы</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#e8c547', textShadow: '0 1px 2px rgba(0,0,0,0.8)' }}>{player.crystals}</div>
+              <div style={{ fontSize: 9, color: '#8fb0d8' }}>Кристаллы</div>
             </div>
           </div>
-          <button onClick={handleLogout} style={{ background: 'rgba(184,74,58,0.3)', border: '1px solid #b84a3a', borderRadius: 10, padding: '5px 12px', color: '#ffb0a0', fontFamily: 'Georgia, serif', fontSize: 12, cursor: 'pointer' }}>
+          <button onClick={handleLogout} style={{
+            background: 'linear-gradient(180deg, #b84a3a, #7a2a20)',
+            border: '1px solid #e8c547',
+            borderRadius: 10, padding: '5px 12px',
+            color: '#ffe0d8', fontFamily: 'Georgia, serif', fontSize: 12, cursor: 'pointer',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.5)',
+          }}>
             Выйти
           </button>
         </div>
