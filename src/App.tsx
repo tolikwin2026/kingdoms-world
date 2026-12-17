@@ -885,8 +885,8 @@ export default function App() {
     setStage('login');
   };
 
-    const zoomIn = () => setZoom(z => Math.min(2.6, +(z + 0.14).toFixed(2)));
-  const zoomOut = () => setZoom(z => Math.max(1.0, +(z - 0.14).toFixed(2)));
+      const zoomIn = () => setZoom(z => Math.min(1.4, +(z + 0.1).toFixed(2)));
+  const zoomOut = () => setZoom(z => Math.max(1, +(z - 0.1).toFixed(2)));
 
   const onMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
