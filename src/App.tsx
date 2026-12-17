@@ -1097,7 +1097,7 @@ export default function App() {
             −
           </button>
           <div style={{ minWidth: 44, textAlign: 'center', color: '#e8c547', fontSize: 13, fontWeight: 700 }}>
-            {Math.round((zoom / 1.4) * 100)}%
+           {Math.round(zoom * 100)}%
           </div>
           <button
             onClick={zoomIn}
