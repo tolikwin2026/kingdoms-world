@@ -867,10 +867,10 @@ export default function App() {
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
-      {/* Верхняя панель */}
+            {/* Верхняя панель */}
       <div style={{
         position: 'relative', zIndex: 5,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
         padding: '4px 12px', gap: 8,
         background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)',
         borderBottom: '2px solid #c9a227',
@@ -879,63 +879,39 @@ export default function App() {
         boxSizing: 'border-box',
         overflow: 'hidden',
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-          <div style={{ fontSize: 9, letterSpacing: '0.25em', color: '#7fa8d8' }}>♜</div>
-          <div style={{ fontSize: 13, color: '#e8c547', fontWeight: 700, whiteSpace: 'nowrap' }}>{city.name} · ур. {city.level}</div>
-          <div style={{ fontSize: 10, color: '#8fb0d8', whiteSpace: 'nowrap' }}>{player.username} {isAdmin ? '· 👑' : ''}</div>
-        </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'nowrap', alignItems: 'center', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'center', flex: 1 }}>
           {[
             { Icon: GoldIcon, value: city.gold, label: 'Золото' },
             { Icon: WoodIcon, value: city.wood, label: 'Дерево' },
             { Icon: StoneIcon, value: city.stone, label: 'Камень' },
             { Icon: FoodIcon, value: city.food, label: 'Еда' },
-            { Icon: ScienceIcon, value: city.science, label: 'Наука' },
+            { Icon: SteelIcon, value: city.steel || 0, label: 'Сталь' },
           ].map(({ Icon, value, label }) => (
             <div key={label} title={label} style={{
-              display: 'flex', alignItems: 'center', gap: 5,
-              background: 'linear-gradient(180deg, rgba(40,70,120,0.85) 0%, rgba(20,35,65,0.9) 100%)',
-              border: '1px solid #c9a227',
-              borderRadius: 8, padding: '2px 8px',
-              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.6)',
+              display: 'flex', alignItems: 'center', gap: 4,
               whiteSpace: 'nowrap',
             }}>
-              <Icon size={18} />
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{Math.floor(value)}</div>
+              <Icon size={16} />
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{Math.floor(value)}</div>
             </div>
           ))}
-          <div title="Население" style={{
-            display: 'flex', alignItems: 'center', gap: 5,
-            background: 'linear-gradient(180deg, rgba(40,70,120,0.85) 0%, rgba(20,35,65,0.9) 100%)',
-            border: '1px solid #c9a227',
-            borderRadius: 8, padding: '2px 8px',
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.6)',
-            whiteSpace: 'nowrap',
-          }}>
-            <span style={{ fontSize: 16 }}>👥</span>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{city.population}/{city.max_population}</div>
+          <div title="Население" style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 14 }}>👥</span>
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{city.population}/{city.max_population}</div>
           </div>
-          <div title="Кристаллы" style={{
-            display: 'flex', alignItems: 'center', gap: 5,
-            background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)',
-            border: '1px solid #ffe07a',
-            borderRadius: 8, padding: '2px 8px',
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 12px rgba(255,224,122,0.35)',
-            whiteSpace: 'nowrap',
-          }}>
-            <span style={{ fontSize: 16 }}>💎</span>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
-          </div>
-          <button onClick={handleLogout} style={{
-            background: 'linear-gradient(180deg, #c85a4a, #7a2a20)',
-            border: '1px solid #ffe07a',
-            borderRadius: 8, padding: '3px 10px',
-            color: '#ffe8e0', fontFamily: 'Georgia, serif', fontSize: 11, cursor: 'pointer',
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 2px 6px rgba(0,0,0,0.6)',
-            whiteSpace: 'nowrap',
-          }}>
-            Выйти
-          </button>
+        </div>
+
+        <div title="Кристаллы" style={{
+          position: 'absolute', right: 12,
+          display: 'flex', alignItems: 'center', gap: 4,
+          background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)',
+          border: '1px solid #ffe07a',
+          borderRadius: 6, padding: '2px 6px',
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)',
+          whiteSpace: 'nowrap',
+        }}>
+          <span style={{ fontSize: 14 }}>💎</span>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
         </div>
       </div>
 
