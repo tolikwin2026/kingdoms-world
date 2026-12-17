@@ -907,9 +907,9 @@ export default function App() {
     let newX = dragRef.current.startPanX + dx;
     let newY = dragRef.current.startPanY + dy;
 
-    // Ограничение: не дальше 25% экрана в каждую сторону
-    const maxOffsetX = window.innerWidth * 0.25;
-    const maxOffsetY = window.innerHeight * 0.25;
+    // Ограничение: не дальше 15% экрана в каждую сторону
+    const maxOffsetX = window.innerWidth * 0.15;
+    const maxOffsetY = window.innerHeight * 0.15;
     if (newX > maxOffsetX) newX = maxOffsetX;
     if (newX < -maxOffsetX) newX = -maxOffsetX;
     if (newY > maxOffsetY) newY = maxOffsetY;
