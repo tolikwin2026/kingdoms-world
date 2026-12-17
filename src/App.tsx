@@ -536,8 +536,8 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
             <span style={{ color: '#8fd18f', fontWeight: 700 }}>{RACES[selected].name}</span> — {RACES[selected].desc}
           </div>
           <div style={{ marginTop: 6, fontSize: 12, color: '#7ec8e3' }}>
-            Бонусы: {RACES[selected].bonus1}, {RACES[selected].bonus2}
-          </div>
+  Бонусы: {RACES[selected].bonus1}
+</div>
         </div>
 
         {error && (
