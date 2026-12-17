@@ -900,11 +900,22 @@ export default function App() {
     setDragging(true);
   };
 
-  const onMouseMove = (e: React.MouseEvent) => {
+    const onMouseMove = (e: React.MouseEvent) => {
     if (!dragRef.current || !dragRef.current.active) return;
     const dx = e.clientX - dragRef.current.startX;
     const dy = e.clientY - dragRef.current.startY;
-    setPan({ x: dragRef.current.startPanX + dx, y: dragRef.current.startPanY + dy });
+    let newX = dragRef.current.startPanX + dx;
+    let newY = dragRef.current.startPanY + dy;
+
+    // Ограничение: не дальше 25% экрана в каждую сторону
+    const maxOffsetX = window.innerWidth * 0.25;
+    const maxOffsetY = window.innerHeight * 0.25;
+    if (newX > maxOffsetX) newX = maxOffsetX;
+    if (newX < -maxOffsetX) newX = -maxOffsetX;
+    if (newY > maxOffsetY) newY = maxOffsetY;
+    if (newY < -maxOffsetY) newY = -maxOffsetY;
+
+    setPan({ x: newX, y: newY });
   };
 
   const onMouseUp = () => {
