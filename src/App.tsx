@@ -359,10 +359,7 @@ function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number,
         zIndex: 10,
       }}>
         <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#8fd18f', fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>
-          Выбор мира
-        </div>
-        <div style={{ marginTop: 2, fontSize: 10, letterSpacing: '0.35em', color: '#7ec8e3' }}>
-          ГДЕ БУДЕТЕ ПРАВИТЬ?
+          Выбор королевства
         </div>
       </div>
 
@@ -979,7 +976,7 @@ export default function App() {
       <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 44px)', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
-                    {view === 'city' && (
+          {view === 'city' && (
             <div
               style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
