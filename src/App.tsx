@@ -769,7 +769,7 @@ export default function App() {
   const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
   const [buildMenu, setBuildMenu] = useState<{ x: number; y: number } | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
-  const [zoom, setZoom] = useState(1.4);
+  const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ active: boolean; startX: number; startY: number; startPanX: number; startPanY: number } | null>(null);
   const [dragging, setDragging] = useState(false);
