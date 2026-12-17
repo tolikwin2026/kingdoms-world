@@ -979,7 +979,7 @@ export default function App() {
       <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 44px)', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
-          {view === 'city' && (
+                    {view === 'city' && (
             <div
               style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
@@ -987,43 +987,50 @@ export default function App() {
                 userSelect: 'none',
               }}
             >
-              <img
-                src={cityBg}
-                alt="Площадка города"
-                draggable={false}
+              {/* Общий контейнер: масштабируется целиком (фон + дворец) */}
+              <div
                 style={{
                   position: 'absolute',
                   inset: 0,
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  objectPosition: 'center',
                   transform: `scale(${zoom})`,
                   transformOrigin: 'center center',
                   transition: 'transform 0.2s ease',
-                  filter: 'brightness(0.95)',
-                  pointerEvents: 'none',
                 }}
-              />
+              >
+                <img
+                  src={cityBg}
+                  alt="Площадка города"
+                  draggable={false}
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    objectPosition: 'center',
+                    filter: 'brightness(0.95)',
+                    pointerEvents: 'none',
+                  }}
+                />
 
-              {/* Дворец правителя — на месте 4 дальних ячеек */}
-              <img
-                src={palaceImg}
-                alt="Дворец правителя"
-                draggable={false}
-                style={{
-                  position: 'absolute',
-                  left: '50%',
-                  top: '18%',
-                  transform: `translateX(-50%) scale(${zoom})`,
-                  transformOrigin: 'center top',
-                  width: '26%',
-                  height: 'auto',
-                  pointerEvents: 'none',
-                  filter: 'drop-shadow(0 10px 20px rgba(0,0,0,0.5))',
-                  zIndex: 2,
-                }}
-              />
+                {/* Дворец правителя — на месте 4 дальних ячеек (выше фонтана) */}
+                <img
+                  src={palaceImg}
+                  alt="Дворец правителя"
+                  draggable={false}
+                  style={{
+                    position: 'absolute',
+                    left: '50%',
+                    top: '2%',
+                    transform: 'translateX(-50%)',
+                    width: '24%',
+                    height: 'auto',
+                    pointerEvents: 'none',
+                    filter: 'drop-shadow(0 10px 20px rgba(0,0,0,0.5))',
+                    zIndex: 2,
+                  }}
+                />
+              </div>
             </div>
           )}
 
