@@ -93,40 +93,6 @@ async function api(path: string, method = 'GET', body?: any, token?: string) {
   return data;
 }
 
-function worldBonusList(w: WorldInfo): string[] {
-  const list: string[] = [];
-  const add = (val: number | undefined, label: string) => {
-    const num = Number(val);
-    if (!num || num === 1) return;
-    const pct = Math.round((num - 1) * 100);
-    const sign = pct > 0 ? '+' : '';
-    list.push(`${label} ${sign}${pct}%`);
-  };
-  add(w.bonus_gold, 'Золото');
-  add(w.bonus_wood, 'Дерево');
-  add(w.bonus_stone, 'Камень');
-  add(w.bonus_food, 'Еда');
-  add(w.bonus_science, 'Наука');
-  add(w.bonus_population, 'Население');
-  add(w.bonus_speed, 'Скорость');
-  add(w.bonus_attack, 'Атака');
-  add(w.bonus_storage, 'Хранение');
-
-  const bs = Number(w.build_speed);
-  if (bs && bs !== 1) {
-    const pct = Math.round((1 - bs) * 100);
-    list.push(`Стройка ${pct > 0 ? '−' + pct : '+' + (-pct)}%`);
-  }
-
-  const rs = Number(w.recruit_speed);
-  if (rs && rs !== 1) {
-    const pct = Math.round((rs - 1) * 100);
-    list.push(`Найм ${pct > 0 ? '+' + pct : '−' + (-pct)}%`);
-  }
-
-  return list;
-}
-
 function GoldIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#e8c547" stroke="#8a6d1a" strokeWidth="2" /><circle cx="12" cy="12" r="5" fill="#f5d76e" /><circle cx="12" cy="12" r="2" fill="#8a6d1a" /></svg>;
 }
@@ -379,7 +345,6 @@ function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number,
 
         {worlds.map(w => {
           const active = selected === w.id;
-          const bonuses = worldBonusList(w);
           return (
             <button
               key={w.id}
@@ -403,12 +368,13 @@ function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number,
             >
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 16, fontWeight: 700, color: active ? '#8fd18f' : '#c8b898' }}>{w.name}</div>
-                <div style={{ fontSize: 12, color: '#7ec8e3', marginTop: 2 }}>{w.description}</div>
-                {bonuses.length > 0 && (
-                  <div style={{ fontSize: 11, color: '#a8d8b8', marginTop: 6, lineHeight: 1.5 }}>
-                    {bonuses.join(' · ')}
-                  </div>
-                )}
+                <div style={{ fontSize: 12, color: '#e8c547', marginTop: 2, fontWeight: 700 }}>Тип: экономический</div>
+                <div style={{ fontSize: 11, color: '#a8d8b8', marginTop: 6, lineHeight: 1.5 }}>
+                  Больше награды за задания · Больше Цитаделей на карте · Цитадель слабее
+                </div>
+                <div style={{ fontSize: 11, color: '#a8d8b8', marginTop: 4, lineHeight: 1.5 }}>
+                  Кристальная заводь: 30 кристаллов/час · Цитадель 6 ур.: 20 000–50 000 кристаллов · Аукцион: 10–150 кристаллов
+                </div>
               </div>
               {active && <div style={{ fontSize: 18, marginTop: 4 }}>✓</div>}
             </button>
