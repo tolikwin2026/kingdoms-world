@@ -53,10 +53,10 @@ type WorldInfo = {
 };
 
 const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonus2: string; desc: string }> = {
-  human:     { name: 'Люди',     image: humanImg,     bonus1: 'Золото +20%',  bonus2: 'Население +10%', desc: 'Торговцы и строители' },
-  dwarf:     { name: 'Гномы',    image: dwarfImg,     bonus1: 'Камень +20%',  bonus2: 'Золото +10%',    desc: 'Кузнецы и шахтёры' },
-  barbarian: { name: 'Варвары',  image: barbarianImg, bonus1: 'Еда +20%',     bonus2: 'Атака +10%',     desc: 'Воины и охотники' },
-  orc:       { name: 'Орки',     image: orcImg,       bonus1: 'Дерево +20%',  bonus2: 'Скорость +10%',  desc: 'Лесные и быстрые' },
+    human:     { name: 'Люди',     image: humanImg,     bonus1: 'Золото +20%',  bonus2: '', desc: 'Торговцы и строители' },
+  dwarf:     { name: 'Гномы',    image: dwarfImg,     bonus1: 'Дерево +20%',  bonus2: '', desc: 'Кузнецы и шахтёры' },
+  barbarian: { name: 'Варвары',  image: barbarianImg, bonus1: 'Камень +20%',  bonus2: '', desc: 'Воины и охотники' },
+  orc:       { name: 'Орки',     image: orcImg,       bonus1: 'Сталь +20%',   bonus2: '', desc: 'Лесные и быстрые' },
 };
 
 const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Record<string, number> }> = {
