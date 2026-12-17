@@ -998,7 +998,7 @@ export default function App() {
                 style={{
                   position: 'absolute',
                   top: '50%', left: '50%',
-                  width: '200%', height: '200%',
+                  width: '100%', height: '100%',
                   objectFit: 'cover',
                   transform: `translate(-50%, -50%) translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
                   transition: dragging ? 'none' : 'transform 0.2s ease',
