@@ -1096,7 +1096,16 @@ export default function App() {
         </div>
       )}
 
-      <div style={{ position: 'absolute', bottom: 14, left: '50%', transform: 'translateX(-50%)', zIndex: 10, display: 'flex', gap: 10 }}>
+            {/* Нижнее меню */}
+      <div style={{
+        position: 'absolute', bottom: 14, left: '50%', transform: 'translateX(-50%)', zIndex: 10,
+        display: 'flex', gap: 8,
+        padding: '6px 10px',
+        background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)',
+        border: '1px solid #c9a227',
+        borderRadius: 12,
+        boxShadow: '0 4px 16px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.1)',
+      }}>
         {[
           { key: 'city', label: '🏰 ГОРОД' },
           { key: 'map', label: '🗺 КАРТА' },
@@ -1104,12 +1113,18 @@ export default function App() {
           ...(isAdmin ? [{ key: 'admin', label: '👑 АДМИН' }] : []),
         ].map(t => (
           <button key={t.key} onClick={() => setView(t.key as any)} style={{
-            padding: '10px 22px', fontSize: 13, letterSpacing: '0.08em',
+            padding: '6px 16px', fontSize: 12, letterSpacing: '0.08em',
             fontFamily: 'Georgia, serif', fontWeight: 700,
-            background: view === t.key ? 'linear-gradient(180deg, #8fd18f, #4a7fb8)' : 'rgba(30,22,16,0.9)',
-            color: view === t.key ? '#0a1a10' : '#c8b898',
-            border: '2px solid #c9a227', borderRadius: 10, cursor: 'pointer',
-            boxShadow: view === t.key ? '0 6px 20px rgba(107,163,104,0.5)' : 'none',
+            background: view === t.key
+              ? 'linear-gradient(180deg, #8fd18f, #4a7fb8)'
+              : 'linear-gradient(180deg, rgba(40,70,120,0.85) 0%, rgba(20,35,65,0.9) 100%)',
+            color: view === t.key ? '#0a1a10' : '#c8d8f0',
+            border: view === t.key ? '1px solid #ffe07a' : '1px solid #4a7a9a',
+            borderRadius: 8, cursor: 'pointer',
+            boxShadow: view === t.key
+              ? '0 0 16px rgba(143,209,143,0.6), inset 0 1px 0 rgba(255,255,255,0.2)'
+              : 'inset 0 1px 0 rgba(255,255,255,0.1), 0 2px 6px rgba(0,0,0,0.5)',
+            whiteSpace: 'nowrap',
           }}>{t.label}</button>
         ))}
       </div>
