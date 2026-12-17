@@ -6,7 +6,7 @@ import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
 import cityBg from './assets/city-bg-class.png';
-
+import { BottomMenu, TabKey } from './components/BottomMenu';
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
 type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist';
