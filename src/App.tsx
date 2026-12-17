@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import castleVideo from './assets/castle.mp4';
 import raceBg from './assets/race-bg.jpg';
 import humanImg from './assets/human.png';
@@ -770,9 +770,6 @@ export default function App() {
   const [buildMenu, setBuildMenu] = useState<{ x: number; y: number } | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{ active: boolean; startX: number; startY: number; startPanX: number; startPanY: number } | null>(null);
-  const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -885,45 +882,8 @@ export default function App() {
     setStage('login');
   };
 
-      const zoomIn = () => setZoom(z => Math.min(1.4, +(z + 0.1).toFixed(2)));
+  const zoomIn = () => setZoom(z => Math.min(1.4, +(z + 0.1).toFixed(2)));
   const zoomOut = () => setZoom(z => Math.max(1, +(z - 0.1).toFixed(2)));
-
-  const onMouseDown = (e: React.MouseEvent) => {
-    if (e.button !== 0) return;
-    dragRef.current = {
-      active: true,
-      startX: e.clientX,
-      startY: e.clientY,
-      startPanX: pan.x,
-      startPanY: pan.y,
-    };
-    setDragging(true);
-  };
-
-    const onMouseMove = (e: React.MouseEvent) => {
-    if (!dragRef.current || !dragRef.current.active) return;
-    const dx = e.clientX - dragRef.current.startX;
-    const dy = e.clientY - dragRef.current.startY;
-    let newX = dragRef.current.startPanX + dx;
-    let newY = dragRef.current.startPanY + dy;
-
-    // Ограничение: не дальше 15% экрана в каждую сторону
-    const maxOffsetX = window.innerWidth * 0.15;
-    const maxOffsetY = window.innerHeight * 0.15;
-    if (newX > maxOffsetX) newX = maxOffsetX;
-    if (newX < -maxOffsetX) newX = -maxOffsetX;
-    if (newY > maxOffsetY) newY = maxOffsetY;
-    if (newY < -maxOffsetY) newY = -maxOffsetY;
-
-    setPan({ x: newX, y: newY });
-  };
-
-  const onMouseUp = () => {
-    if (dragRef.current) {
-      dragRef.current.active = false;
-    }
-    setDragging(false);
-  };
 
   if (stage === 'login') return <LoginScreen onLogin={handleLogin} onRegister={handleRegister} />;
   if (stage === 'world') return <WorldSelectScreen onSelect={handleWorldSelect} onLogout={handleLogout} />;
@@ -989,7 +949,7 @@ export default function App() {
       <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 140px)', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
-                             {view === 'city' && (
+          {view === 'city' && (
             <div
               style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
@@ -1095,7 +1055,7 @@ export default function App() {
             −
           </button>
           <div style={{ minWidth: 44, textAlign: 'center', color: '#e8c547', fontSize: 13, fontWeight: 700 }}>
-           {Math.round(zoom * 100)}%
+            {Math.round(zoom * 100)}%
           </div>
           <button
             onClick={zoomIn}
