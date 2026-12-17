@@ -1030,6 +1030,32 @@ export default function App() {
                     zIndex: 2,
                   }}
                 />
+                                {/* ВРЕМЕННАЯ СЕТКА-ПРИЦЕЛ — удалим после настройки */}
+                <div style={{
+                  position: 'absolute',
+                  left: '50%',
+                  top: '32%',
+                  transform: 'translateX(-50%)',
+                  width: '14%',
+                  height: '16%',
+                  border: '2px dashed #ffea00',
+                  background: 'rgba(255,234,0,0.12)',
+                  pointerEvents: 'none',
+                  zIndex: 3,
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gridTemplateRows: '1fr 1fr',
+                }}>
+                  {[0, 1, 2, 3].map(i => (
+                    <div key={i} style={{
+                      border: '1px solid rgba(255,234,0,0.6)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      color: '#ffea00', fontSize: 10, fontWeight: 700,
+                    }}>
+                      {i + 1}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}
