@@ -975,7 +975,7 @@ export default function App() {
         </div>
       </div>
 
-      <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 140px)', display: 'flex' }}>
+      <div style={{ position: 'relative', zIndex: 2, height: 'calc(100vh - 44px)', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (
