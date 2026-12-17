@@ -520,7 +520,7 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
                 <div style={{ padding: '6px 4px 8px' }}>
                   <div style={{ fontSize: 14, fontWeight: 700, color: active ? '#8fd18f' : '#c8b898' }}>{r.name}</div>
                   <div style={{ fontSize: 10, color: '#7ec8e3', marginTop: 2 }}>{r.bonus1}</div>
-                  <div style={{ fontSize: 10, color: '#7ec8e3' }}>{r.bonus2}</div>
+{r.bonus2 && <div style={{ fontSize: 10, color: '#7ec8e3' }}>{r.bonus2}</div>}
                 </div>
               </button>
             );
