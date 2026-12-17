@@ -1005,6 +1005,25 @@ export default function App() {
                   pointerEvents: 'none',
                 }}
               />
+
+              {/* Дворец правителя — на месте 4 дальних ячеек */}
+              <img
+                src={palaceImg}
+                alt="Дворец правителя"
+                draggable={false}
+                style={{
+                  position: 'absolute',
+                  left: '50%',
+                  top: '18%',
+                  transform: `translateX(-50%) scale(${zoom})`,
+                  transformOrigin: 'center top',
+                  width: '26%',
+                  height: 'auto',
+                  pointerEvents: 'none',
+                  filter: 'drop-shadow(0 10px 20px rgba(0,0,0,0.5))',
+                  zIndex: 2,
+                }}
+              />
             </div>
           )}
 
@@ -1097,7 +1116,7 @@ export default function App() {
         </div>
       )}
 
-            {/* Нижнее меню (новое, круглое) */}
+      {/* Нижнее меню (новое, круглое) */}
       <BottomMenu
         active={view as TabKey}
         onChange={(tab) => {
