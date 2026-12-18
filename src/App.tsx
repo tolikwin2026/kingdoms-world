@@ -71,6 +71,18 @@ const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Re
   alchemist: { name: 'Лаборатория',   desc: '+4 науки/тик',               cost: { wood: 100, stone: 80, gold: 60 } },
 };
 
+// Иконки зданий (эмодзи) для сот
+const BUILDING_ICONS: Record<BuildingKey, string> = {
+  townhall: '🏛',
+  sawmill: '🪓',
+  quarry: '⛏',
+  farm: '🌾',
+  goldmine: '💰',
+  barracks: '⚔',
+  warehouse: '📦',
+  alchemist: '🧪',
+};
+
 const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
   warrior: { name: 'Воин',     icon: '🗡' },
   archer:  { name: 'Лучник',   icon: '🏹' },
@@ -670,7 +682,7 @@ export default function App() {
                     Поселений: <b style={{ color: '#e8c547' }}>{settlements.length}</b>
                   </div>
 
-                  {/* ГОРОД — 35 ГЕКСОВ */}
+                  {/* ГОРОД — 35 ГЕКСОВ с иконками */}
                   <div style={{ background: 'rgba(20,14,8,0.75)', border: '2px solid #c9a227', borderRadius: 14, padding: 16, boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}>
                     <div style={{ fontSize: 14, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center', letterSpacing: '0.1em' }}>🏰 Центральный город</div>
                     <div style={{ position: 'relative', width: 380, height: 360, margin: '0 auto' }}>
@@ -681,10 +693,12 @@ export default function App() {
                         const screenX = 190 + relX * HEX_W + (relY % 2 === 0 ? 0 : HEX_W / 2);
                         const screenY = 180 + relY * HEX_H;
                         const hasBuilding = !!cell.building_id;
+                        const bType = cell.building_type as BuildingKey | undefined;
+                        const icon = bType ? BUILDING_ICONS[bType] : null;
                         return (
                           <div
                             key={cell.id}
-                            title={`Ячейка #${cell.cell_number} (${cell.local_x}, ${cell.local_y})`}
+                            title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
                             style={{
                               position: 'absolute', left: screenX - CELL_SIZE / 2, top: screenY - CELL_SIZE / 2,
                               width: CELL_SIZE, height: CELL_SIZE,
@@ -698,16 +712,28 @@ export default function App() {
                             }}
                             onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'linear-gradient(135deg, #e8c547, #c9a227)'; el.style.color = '#1a1410'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
                             onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'linear-gradient(135deg, #3a2a18, #1f1408)'; el.style.color = hasBuilding ? '#fff' : '#a89878'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
-                            onClick={() => setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y })}
+                            onClick={() => {
+                              if (hasBuilding && bType) { setSelectedBuilding(bType); }
+                              else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); }
+                            }}
                           >
-                            {cell.cell_number}
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
+                              {icon ? (
+                                <>
+                                  <span style={{ fontSize: 20 }}>{icon}</span>
+                                  <span style={{ fontSize: 9, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span>
+                                </>
+                              ) : (
+                                <span style={{ fontSize: 13 }}>{cell.cell_number}</span>
+                              )}
+                            </div>
                           </div>
                         );
                       })}
                     </div>
                   </div>
 
-                  {/* 4 ПОСЕЛЕНИЯ — ГЕКСЫ */}
+                  {/* 4 ПОСЕЛЕНИЯ — ГЕКСЫ с иконками */}
                   {settlements.length > 0 && (
                     <div style={{ background: 'rgba(20,14,8,0.75)', border: '2px solid #6ba368', borderRadius: 14, padding: 16, marginTop: 16, boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}>
                       <div style={{ fontSize: 14, color: '#8fd18f', fontWeight: 700, marginBottom: 12, textAlign: 'center', letterSpacing: '0.1em' }}>🏘 Поселения ({settlements.length})</div>
@@ -726,10 +752,12 @@ export default function App() {
                                   const screenX = 100 + relX * HEX_W + (relY % 2 === 0 ? 0 : HEX_W / 2);
                                   const screenY = 100 + relY * HEX_H;
                                   const hasBuilding = !!cell.building_id;
+                                  const bType = cell.building_type as BuildingKey | undefined;
+                                  const icon = bType ? BUILDING_ICONS[bType] : null;
                                   return (
                                     <div
                                       key={cell.id}
-                                      title={`Ячейка #${cell.cell_number}`}
+                                      title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
                                       style={{
                                         position: 'absolute', left: screenX - CELL_SIZE / 2, top: screenY - CELL_SIZE / 2,
                                         width: CELL_SIZE, height: CELL_SIZE,
@@ -742,9 +770,21 @@ export default function App() {
                                       }}
                                       onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'linear-gradient(135deg, #e8c547, #c9a227)'; el.style.color = '#1a1410'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
                                       onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'linear-gradient(135deg, #2a5a3a, #143020)'; el.style.color = hasBuilding ? '#fff' : '#8fd18f'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
-                                      onClick={() => setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y })}
+                                      onClick={() => {
+                                        if (hasBuilding && bType) { setSelectedBuilding(bType); }
+                                        else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); }
+                                      }}
                                     >
-                                      {cell.cell_number}
+                                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
+                                        {icon ? (
+                                          <>
+                                            <span style={{ fontSize: 18 }}>{icon}</span>
+                                            <span style={{ fontSize: 8, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span>
+                                          </>
+                                        ) : (
+                                          <span style={{ fontSize: 12 }}>{cell.cell_number}</span>
+                                        )}
+                                      </div>
                                     </div>
                                   );
                                 })}
@@ -823,7 +863,7 @@ export default function App() {
           <div onClick={() => setSelectedBuilding(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(440px, 92vw)', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <BuildingIcon type={selectedBuilding} size={32} />
+                <div style={{ fontSize: 40 }}>{BUILDING_ICONS[selectedBuilding]}</div>
                 <div style={{ fontSize: 20, color: '#e8c547', fontWeight: 700 }}>{info.name}</div>
               </div>
               <div style={{ fontSize: 13, color: '#a89878', marginBottom: 12 }}>Уровень {b.level}</div>
@@ -849,7 +889,7 @@ export default function App() {
                   const info = BUILDING_NAMES[k];
                   return (
                     <button key={k} disabled={loading} onClick={() => handleBuild(k, buildMenu.localX, buildMenu.localY)} style={{ padding: '10px 14px', background: 'rgba(30,22,16,0.9)', border: '2px solid #c9a227', borderRadius: 10, color: '#f0e6d2', fontFamily: 'Georgia, serif', textAlign: 'left', cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <BuildingIcon type={k} size={28} />
+                      <div style={{ fontSize: 28 }}>{BUILDING_ICONS[k]}</div>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 14, fontWeight: 700, color: '#e8c547' }}>{info.name}</div>
                         <div style={{ fontSize: 11, color: '#a89878' }}>{info.desc}</div>
