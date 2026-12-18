@@ -738,7 +738,6 @@ export default function App() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // ТЕРРИТОРИЯ ИГРОКА
   const [territory, setTerritory] = useState<any>(null);
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
@@ -790,35 +789,22 @@ export default function App() {
     return () => clearInterval(interval);
   }, [stage, token]);
 
-  const handleLogin = (t: string) => {
-    setToken(t);
-    setStage('world');
-  };
-
-  const handleRegister = (t: string) => {
-    setToken(t);
-    setStage('world');
-  };
+  const handleLogin = (t: string) => { setToken(t); setStage('world'); };
+  const handleRegister = (t: string) => { setToken(t); setStage('world'); };
 
   const handleWorldSelect = async (_worldId: number, _worldName: string) => {
     if (!token) { setStage('login'); return; }
     try {
       const data = await api('/api/state', 'GET', undefined, token);
       setState(data);
-      if (data.player.race) {
-        setStage('game');
-      } else {
-        setStage('race');
-      }
+      if (data.player.race) setStage('game'); else setStage('race');
     } catch (err: any) {
       setError(err.message);
       setStage('race');
     }
   };
 
-  const handleRaceSelect = (_race: RaceKey) => {
-    setStage('game');
-  };
+  const handleRaceSelect = (_race: RaceKey) => { setStage('game'); };
 
   const handleUpgrade = async (type: BuildingKey) => {
     if (!token) return;
@@ -827,9 +813,7 @@ export default function App() {
       await api('/api/upgrade', 'POST', { type }, token);
       const data = await api('/api/state', 'GET', undefined, token);
       setState(data);
-    } catch (err: any) {
-      setError(err.message);
-    }
+    } catch (err: any) { setError(err.message); }
     setLoading(false);
   };
 
@@ -842,9 +826,7 @@ export default function App() {
       const data = await api('/api/state', 'GET', undefined, token);
       setState(data);
       setBuildMenu(null);
-    } catch (err: any) {
-      setError(err.message);
-    }
+    } catch (err: any) { setError(err.message); }
     setLoading(false);
   };
 
@@ -855,9 +837,7 @@ export default function App() {
       await api('/api/recruit', 'POST', { unitType }, token);
       const data = await api('/api/state', 'GET', undefined, token);
       setState(data);
-    } catch (err: any) {
-      setError(err.message);
-    }
+    } catch (err: any) { setError(err.message); }
     setLoading(false);
   };
 
@@ -889,9 +869,13 @@ export default function App() {
   const { player, city, buildings, army, log } = state;
   const isAdmin = player.role === 'admin';
 
-  // группируем ячейки города и поселений
   const cityCells = territoryCells.filter(c => c.cell_type === 'city');
   const settlementCells = territoryCells.filter(c => c.cell_type === 'settlement');
+
+  // какой регион мой (по origin)
+  const myRegionIndex = territory
+    ? Math.floor((territory.origin_x + 4000) / 1000) + Math.floor((territory.origin_y + 3000) / 1000) * 9
+    : -1;
 
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
@@ -904,9 +888,7 @@ export default function App() {
         background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)',
         borderBottom: '2px solid #c9a227',
         boxShadow: '0 4px 16px rgba(0,0,0,0.6)',
-        height: 44,
-        boxSizing: 'border-box',
-        overflow: 'hidden',
+        height: 44, boxSizing: 'border-box', overflow: 'hidden',
       }}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'center', flex: 1 }}>
           {[
@@ -916,10 +898,7 @@ export default function App() {
             { Icon: FoodIcon, value: city.food, label: 'Еда' },
             { Icon: SteelIcon, value: city.steel || 0, label: 'Сталь' },
           ].map(({ Icon, value, label }) => (
-            <div key={label} title={label} style={{
-              display: 'flex', alignItems: 'center', gap: 4,
-              whiteSpace: 'nowrap',
-            }}>
+            <div key={label} title={label} style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
               <Icon size={16} />
               <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{Math.floor(value)}</div>
             </div>
@@ -934,8 +913,7 @@ export default function App() {
           position: 'absolute', right: 12,
           display: 'flex', alignItems: 'center', gap: 4,
           background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)',
-          border: '1px solid #ffe07a',
-          borderRadius: 6, padding: '2px 6px',
+          border: '1px solid #ffe07a', borderRadius: 6, padding: '2px 6px',
           boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)',
           whiteSpace: 'nowrap',
         }}>
@@ -948,307 +926,101 @@ export default function App() {
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (
-            <div
-              style={{
-                position: 'absolute', inset: 0, overflow: 'hidden',
-                background: '#1a1208',
-                userSelect: 'none',
-              }}
-            >
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  transform: `scale(${zoom})`,
-                  transformOrigin: 'center center',
-                  transition: 'transform 0.2s ease',
-                }}
-              >
-                <img
-                  src={cityBg}
-                  alt="Площадка города"
-                  draggable={false}
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    objectPosition: 'center',
-                    filter: 'brightness(0.95)',
-                    pointerEvents: 'none',
-                  }}
-                />
-
-                <img
-                  src={palaceImg}
-                  alt="Дворец правителя"
-                  draggable={false}
-                  style={{
-                    position: 'absolute',
-                    left: '50%',
-                    top: '40%',
-                    transform: 'translateX(-50%)',
-                    width: '12%',
-                    height: 'auto',
-                    pointerEvents: 'none',
-                    filter: 'drop-shadow(0 10px 20px rgba(0,0,0,0.5))',
-                    zIndex: 2,
-                  }}
-                />
-                <div style={{
-                  position: 'absolute',
-                  left: '50%',
-                  top: '40%',
-                  transform: 'translateX(-50%)',
-                  width: '14%',
-                  height: '16%',
-                  border: '2px dashed #ffea00',
-                  background: 'rgba(255,234,0,0.12)',
-                  pointerEvents: 'none',
-                  zIndex: 3,
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gridTemplateRows: '1fr 1fr',
-                }}>
-                  {[0, 1, 2, 3].map(i => (
-                    <div key={i} style={{
-                      border: '1px solid rgba(255,234,0,0.6)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      color: '#ffea00', fontSize: 10, fontWeight: 700,
-                    }}>
-                      {i + 1}
-                    </div>
-                  ))}
-                </div>
+            <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#1a1208', userSelect: 'none' }}>
+              <div style={{ position: 'absolute', inset: 0, transform: `scale(${zoom})`, transformOrigin: 'center center', transition: 'transform 0.2s ease' }}>
+                <img src={cityBg} alt="Площадка города" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', filter: 'brightness(0.95)', pointerEvents: 'none' }} />
+                <img src={palaceImg} alt="Дворец правителя" draggable={false} style={{ position: 'absolute', left: '50%', top: '40%', transform: 'translateX(-50%)', width: '12%', height: 'auto', pointerEvents: 'none', filter: 'drop-shadow(0 10px 20px rgba(0,0,0,0.5))', zIndex: 2 }} />
               </div>
             </div>
           )}
 
-          {/* ================= ГЕКСАГОНАЛЬНАЯ КАРТА ================= */}
+          {/* ================= КАРТА МИРА: 63 РЕГИОНА ================= */}
           {view === 'map' && (
             <div style={{
               position: 'absolute', inset: 0, overflowY: 'auto',
               padding: '16px 0 100px 0',
-              background: 'radial-gradient(ellipse at center, #2a1f14 0%, #0f0a05 100%)',
+              background: 'radial-gradient(ellipse at center, #1a1410 0%, #0a0805 100%)',
               display: 'flex', flexDirection: 'column', alignItems: 'center',
             }}>
 
               <h2 style={{
-                fontSize: 22, color: '#e8c547', margin: '0 0 8px 0',
+                fontSize: 22, color: '#e8c547', margin: '0 0 12px 0',
                 textShadow: '0 2px 8px rgba(0,0,0,0.9)',
-                letterSpacing: '0.05em',
+                letterSpacing: '0.08em',
               }}>
-                🗺 Территория игрока
+                ⚔ Карта мира
               </h2>
 
-              {!territory && (
-                <div style={{ color: '#a89878', fontSize: 14, marginTop: 40 }}>
-                  Территория ещё не создана. Выбери расу или подожди...
-                </div>
-              )}
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(9, 1fr)',
+                gap: 4,
+                width: 'min(1180px, 96vw)',
+                padding: 8,
+                background: 'rgba(10,8,5,0.8)',
+                border: '3px solid #c9a227',
+                borderRadius: 10,
+                boxShadow: '0 10px 50px rgba(0,0,0,0.9), inset 0 0 40px rgba(0,0,0,0.8)',
+              }}>
+                {Array.from({ length: 63 }, (_, i) => {
+                  const regionNumber = i + 1;
+                  const rx = (i % 9) * 1000 - 4000;
+                  const ry = Math.floor(i / 9) * 1000 - 3000;
+                  const isMine = i === myRegionIndex;
 
-              {territory && (
-                <>
-                  <div style={{ fontSize: 12, color: '#c8b898', marginBottom: 20, textAlign: 'center' }}>
-                    Раса: <b style={{ color: '#e8c547' }}>{territory.race}</b> ·
-                    Центр: ({territory.origin_x}, {territory.origin_y}) ·
-                    Ячеек: <b style={{ color: '#e8c547' }}>{territoryCells.length}</b> ·
-                    Поселений: <b style={{ color: '#e8c547' }}>{settlements.length}</b>
-                  </div>
-
-                  {/* ГОРОД — ГЕКСАГОНАЛЬНАЯ СЕТКА */}
-                  <div style={{
-                    background: 'rgba(20,14,8,0.75)',
-                    border: '2px solid #c9a227',
-                    borderRadius: 14,
-                    padding: 20,
-                    boxShadow: '0 10px 40px rgba(0,0,0,0.8)',
-                  }}>
-                    <div style={{
-                      fontSize: 15, color: '#e8c547', fontWeight: 700,
-                      marginBottom: 16, textAlign: 'center',
-                      letterSpacing: '0.1em',
-                    }}>
-                      🏰 Центральный город
+                  return (
+                    <div
+                      key={regionNumber}
+                      title={`Регион ${regionNumber} (${rx}, ${ry})${isMine ? ' — твоя земля' : ''}`}
+                      style={{
+                        position: 'relative',
+                        aspectRatio: '1',
+                        background: isMine
+                          ? 'linear-gradient(135deg, #c9a227, #8a6d1a)'
+                          : 'linear-gradient(135deg, #3a3a2a, #1f1f14)',
+                        border: isMine ? '2px solid #ffe07a' : '1px solid #5a4a2a',
+                        borderRadius: 4,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: isMine ? '#1a1410' : '#8a7a5a',
+                        fontSize: 14,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease',
+                        textShadow: isMine ? 'none' : '0 1px 2px rgba(0,0,0,0.8)',
+                        overflow: 'hidden',
+                      }}
+                      onMouseEnter={(e) => {
+                        const el = e.currentTarget as HTMLDivElement;
+                        el.style.transform = 'scale(1.05)';
+                        el.style.zIndex = '10';
+                        el.style.boxShadow = '0 0 20px rgba(232,197,71,0.7)';
+                      }}
+                      onMouseLeave={(e) => {
+                        const el = e.currentTarget as HTMLDivElement;
+                        el.style.transform = 'scale(1)';
+                        el.style.zIndex = '1';
+                        el.style.boxShadow = 'none';
+                      }}
+                      onClick={() => {
+                        if (isMine) setView('city');
+                      }}
+                    >
+                      <div style={{ fontSize: 10, opacity: 0.6 }}>{regionNumber}</div>
+                      {isMine && (
+                        <div style={{ position: 'absolute', bottom: 2, left: 0, right: 0, fontSize: 9, color: '#ffe07a', textAlign: 'center' }}>
+                          🏰
+                        </div>
+                      )}
                     </div>
+                  );
+                })}
+              </div>
 
-                    <div style={{
-                      position: 'relative',
-                      width: 520,
-                      height: 480,
-                      margin: '0 auto',
-                    }}>
-                      {cityCells.map((cell) => {
-                        const relX = cell.local_x - territory.origin_x;
-                        const relY = cell.local_y - territory.origin_y;
-
-                        const HEX_W = 78;
-                        const HEX_H = 90;
-                        const CELL_SIZE = 88;
-
-                        const screenX = 260 + relX * HEX_W + (relY % 2 === 0 ? 0 : HEX_W / 2);
-                        const screenY = 240 + relY * HEX_H;
-
-                        const hasBuilding = !!cell.building_id;
-
-                        return (
-                          <div
-                            key={cell.id}
-                            title={`Ячейка #${cell.cell_number} (${cell.local_x}, ${cell.local_y})`}
-                            style={{
-                              position: 'absolute',
-                              left: screenX - CELL_SIZE / 2,
-                              top: screenY - CELL_SIZE / 2,
-                              width: CELL_SIZE,
-                              height: CELL_SIZE,
-                              clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                              background: hasBuilding
-                                ? 'linear-gradient(135deg, #c9a227, #8a6d1a)'
-                                : 'linear-gradient(135deg, #3a2a18, #1f1408)',
-                              border: hasBuilding ? '3px solid #ffe07a' : '2px solid #6a5028',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              color: hasBuilding ? '#fff' : '#a89878',
-                              fontSize: 18,
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              transition: 'all 0.15s ease',
-                              boxSizing: 'border-box',
-                              textShadow: '0 2px 4px rgba(0,0,0,0.9)',
-                            }}
-                            onMouseEnter={(e) => {
-                              const el = e.currentTarget as HTMLDivElement;
-                              el.style.background = 'linear-gradient(135deg, #e8c547, #c9a227)';
-                              el.style.color = '#1a1410';
-                              el.style.transform = 'scale(1.08)';
-                              el.style.zIndex = '10';
-                            }}
-                            onMouseLeave={(e) => {
-                              const el = e.currentTarget as HTMLDivElement;
-                              el.style.background = hasBuilding
-                                ? 'linear-gradient(135deg, #c9a227, #8a6d1a)'
-                                : 'linear-gradient(135deg, #3a2a18, #1f1408)';
-                              el.style.color = hasBuilding ? '#fff' : '#a89878';
-                              el.style.transform = 'scale(1)';
-                              el.style.zIndex = '1';
-                            }}
-                          >
-                            {cell.cell_number}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* ПОСЕЛЕНИЯ — гексы */}
-                  {settlements.length > 0 && (
-                    <div style={{
-                      background: 'rgba(20,14,8,0.75)',
-                      border: '2px solid #6ba368',
-                      borderRadius: 14,
-                      padding: 20,
-                      marginTop: 20,
-                      boxShadow: '0 10px 40px rgba(0,0,0,0.8)',
-                    }}>
-                      <div style={{
-                        fontSize: 15, color: '#8fd18f', fontWeight: 700,
-                        marginBottom: 16, textAlign: 'center',
-                        letterSpacing: '0.1em',
-                      }}>
-                        🏘 Поселения ({settlements.length})
-                      </div>
-
-                      <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(2, 1fr)',
-                        gap: 24,
-                      }}>
-                        {settlements.map((s) => {
-                          const sCells = settlementCells.filter(c => c.settlement_id === s.id);
-                          return (
-                            <div key={s.id} style={{
-                              background: 'rgba(0,0,0,0.5)',
-                              borderRadius: 12,
-                              padding: 12,
-                              border: '1px solid #4a7a5a',
-                            }}>
-                              <div style={{ fontSize: 13, color: '#8fd18f', fontWeight: 700, marginBottom: 6 }}>
-                                {s.name}
-                              </div>
-                              <div style={{ fontSize: 11, color: '#a89878', marginBottom: 10 }}>
-                                🍖 {s.food} · ⚔ {s.steel} · 🪨 {s.stone}
-                              </div>
-
-                              <div style={{
-                                position: 'relative',
-                                width: 240,
-                                height: 240,
-                                margin: '0 auto',
-                              }}>
-                                {sCells.map((cell) => {
-                                  const relX = cell.local_x - s.x;
-                                  const relY = cell.local_y - s.y;
-
-                                  const HEX_W = 60;
-                                  const HEX_H = 70;
-                                  const CELL_SIZE = 68;
-
-                                  const screenX = 120 + relX * HEX_W + (relY % 2 === 0 ? 0 : HEX_W / 2);
-                                  const screenY = 120 + relY * HEX_H;
-
-                                  return (
-                                    <div
-                                      key={cell.id}
-                                      title={`Ячейка #${cell.cell_number}`}
-                                      style={{
-                                        position: 'absolute',
-                                        left: screenX - CELL_SIZE / 2,
-                                        top: screenY - CELL_SIZE / 2,
-                                        width: CELL_SIZE,
-                                        height: CELL_SIZE,
-                                        clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                                        background: 'linear-gradient(135deg, #2a5a3a, #143020)',
-                                        border: '2px solid #4a7a5a',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        color: '#8fd18f',
-                                        fontSize: 14,
-                                        fontWeight: 700,
-                                        cursor: 'pointer',
-                                        transition: 'all 0.15s ease',
-                                        boxSizing: 'border-box',
-                                      }}
-                                      onMouseEnter={(e) => {
-                                        const el = e.currentTarget as HTMLDivElement;
-                                        el.style.background = 'linear-gradient(135deg, #6ba368, #3a7a48)';
-                                        el.style.color = '#fff';
-                                        el.style.transform = 'scale(1.1)';
-                                        el.style.zIndex = '10';
-                                      }}
-                                      onMouseLeave={(e) => {
-                                        const el = e.currentTarget as HTMLDivElement;
-                                        el.style.background = 'linear-gradient(135deg, #2a5a3a, #143020)';
-                                        el.style.color = '#8fd18f';
-                                        el.style.transform = 'scale(1)';
-                                        el.style.zIndex = '1';
-                                      }}
-                                    >
-                                      {cell.cell_number}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
+              <div style={{ marginTop: 16, fontSize: 12, color: '#a89878' }}>
+                Твоя земля — {territory ? `регион (${territory.origin_x}, ${territory.origin_y})` : 'ещё не создана'}
+              </div>
             </div>
           )}
 
@@ -1303,36 +1075,18 @@ export default function App() {
           borderRadius: 10, padding: '4px 8px',
           boxShadow: '0 4px 16px rgba(0,0,0,0.6)',
         }}>
-          <button
-            onClick={zoomOut}
-            style={{ background: 'transparent', border: 'none', color: '#e8c547', fontSize: 20, cursor: 'pointer', padding: '0 6px', lineHeight: 1 }}
-            title="Уменьшить"
-          >
-            −
-          </button>
-          <div style={{ minWidth: 44, textAlign: 'center', color: '#e8c547', fontSize: 13, fontWeight: 700 }}>
-            {Math.round(zoom * 100)}%
-          </div>
-          <button
-            onClick={zoomIn}
-            style={{ background: 'transparent', border: 'none', color: '#e8c547', fontSize: 20, cursor: 'pointer', padding: '0 6px', lineHeight: 1 }}
-            title="Увеличить"
-          >
-            +
-          </button>
+          <button onClick={zoomOut} style={{ background: 'transparent', border: 'none', color: '#e8c547', fontSize: 20, cursor: 'pointer', padding: '0 6px', lineHeight: 1 }} title="Уменьшить">−</button>
+          <div style={{ minWidth: 44, textAlign: 'center', color: '#e8c547', fontSize: 13, fontWeight: 700 }}>{Math.round(zoom * 100)}%</div>
+          <button onClick={zoomIn} style={{ background: 'transparent', border: 'none', color: '#e8c547', fontSize: 20, cursor: 'pointer', padding: '0 6px', lineHeight: 1 }} title="Увеличить">+</button>
         </div>
       )}
 
       <BottomMenu
         active={view as TabKey}
         onChange={(tab) => {
-          if (tab === 'city' || tab === 'map' || tab === 'army') {
-            setView(tab);
-          } else if (tab === 'ratings' && isAdmin) {
-            setView('admin');
-          } else {
-            console.log('Раздел в разработке:', tab);
-          }
+          if (tab === 'city' || tab === 'map' || tab === 'army') setView(tab);
+          else if (tab === 'ratings' && isAdmin) setView('admin');
+          else console.log('Раздел в разработке:', tab);
         }}
         onLogout={handleLogout}
       />
