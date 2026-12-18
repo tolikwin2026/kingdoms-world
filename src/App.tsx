@@ -886,7 +886,7 @@ export default function App() {
     );
   }
 
-  const { player, city, buildings, army, log, map } = state;
+  const { player, city, buildings, army, log, } = state;
   const isAdmin = player.role === 'admin';
 
   // группируем ячейки города и поселений
