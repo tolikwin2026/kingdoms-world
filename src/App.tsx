@@ -739,8 +739,6 @@ export default function App() {
   const [loading, setLoading] = useState(false);
 
   const [territory, setTerritory] = useState<any>(null);
-  const [territoryCells, setTerritoryCells] = useState<any[]>([]);
-  const [settlements, setSettlements] = useState<any[]>([]);
 
   const loadTerritory = async () => {
     try {
@@ -749,8 +747,6 @@ export default function App() {
       const data = await api('/api/territory', 'GET', undefined, t);
       if (data.success) {
         setTerritory(data.territory);
-        setTerritoryCells(data.cells || []);
-        setSettlements(data.settlements || []);
       }
     } catch (e) {
       console.warn('Не удалось загрузить территорию:', e);
@@ -846,8 +842,6 @@ export default function App() {
     setToken(null);
     setState(null);
     setTerritory(null);
-    setTerritoryCells([]);
-    setSettlements([]);
     setStage('login');
   };
 
@@ -869,10 +863,6 @@ export default function App() {
   const { player, city, buildings, army, log } = state;
   const isAdmin = player.role === 'admin';
 
-  const cityCells = territoryCells.filter(c => c.cell_type === 'city');
-  const settlementCells = territoryCells.filter(c => c.cell_type === 'settlement');
-
-  // какой регион мой (по origin)
   const myRegionIndex = territory
     ? Math.floor((territory.origin_x + 4000) / 1000) + Math.floor((territory.origin_y + 3000) / 1000) * 9
     : -1;
@@ -934,7 +924,6 @@ export default function App() {
             </div>
           )}
 
-          {/* ================= КАРТА МИРА: 63 РЕГИОНА ================= */}
           {view === 'map' && (
             <div style={{
               position: 'absolute', inset: 0, overflowY: 'auto',
