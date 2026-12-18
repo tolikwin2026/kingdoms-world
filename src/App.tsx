@@ -84,11 +84,7 @@ const RESOURCE_NAMES: Record<string, string> = {
 async function api(path: string, method = 'GET', body?: any, token?: string) {
   const headers: any = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
-  const res = await fetch(`${API_URL}${path}`, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const res = await fetch(`${API_URL}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Ошибка сервера');
   return data;
@@ -143,16 +139,13 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
+    e.preventDefault(); setError(''); setLoading(true);
     try {
       const body: any = { username: username.trim(), password };
       if (isRegister) body.email = email.trim();
       const data = await api(isRegister ? '/api/register' : '/api/login', 'POST', body);
       if (remember) localStorage.setItem('token', data.token);
-      if (isRegister) onRegister(data.token);
-      else onLogin(data.token);
+      if (isRegister) onRegister(data.token); else onLogin(data.token);
     } catch (err: any) { setError(err.message); }
     setLoading(false);
   };
@@ -465,9 +458,9 @@ export default function App() {
       if (!t) return;
       const data = await api('/api/territory', 'GET', undefined, t);
       if (data.success) {
-        setTerritory(prev => prev && JSON.stringify(prev) === JSON.stringify(data.territory) ? prev : data.territory);
-        setTerritoryCells(prev => JSON.stringify(prev) === JSON.stringify(data.cells || []) ? prev : (data.cells || []));
-        setSettlements(prev => JSON.stringify(prev) === JSON.stringify(data.settlements || []) ? prev : (data.settlements || []));
+        setTerritory((prev: any) => (prev && JSON.stringify(prev) === JSON.stringify(data.territory) ? prev : data.territory));
+        setTerritoryCells((prev: any[]) => (JSON.stringify(prev) === JSON.stringify(data.cells || []) ? prev : (data.cells || [])));
+        setSettlements((prev: any[]) => (JSON.stringify(prev) === JSON.stringify(data.settlements || []) ? prev : (data.settlements || [])));
       }
     } catch (e) {
       console.warn('Не удалось загрузить территорию:', e);
@@ -484,8 +477,7 @@ export default function App() {
     const load = async () => {
       try {
         const data = await api('/api/state', 'GET', undefined, token);
-        // обновляем state только если данные реально изменились
-        setState(prev => (prev && JSON.stringify(prev) === JSON.stringify(data)) ? prev : data);
+        setState((prev: State | null) => (prev && JSON.stringify(prev) === JSON.stringify(data) ? prev : data));
         if (!data.player.race) setStage('race');
       } catch (err: any) {
         setError(err.message);
@@ -529,8 +521,7 @@ export default function App() {
 
   const handleBuild = async (type: BuildingKey, gridX: number, gridY: number) => {
     if (!token) return;
-    setLoading(true);
-    setError('');
+    setLoading(true); setError('');
     try {
       await api('/api/build', 'POST', { type, gridX, gridY }, token);
       const data = await api('/api/state', 'GET', undefined, token);
