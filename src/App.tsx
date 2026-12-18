@@ -451,7 +451,7 @@ export default function App() {
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [view, setView] = useState<'city' | 'map' | 'army' | 'admin' | 'region'>('city');
-  const [buildMenu, setBuildMenu] = useState<{ x: number; y: number } | null>(null);
+  const [buildMenu, setBuildMenu] = useState<{ cellNumber: number; localX: number; localY: number } | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [zoom, setZoom] = useState(1);
   const [error, setError] = useState('');
@@ -665,20 +665,11 @@ export default function App() {
             <div style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: '16px 0 100px 0', background: 'radial-gradient(ellipse at center, #2a1f14 0%, #0f0a05 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
-                <button
-                  onClick={() => setView('map')}
-                  style={{ padding: '6px 14px', background: 'rgba(20,14,8,0.9)', border: '2px solid #c9a227', borderRadius: 8, color: '#e8c547', fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}
-                >
-                  ← Назад к карте
-                </button>
-                <h2 style={{ fontSize: 22, color: '#e8c547', margin: 0, textShadow: '0 2px 8px rgba(0,0,0,0.9)', letterSpacing: '0.05em' }}>
-                  🏰 Регион {myRegionIndex + 1}
-                </h2>
+                <button onClick={() => setView('map')} style={{ padding: '6px 14px', background: 'rgba(20,14,8,0.9)', border: '2px solid #c9a227', borderRadius: 8, color: '#e8c547', fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>← Назад к карте</button>
+                <h2 style={{ fontSize: 22, color: '#e8c547', margin: 0, textShadow: '0 2px 8px rgba(0,0,0,0.9)', letterSpacing: '0.05em' }}>🏰 Регион {myRegionIndex + 1}</h2>
               </div>
 
-              {!territory && (
-                <div style={{ color: '#a89878', fontSize: 14, marginTop: 40 }}>Территория ещё не создана.</div>
-              )}
+              {!territory && (<div style={{ color: '#a89878', fontSize: 14, marginTop: 40 }}>Территория ещё не создана.</div>)}
 
               {territory && (
                 <>
@@ -716,6 +707,7 @@ export default function App() {
                             }}
                             onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'linear-gradient(135deg, #e8c547, #c9a227)'; el.style.color = '#1a1410'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
                             onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'linear-gradient(135deg, #3a2a18, #1f1408)'; el.style.color = hasBuilding ? '#fff' : '#a89878'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                            onClick={() => setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y })}
                           >
                             {cell.cell_number}
                           </div>
@@ -758,6 +750,7 @@ export default function App() {
                                       }}
                                       onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'linear-gradient(135deg, #6ba368, #3a7a48)'; el.style.color = '#fff'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
                                       onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'linear-gradient(135deg, #2a5a3a, #143020)'; el.style.color = '#8fd18f'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                                      onClick={() => setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y })}
                                     >
                                       {cell.cell_number}
                                     </div>
@@ -855,14 +848,16 @@ export default function App() {
         return (
           <div onClick={() => setBuildMenu(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(520px, 92vw)', maxHeight: '80vh', overflowY: 'auto', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
-              <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center' }}>Что построить на клетке ({buildMenu.x}, {buildMenu.y})?</div>
+              <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center' }}>
+                Что построить на ячейке #{buildMenu.cellNumber}?
+              </div>
               {error && <div style={{ color: '#ffb0a0', fontSize: 12, marginBottom: 8, textAlign: 'center' }}>{error}</div>}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {(Object.keys(BUILDING_NAMES) as BuildingKey[]).filter(k => k !== 'townhall').map(k => {
                   const info = BUILDING_NAMES[k];
                   const alreadyBuilt = buildings.some(b => b.type === k);
                   return (
-                    <button key={k} disabled={alreadyBuilt || loading} onClick={() => handleBuild(k, buildMenu.x, buildMenu.y)} style={{ padding: '10px 14px', background: alreadyBuilt ? 'rgba(30,22,16,0.5)' : 'rgba(30,22,16,0.9)', border: alreadyBuilt ? '1px dashed #4a3a26' : '2px solid #c9a227', borderRadius: 10, color: alreadyBuilt ? '#5a4a3a' : '#f0e6d2', fontFamily: 'Georgia, serif', textAlign: 'left', cursor: alreadyBuilt || loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <button key={k} disabled={alreadyBuilt || loading} onClick={() => handleBuild(k, buildMenu.localX, buildMenu.localY)} style={{ padding: '10px 14px', background: alreadyBuilt ? 'rgba(30,22,16,0.5)' : 'rgba(30,22,16,0.9)', border: alreadyBuilt ? '1px dashed #4a3a26' : '2px solid #c9a227', borderRadius: 10, color: alreadyBuilt ? '#5a4a3a' : '#f0e6d2', fontFamily: 'Georgia, serif', textAlign: 'left', cursor: alreadyBuilt || loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}>
                       <BuildingIcon type={k} size={28} />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 14, fontWeight: 700, color: alreadyBuilt ? '#5a4a3a' : '#e8c547' }}>{info.name} {alreadyBuilt ? '— уже построено' : ''}</div>
