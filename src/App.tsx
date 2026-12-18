@@ -725,6 +725,7 @@ export default function App() {
                                   const HEX_W = 50, HEX_H = 58, CELL_SIZE = 56;
                                   const screenX = 100 + relX * HEX_W + (relY % 2 === 0 ? 0 : HEX_W / 2);
                                   const screenY = 100 + relY * HEX_H;
+                                  const hasBuilding = !!cell.building_id;
                                   return (
                                     <div
                                       key={cell.id}
@@ -733,14 +734,14 @@ export default function App() {
                                         position: 'absolute', left: screenX - CELL_SIZE / 2, top: screenY - CELL_SIZE / 2,
                                         width: CELL_SIZE, height: CELL_SIZE,
                                         clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                                        background: 'linear-gradient(135deg, #2a5a3a, #143020)',
-                                        border: '2px solid #4a7a5a',
+                                        background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'linear-gradient(135deg, #2a5a3a, #143020)',
+                                        border: hasBuilding ? '3px solid #ffe07a' : '2px solid #4a7a5a',
                                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                        color: '#8fd18f', fontSize: 12, fontWeight: 700,
+                                        color: hasBuilding ? '#fff' : '#8fd18f', fontSize: 12, fontWeight: 700,
                                         cursor: 'pointer', transition: 'all 0.15s ease', boxSizing: 'border-box',
                                       }}
-                                      onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'linear-gradient(135deg, #6ba368, #3a7a48)'; el.style.color = '#fff'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
-                                      onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'linear-gradient(135deg, #2a5a3a, #143020)'; el.style.color = '#8fd18f'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                                      onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'linear-gradient(135deg, #e8c547, #c9a227)'; el.style.color = '#1a1410'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
+                                      onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'linear-gradient(135deg, #2a5a3a, #143020)'; el.style.color = hasBuilding ? '#fff' : '#8fd18f'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
                                       onClick={() => setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y })}
                                     >
                                       {cell.cell_number}
@@ -846,14 +847,13 @@ export default function App() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {(Object.keys(BUILDING_NAMES) as BuildingKey[]).filter(k => k !== 'townhall').map(k => {
                   const info = BUILDING_NAMES[k];
-                  const alreadyBuilt = buildings.some(b => b.type === k);
                   return (
-                    <button key={k} disabled={alreadyBuilt || loading} onClick={() => handleBuild(k, buildMenu.localX, buildMenu.localY)} style={{ padding: '10px 14px', background: alreadyBuilt ? 'rgba(30,22,16,0.5)' : 'rgba(30,22,16,0.9)', border: alreadyBuilt ? '1px dashed #4a3a26' : '2px solid #c9a227', borderRadius: 10, color: alreadyBuilt ? '#5a4a3a' : '#f0e6d2', fontFamily: 'Georgia, serif', textAlign: 'left', cursor: alreadyBuilt || loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <button key={k} disabled={loading} onClick={() => handleBuild(k, buildMenu.localX, buildMenu.localY)} style={{ padding: '10px 14px', background: 'rgba(30,22,16,0.9)', border: '2px solid #c9a227', borderRadius: 10, color: '#f0e6d2', fontFamily: 'Georgia, serif', textAlign: 'left', cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}>
                       <BuildingIcon type={k} size={28} />
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: alreadyBuilt ? '#5a4a3a' : '#e8c547' }}>{info.name} {alreadyBuilt ? '— уже построено' : ''}</div>
-                        <div style={{ fontSize: 11, color: alreadyBuilt ? '#4a3a26' : '#a89878' }}>{info.desc}</div>
-                        {!alreadyBuilt && (<div style={{ fontSize: 11, color: '#7ec8e3', marginTop: 2 }}>Цена: {Object.entries(info.cost).map(([r, v]) => `${RESOURCE_NAMES[r] || r} ${v}`).join(', ')}</div>)}
+                        <div style={{ fontSize: 14, fontWeight: 700, color: '#e8c547' }}>{info.name}</div>
+                        <div style={{ fontSize: 11, color: '#a89878' }}>{info.desc}</div>
+                        <div style={{ fontSize: 11, color: '#7ec8e3', marginTop: 2 }}>Цена: {Object.entries(info.cost).map(([r, v]) => `${RESOURCE_NAMES[r] || r} ${v}`).join(', ')}</div>
                       </div>
                     </button>
                   );
