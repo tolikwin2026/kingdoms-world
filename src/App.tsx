@@ -153,9 +153,7 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
       if (remember) localStorage.setItem('token', data.token);
       if (isRegister) onRegister(data.token);
       else onLogin(data.token);
-    } catch (err: any) {
-      setError(err.message);
-    }
+    } catch (err: any) { setError(err.message); }
     setLoading(false);
   };
 
@@ -467,9 +465,9 @@ export default function App() {
       if (!t) return;
       const data = await api('/api/territory', 'GET', undefined, t);
       if (data.success) {
-        setTerritory(data.territory);
-        setTerritoryCells(data.cells || []);
-        setSettlements(data.settlements || []);
+        setTerritory(prev => prev && JSON.stringify(prev) === JSON.stringify(data.territory) ? prev : data.territory);
+        setTerritoryCells(prev => JSON.stringify(prev) === JSON.stringify(data.cells || []) ? prev : (data.cells || []));
+        setSettlements(prev => JSON.stringify(prev) === JSON.stringify(data.settlements || []) ? prev : (data.settlements || []));
       }
     } catch (e) {
       console.warn('Не удалось загрузить территорию:', e);
@@ -486,7 +484,8 @@ export default function App() {
     const load = async () => {
       try {
         const data = await api('/api/state', 'GET', undefined, token);
-        setState(data);
+        // обновляем state только если данные реально изменились
+        setState(prev => (prev && JSON.stringify(prev) === JSON.stringify(data)) ? prev : data);
         if (!data.player.race) setStage('race');
       } catch (err: any) {
         setError(err.message);
@@ -537,6 +536,7 @@ export default function App() {
       const data = await api('/api/state', 'GET', undefined, token);
       setState(data);
       setBuildMenu(null);
+      loadTerritory();
     } catch (err: any) { setError(err.message); }
     setLoading(false);
   };
