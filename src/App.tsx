@@ -608,35 +608,38 @@ export default function App() {
             </div>
           )}
 
-          {/* ================= КАРТА МИРА С ФОНОМ ================= */}
+          {/* ================= КАРТА МИРА С ФОНОМ (помещается над нижним меню) ================= */}
           {view === 'map' && (
             <div style={{
               position: 'absolute', inset: 0,
               background: '#0a0805',
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+              paddingBottom: 100, // место под BottomMenu
               overflow: 'hidden',
+              boxSizing: 'border-box',
             }}>
 
               <h2 style={{
-                position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)',
-                fontSize: 22, color: '#e8c547', margin: 0,
+                fontSize: 22, color: '#e8c547',
+                margin: '8px 0 4px 0',
                 textShadow: '0 2px 8px rgba(0,0,0,0.9)', letterSpacing: '0.08em',
                 zIndex: 5, pointerEvents: 'none',
+                flexShrink: 0,
               }}>
                 ⚔ Карта мира
               </h2>
 
-              {/* Фоновая картинка карты */}
+              {/* Карта — вписана по высоте */}
               <div style={{
                 position: 'relative',
-                width: 'min(1280px, 96vw)',
+                width: 'min(1400px, 96vw)',
+                maxHeight: 'calc(100vh - 200px)',
                 aspectRatio: '16 / 9',
-                maxHeight: 'calc(100vh - 120px)',
-                margin: 'auto',
                 border: '3px solid #c9a227',
                 borderRadius: 10,
                 overflow: 'hidden',
                 boxShadow: '0 10px 50px rgba(0,0,0,0.9), inset 0 0 40px rgba(0,0,0,0.5)',
+                flexShrink: 1,
               }}>
                 <img
                   src={worldMapBg}
@@ -720,10 +723,11 @@ export default function App() {
               </div>
 
               <div style={{
-                position: 'absolute', bottom: 60, left: '50%', transform: 'translateX(-50%)',
+                marginTop: 6,
                 fontSize: 12, color: '#a89878',
                 background: 'rgba(0,0,0,0.6)', padding: '4px 12px', borderRadius: 6,
                 zIndex: 5, pointerEvents: 'none',
+                flexShrink: 0,
               }}>
                 Твоя земля — {territory ? `регион ${myRegionIndex + 1} (${territory.origin_x}, ${territory.origin_y})` : 'ещё не создана'}
               </div>
