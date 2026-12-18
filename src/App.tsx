@@ -8,6 +8,7 @@ import orcImg from './assets/orc.png';
 import cityBg from './assets/city-bg-class.png';
 import { BottomMenu, TabKey } from './components/BottomMenu';
 import palaceImg from './assets/palace.png';
+
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
 type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist';
@@ -140,22 +141,7 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-const [territory, setTerritory] = useState<any>(null);
-const [territoryCells, setTerritoryCells] = useState<any[]>([]);
-const [settlements, setSettlements] = useState<any[]>([]);
 
-const loadTerritory = async () => {
-  try {
-    const data = await api('/api/territory', 'GET');
-    if (data.success) {
-      setTerritory(data.territory);
-      setTerritoryCells(data.cells || []);
-      setSettlements(data.settlements || []);
-    }
-  } catch (e) {
-    console.warn('Не удалось загрузить территорию:', e);
-  }
-};
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -752,6 +738,26 @@ export default function App() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // ТЕРРИТОРИЯ ИГРОКА
+  const [territory, setTerritory] = useState<any>(null);
+  const [territoryCells, setTerritoryCells] = useState<any[]>([]);
+  const [settlements, setSettlements] = useState<any[]>([]);
+
+  const loadTerritory = async () => {
+    try {
+      const t = localStorage.getItem('token');
+      if (!t) return;
+      const data = await api('/api/territory', 'GET', undefined, t);
+      if (data.success) {
+        setTerritory(data.territory);
+        setTerritoryCells(data.cells || []);
+        setSettlements(data.settlements || []);
+      }
+    } catch (e) {
+      console.warn('Не удалось загрузить территорию:', e);
+    }
+  };
+
   useEffect(() => {
     const saved = localStorage.getItem('token');
     if (saved) {
@@ -779,6 +785,7 @@ export default function App() {
       }
     };
     load();
+    loadTerritory();
     const interval = setInterval(load, 3000);
     return () => clearInterval(interval);
   }, [stage, token]);
@@ -858,6 +865,9 @@ export default function App() {
     localStorage.removeItem('token');
     setToken(null);
     setState(null);
+    setTerritory(null);
+    setTerritoryCells([]);
+    setSettlements([]);
     setStage('login');
   };
 
@@ -878,6 +888,10 @@ export default function App() {
 
   const { player, city, buildings, army, log, map } = state;
   const isAdmin = player.role === 'admin';
+
+  // группируем ячейки города и поселений
+  const cityCells = territoryCells.filter(c => c.cell_type === 'city');
+  const settlementCells = territoryCells.filter(c => c.cell_type === 'settlement');
 
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
@@ -984,7 +998,7 @@ export default function App() {
                     zIndex: 2,
                   }}
                 />
-                                {/* ВРЕМЕННАЯ СЕТКА-ПРИЦЕЛ — удалим после настройки */}
+                {/* ВРЕМЕННАЯ СЕТКА-ПРИЦЕЛ — удалим после настройки */}
                 <div style={{
                   position: 'absolute',
                   left: '50%',
@@ -1015,19 +1029,193 @@ export default function App() {
           )}
 
           {view === 'map' && (
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-              <h2 style={{ fontSize: 22, color: '#e8c547', marginBottom: 12, textShadow: '0 2px 8px rgba(0,0,0,0.9)' }}>Карта мира 10×10</h2>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 3, width: 'min(720px, 92vw)', aspectRatio: '1', background: 'rgba(20,14,8,0.7)', padding: 8, borderRadius: 12, border: '2px solid #c9a227' }}>
-                {map.map(c => {
-                  const color = c.type === 'city' ? '#e8c547' : c.type === 'resource' ? '#6ba368' : c.type === 'enemy' ? '#b84a3a' : c.type === 'neutral' ? '#7a7a7a' : '#2a2018';
-                  return (
-                    <div key={c.id} title={`(${c.x}, ${c.y}) ${c.name ?? 'Пусто'}`} style={{ aspectRatio: '1', background: color, border: c.type === 'city' ? '2px solid #fff' : '1px solid #4a3a26', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1a1410', fontSize: 10, fontWeight: 700 }}>
-                      {c.type === 'city' ? '🏰' : c.type === 'enemy' ? '⚔' : c.type === 'resource' ? '🪙' : ''}
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', padding: 16, overflowY: 'auto', gap: 12 }}>
+
+              <h2 style={{ fontSize: 22, color: '#e8c547', margin: 0, textShadow: '0 2px 8px rgba(0,0,0,0.9)' }}>
+                🗺 Территория игрока
+              </h2>
+
+              {/* Статус загрузки */}
+              {!territory && (
+                <div style={{ color: '#a89878', fontSize: 14 }}>
+                  Территория ещё не создана. Выбери расу или подожди...
+                </div>
+              )}
+
+              {territory && (
+                <>
+                  {/* Информация о территории */}
+                  <div style={{ fontSize: 12, color: '#c8b898', textAlign: 'center' }}>
+                    Раса: <b style={{ color: '#e8c547' }}>{territory.race}</b> ·
+                    Центр: ({territory.origin_x}, {territory.origin_y}) ·
+                    Ячеек: <b style={{ color: '#e8c547' }}>{territoryCells.length}</b> ·
+                    Поселений: <b style={{ color: '#e8c547' }}>{settlements.length}</b>
+                  </div>
+
+                  {/* ЦЕНТРАЛЬНЫЙ ГОРОД — 35 ячеек */}
+                  <div style={{
+                    background: 'rgba(20,14,8,0.75)',
+                    border: '2px solid #c9a227',
+                    borderRadius: 12,
+                    padding: 12,
+                    width: 'min(560px, 94vw)',
+                  }}>
+                    <div style={{ fontSize: 14, color: '#e8c547', fontWeight: 700, marginBottom: 8, textAlign: 'center' }}>
+                      🏰 Центральный город (35 ячеек)
                     </div>
-                  );
-                })}
-              </div>
-              <div style={{ marginTop: 10, fontSize: 12, color: '#a89878' }}>🏰 Город · 🪙 Ресурсы · ⚔ Враг · 🕊️ Нейтрал</div>
+
+                    {/* Сетка города 7×7 — рисуем только существующие ячейки */}
+                    <div style={{
+                      position: 'relative',
+                      width: '100%',
+                      aspectRatio: '1',
+                      background: 'rgba(0,0,0,0.4)',
+                      borderRadius: 8,
+                      overflow: 'hidden',
+                    }}>
+                      {cityCells.map((cell) => {
+                        // нормализуем координаты: считаем относительно origin
+                        const relX = cell.local_x - territory.origin_x;
+                        const relY = cell.local_y - territory.origin_y;
+                        const size = 100 / 7; // 7x7 сетка
+                        const left = (relX + 3) * size;
+                        const top = (relY + 3) * size;
+
+                        const hasBuilding = !!cell.building_id;
+
+                        return (
+                          <div
+                            key={cell.id}
+                            title={`Ячейка #${cell.cell_number} (${cell.local_x}, ${cell.local_y})`}
+                            style={{
+                              position: 'absolute',
+                              left: `${left}%`,
+                              top: `${top}%`,
+                              width: `${size}%`,
+                              height: `${size}%`,
+                              background: hasBuilding ? 'rgba(232,197,71,0.35)' : 'rgba(60,45,25,0.5)',
+                              border: '1px solid #8a6d1a',
+                              borderRadius: 4,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: 10,
+                              color: hasBuilding ? '#ffe07a' : '#8a6d1a',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              transition: 'all 0.15s ease',
+                              boxSizing: 'border-box',
+                            }}
+                            onMouseEnter={e => {
+                              (e.currentTarget as HTMLDivElement).style.background = 'rgba(232,197,71,0.55)';
+                              (e.currentTarget as HTMLDivElement).style.transform = 'scale(1.05)';
+                            }}
+                            onMouseLeave={e => {
+                              (e.currentTarget as HTMLDivElement).style.background = hasBuilding ? 'rgba(232,197,71,0.35)' : 'rgba(60,45,25,0.5)';
+                              (e.currentTarget as HTMLDivElement).style.transform = 'scale(1)';
+                            }}
+                          >
+                            {cell.cell_number}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* ПОСЕЛЕНИЯ — 4 штуки по 8 ячеек */}
+                  {settlements.length > 0 && (
+                    <div style={{
+                      background: 'rgba(20,14,8,0.75)',
+                      border: '2px solid #6ba368',
+                      borderRadius: 12,
+                      padding: 12,
+                      width: 'min(560px, 94vw)',
+                    }}>
+                      <div style={{ fontSize: 14, color: '#8fd18f', fontWeight: 700, marginBottom: 8, textAlign: 'center' }}>
+                        🏘 Поселения ({settlements.length})
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+                        {settlements.map((s) => {
+                          const sCells = settlementCells.filter(c => c.settlement_id === s.id);
+
+                          return (
+                            <div key={s.id} style={{
+                              background: 'rgba(0,0,0,0.4)',
+                              borderRadius: 8,
+                              padding: 8,
+                              border: '1px solid #4a7a5a',
+                            }}>
+                              <div style={{ fontSize: 12, color: '#8fd18f', fontWeight: 700, marginBottom: 6 }}>
+                                {s.name}
+                              </div>
+                              <div style={{ fontSize: 10, color: '#a89878', marginBottom: 6 }}>
+                                🍖 {s.food} · ⚔ {s.steel} · 🪨 {s.stone}
+                              </div>
+
+                              {/* Сетка 3x3 без центра (8 ячеек) */}
+                              <div style={{
+                                position: 'relative',
+                                width: '100%',
+                                aspectRatio: '1',
+                                background: 'rgba(0,0,0,0.3)',
+                                borderRadius: 4,
+                              }}>
+                                {sCells.map((cell) => {
+                                  const relX = cell.local_x - s.x; // -1..1
+                                  const relY = cell.local_y - s.y;
+                                  const size = 100 / 3; // 3x3
+                                  const left = (relX + 1) * size;
+                                  const top = (relY + 1) * size;
+
+                                  return (
+                                    <div
+                                      key={cell.id}
+                                      title={`Ячейка #${cell.cell_number} (${cell.local_x}, ${cell.local_y})`}
+                                      style={{
+                                        position: 'absolute',
+                                        left: `${left}%`,
+                                        top: `${top}%`,
+                                        width: `${size}%`,
+                                        height: `${size}%`,
+                                        background: 'rgba(107,163,104,0.3)',
+                                        border: '1px solid #4a7a5a',
+                                        borderRadius: 3,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        fontSize: 9,
+                                        color: '#8fd18f',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                        transition: 'all 0.15s ease',
+                                        boxSizing: 'border-box',
+                                      }}
+                                      onMouseEnter={e => {
+                                        (e.currentTarget as HTMLDivElement).style.background = 'rgba(107,163,104,0.6)';
+                                      }}
+                                      onMouseLeave={e => {
+                                        (e.currentTarget as HTMLDivElement).style.background = 'rgba(107,163,104,0.3)';
+                                      }}
+                                    >
+                                      {cell.cell_number}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Легенда */}
+                  <div style={{ fontSize: 11, color: '#a89878', textAlign: 'center' }}>
+                    🏰 Город · 🏘 Поселения · Наведи на ячейку для подсветки
+                  </div>
+                </>
+              )}
             </div>
           )}
 
