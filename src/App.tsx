@@ -71,7 +71,6 @@ const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Re
   alchemist: { name: 'Лаборатория',   desc: '+4 науки/тик',               cost: { wood: 100, stone: 80, gold: 60 } },
 };
 
-// Иконки зданий (эмодзи) для сот
 const BUILDING_ICONS: Record<BuildingKey, string> = {
   townhall: '🏛',
   sawmill: '🪓',
@@ -116,28 +115,6 @@ function FoodIcon({ size = 24 }: { size?: number }) {
 }
 function SteelIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 18 L12 4 L19 18 Z" fill="#8a8f99" stroke="#4a4f59" strokeWidth="2" strokeLinejoin="round" /><path d="M8 14 H16" stroke="#c0c5cc" strokeWidth="1.5" /></svg>;
-}
-
-function BuildingIcon({ type, size = 28 }: { type: BuildingKey; size?: number }) {
-  const c = '#e8c547';
-  switch (type) {
-    case 'townhall':
-      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M3 21 H21 M5 21 V10 L12 4 L19 10 V21" stroke={c} strokeWidth="2" fill="rgba(232,197,71,0.15)" /><path d="M9 21 V14 H15 V21" stroke={c} strokeWidth="1.5" /></svg>;
-    case 'sawmill':
-      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke={c} strokeWidth="2" fill="rgba(232,197,71,0.1)" /><circle cx="12" cy="12" r="2" fill={c} /><path d="M12 4 V8 M12 16 V20 M4 12 H8 M16 12 H20" stroke={c} strokeWidth="1.5" /></svg>;
-    case 'quarry':
-      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M4 20 L8 8 L16 6 L20 16 L14 20 Z" stroke={c} strokeWidth="2" fill="rgba(232,197,71,0.1)" /><path d="M8 8 L10 14 L14 20" stroke={c} strokeWidth="1.5" /></svg>;
-    case 'farm':
-      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M12 21 V10" stroke={c} strokeWidth="2" /><path d="M12 10 Q7 8 7 4 Q12 4 12 10 Z M12 10 Q17 8 17 4 Q12 4 12 10 Z" stroke={c} strokeWidth="1.5" fill="rgba(232,197,71,0.15)" /><path d="M8 21 H16" stroke={c} strokeWidth="2" /></svg>;
-    case 'goldmine':
-      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke={c} strokeWidth="2" fill="rgba(232,197,71,0.15)" /><path d="M12 5 L14 9 L18 9 L15 12 L16 16 L12 14 L8 16 L9 12 L6 9 L10 9 Z" fill={c} /></svg>;
-    case 'barracks':
-      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 20 L19 6 M19 20 L5 6" stroke={c} strokeWidth="2" /><path d="M5 6 L9 8 L8 10 Z M19 6 L15 8 L16 10 Z" fill={c} /></svg>;
-    case 'warehouse':
-      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="10" stroke={c} strokeWidth="2" fill="rgba(232,197,71,0.1)" /><path d="M4 10 L12 4 L20 10 M9 20 V14 H15 V20" stroke={c} strokeWidth="1.5" /></svg>;
-    case 'alchemist':
-      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M9 3 H15 M10 3 V8 L5 19 A2 2 0 0 0 7 21 H17 A2 2 0 0 0 19 19 L14 8 V3" stroke={c} strokeWidth="2" fill="rgba(232,197,71,0.1)" /><circle cx="12" cy="16" r="2" fill={c} /></svg>;
-  }
 }
 
 function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void; onRegister: (token: string) => void }) {
