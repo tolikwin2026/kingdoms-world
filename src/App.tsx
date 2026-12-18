@@ -140,7 +140,22 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+const [territory, setTerritory] = useState<any>(null);
+const [territoryCells, setTerritoryCells] = useState<any[]>([]);
+const [settlements, setSettlements] = useState<any[]>([]);
 
+const loadTerritory = async () => {
+  try {
+    const data = await api('/api/territory', 'GET');
+    if (data.success) {
+      setTerritory(data.territory);
+      setTerritoryCells(data.cells || []);
+      setSettlements(data.settlements || []);
+    }
+  } catch (e) {
+    console.warn('Не удалось загрузить территорию:', e);
+  }
+};
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
