@@ -635,7 +635,7 @@ export default function App() {
             </div>
           )}
 
-          {/* КАРТА МИРА — ТЁМНЫЙ ЗАЛ + ОРК СЛЕВА, РЫЦАРЬ СПРАВА */}
+          {/* КАРТА МИРА */}
           {view === 'map' && (
             <div style={{
               position: 'absolute', inset: 0,
@@ -645,29 +645,27 @@ export default function App() {
               overflow: 'hidden',
               boxSizing: 'border-box',
             }}>
-              {/* Текстура камня (CSS) */}
               <div style={{
                 position: 'absolute', inset: 0,
                 backgroundImage: `repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px), repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px)`,
                 opacity: 0.5,
                 pointerEvents: 'none',
               }} />
-              {/* Виньетка */}
               <div style={{
                 position: 'absolute', inset: 0,
                 background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.8) 100%)',
                 pointerEvents: 'none',
               }} />
 
-              {/* Орк слева */}
+              {/* Орк слева — уменьшен, не заходит на карту */}
               <img
                 src={orcWarriorImg}
                 alt="Орк"
                 draggable={false}
                 style={{
-                  position: 'absolute', left: '2%', top: '50%',
+                  position: 'absolute', left: '1%', top: '50%',
                   transform: 'translateY(-50%) scaleX(-1)',
-                  height: '80vh', width: 'auto',
+                  height: 'calc(100vh - 220px)', width: 'auto',
                   opacity: 0.75,
                   filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.1)',
                   pointerEvents: 'none',
@@ -675,15 +673,15 @@ export default function App() {
                 }}
               />
 
-              {/* Рыцарь справа */}
+              {/* Рыцарь справа — уменьшен, не заходит на карту */}
               <img
                 src={humanWarriorImg}
                 alt="Рыцарь"
                 draggable={false}
                 style={{
-                  position: 'absolute', right: '2%', top: '50%',
+                  position: 'absolute', right: '1%', top: '50%',
                   transform: 'translateY(-50%)',
-                  height: '80vh', width: 'auto',
+                  height: 'calc(100vh - 220px)', width: 'auto',
                   opacity: 0.75,
                   filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.1)',
                   pointerEvents: 'none',
