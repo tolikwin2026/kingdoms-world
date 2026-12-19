@@ -440,7 +440,7 @@ function AdminPanel({ token }: { token: string }) {
 
 /* ================== НОВАЯ НИЖНЯЯ ПАНЕЛЬ ================== */
 
-function MiniMap({ regionIndex, showGrid, onPick }: { regionIndex: number; showGrid: boolean; onPick: (idx: number) => void }) {
+function MiniMap({ selectedRegion, ownRegion, showGrid, onPick }: { selectedRegion: number; ownRegion: number; showGrid: boolean; onPick: (idx: number) => void }) {
   const cols = 9, rows = 7;
   const cell = 24;
   const w = cols * cell;
@@ -453,9 +453,10 @@ function MiniMap({ regionIndex, showGrid, onPick }: { regionIndex: number; showG
       )}
       {Array.from({ length: cols * rows }).map((_, i) => {
         const x = i % cols, y = Math.floor(i / cols);
-        const isMine = i === regionIndex;
+        const isSelected = i === selectedRegion;
+        const isOwn = i === ownRegion;
         return (
-          <div key={i} onClick={() => onPick(i)} title={`Регион ${i + 1}`} style={{ position: 'absolute', left: x * cell + cell / 2 - 4, top: y * cell + cell / 2 - 4, width: 8, height: 8, borderRadius: 2, background: isMine ? '#ff4a3a' : (i % 3 === 0 ? 'rgba(255,224,122,0.55)' : 'transparent'), boxShadow: isMine ? '0 0 8px #ff4a3a' : 'none', cursor: 'pointer' }} />
+          <div key={i} onClick={() => onPick(i)} title={`Регион ${i + 1}`} style={{ position: 'absolute', left: x * cell + cell / 2 - 4, top: y * cell + cell / 2 - 4, width: 8, height: 8, borderRadius: 2, background: isOwn ? '#ff4a3a' : (isSelected ? '#ffe07a' : (i % 3 === 0 ? 'rgba(255,224,122,0.45)' : 'transparent')), boxShadow: isOwn ? '0 0 8px #ff4a3a' : (isSelected ? '0 0 8px #ffe07a' : 'none'), cursor: 'pointer' }} />
         );
       })}
       <div style={{ position: 'absolute', inset: 0, border: '1px solid rgba(255,255,255,0.15)', borderRadius: 4, pointerEvents: 'none' }} />
@@ -464,12 +465,13 @@ function MiniMap({ regionIndex, showGrid, onPick }: { regionIndex: number; showG
 }
 
 function GameBottomPanel({
-  view, regionIndex, totalRegions,
+  view, selectedRegion, ownRegion, totalRegions,
   onNav, onLogout, onPickRegion,
   showGrid, setShowGrid,
 }: {
   view: string;
-  regionIndex: number;
+  selectedRegion: number;
+  ownRegion: number;
   totalRegions: number;
   onNav: (tab: NavTab) => void;
   onLogout: () => void;
@@ -492,21 +494,21 @@ function GameBottomPanel({
     <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 300, background: 'linear-gradient(180deg, rgba(28,18,10,0.96), rgba(12,8,4,0.98))', borderTop: '3px solid #c9a227', boxShadow: '0 -8px 30px rgba(0,0,0,0.7)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 18, padding: '10px 16px 12px 16px' }}>
       {view === 'map' && (
         <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
-          <MiniMap regionIndex={regionIndex} showGrid={showGrid} onPick={onPickRegion} />
+          <MiniMap selectedRegion={selectedRegion} ownRegion={ownRegion} showGrid={showGrid} onPick={onPickRegion} />
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{regionIndex + 1}</div>
+              <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{selectedRegion + 1}</div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <button onClick={() => onPickRegion(Math.max(0, regionIndex - 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
-                <button onClick={() => onPickRegion(Math.min(totalRegions - 1, regionIndex + 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
+                <button onClick={() => onPickRegion(Math.max(0, selectedRegion - 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
+                <button onClick={() => onPickRegion(Math.min(totalRegions - 1, selectedRegion + 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{(regionIndex % 9) + 1}</div>
+              <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{(selectedRegion % 9) + 1}</div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <button onClick={() => onPickRegion(Math.max(0, regionIndex - 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
-                <button onClick={() => onPickRegion(Math.min(totalRegions - 1, regionIndex + 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
+                <button onClick={() => onPickRegion(Math.max(0, selectedRegion - 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
+                <button onClick={() => onPickRegion(Math.min(totalRegions - 1, selectedRegion + 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
               </div>
             </div>
             <div style={{ width: 58, height: 58, borderRadius: '50%', border: '2px solid #c9a227', background: 'radial-gradient(circle at 30% 30%, #6a7a4a, #2a3a1a)', position: 'relative', boxShadow: 'inset 0 0 12px rgba(0,0,0,0.6)' }}>
@@ -553,6 +555,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [isNarrow, setIsNarrow] = useState(typeof window !== 'undefined' ? window.innerWidth < 900 : false);
   const [showGrid, setShowGrid] = useState(true);
+  const [selectedRegion, setSelectedRegion] = useState(0);
 
   const [territory, setTerritory] = useState<any>(null);
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
@@ -692,6 +695,8 @@ export default function App() {
   const land = LANDS[landKey] || LANDS.grass;
 
   const totalRegions = 63;
+  const ownRegion = myRegionIndex >= 0 ? myRegionIndex : 0;
+  const effectiveSelectedRegion = selectedRegion >= 0 ? selectedRegion : ownRegion;
 
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
@@ -931,7 +936,8 @@ export default function App() {
 
       <GameBottomPanel
         view={view}
-        regionIndex={Math.max(0, myRegionIndex)}
+        selectedRegion={effectiveSelectedRegion}
+        ownRegion={ownRegion}
         totalRegions={totalRegions}
         onNav={(tab) => {
           if (tab === 'city') setView('city');
@@ -941,7 +947,7 @@ export default function App() {
           else alert('В разработке: ' + tab);
         }}
         onLogout={handleLogout}
-        onPickRegion={(idx) => { /* выбор координаты пока только визуальный */ }}
+        onPickRegion={(idx) => setSelectedRegion(Math.max(0, Math.min(totalRegions - 1, idx)))}
         showGrid={showGrid}
         setShowGrid={setShowGrid}
       />
