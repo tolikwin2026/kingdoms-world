@@ -8,7 +8,8 @@ export type TabKey =
   | 'forge'
   | 'tavern'
   | 'academy'
-  | 'ratings';
+  | 'ratings'
+  | 'fullscreen';
 
 interface BottomMenuProps {
   active: TabKey;
@@ -23,10 +24,26 @@ const TABS: { key: TabKey; label: string; icon: string }[] = [
   { key: 'army', label: 'АРМИЯ', icon: '⚔️' },
   { key: 'tasks', label: 'ЗАДАНИЯ', icon: '📜' },
   { key: 'forge', label: 'КУЗНИЦА', icon: '⚒️' },
-  { key: 'tavern', label: 'КУРГАН', icon: '🍺' },
+  { key: 'fullscreen', label: 'ЭКРАН', icon: '⛶' },
   { key: 'academy', label: 'АКАДЕМИЯ', icon: '📚' },
   { key: 'ratings', label: 'РЕЙТИНГИ', icon: '🏆' },
 ];
+
+function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch((err) => {
+        console.warn('Не удалось открыть полный экран:', err);
+      });
+    } else {
+      document.exitFullscreen().catch((err) => {
+        console.warn('Не удалось выйти из полного экрана:', err);
+      });
+    }
+  } catch (e) {
+    console.warn('Fullscreen API недоступен:', e);
+  }
+}
 
 export const BottomMenu: React.FC<BottomMenuProps> = ({ active, onChange, onLogout, badges }) => {
   return (
@@ -55,7 +72,13 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ active, onChange, onLogo
         return (
           <button
             key={key}
-            onClick={() => onChange(key)}
+            onClick={() => {
+              if (key === 'fullscreen') {
+                toggleFullscreen();
+              } else {
+                onChange(key);
+              }
+            }}
             style={{
               position: 'relative',
               display: 'flex',
