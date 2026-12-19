@@ -633,22 +633,98 @@ export default function App() {
             </div>
           )}
 
-          {/* КАРТА МИРА — ПЕРГАМЕНТ */}
+          {/* КАРТА МИРА — ТЁМНЫЙ ЗАЛ + ФАКЕЛЫ */}
           {view === 'map' && (
             <div style={{
               position: 'absolute', inset: 0,
-              background: 'radial-gradient(ellipse at center, #5a3f28 0%, #3a2818 40%, #1a1008 100%)',
+              background: 'radial-gradient(ellipse at center, #2a1f14 0%, #1a1208 50%, #0a0704 100%)',
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
               padding: '20px 20px 90px 20px',
               overflow: 'hidden',
               boxSizing: 'border-box',
             }}>
-              {/* Текстура пергамента (виньетка) */}
+              {/* Текстура камня (CSS) */}
               <div style={{
                 position: 'absolute', inset: 0,
-                background: 'radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%)',
+                backgroundImage: `repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px), repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px)`,
+                opacity: 0.5,
                 pointerEvents: 'none',
               }} />
+              {/* Виньетка */}
+              <div style={{
+                position: 'absolute', inset: 0,
+                background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.8) 100%)',
+                pointerEvents: 'none',
+              }} />
+
+              {/* Факел слева */}
+              <div style={{
+                position: 'absolute', left: '5%', top: '50%', transform: 'translateY(-50%)',
+                zIndex: 5, pointerEvents: 'none',
+              }}>
+                <div style={{
+                  width: 30, height: 100,
+                  background: 'linear-gradient(180deg, #8a5a2b 0%, #5a3a1a 100%)',
+                  borderRadius: '4px 4px 8px 8px',
+                  border: '1px solid #3a2a1a',
+                  position: 'relative',
+                }}>
+                  {/* Пламя */}
+                  <div style={{
+                    position: 'absolute', top: -40, left: '50%', transform: 'translateX(-50%)',
+                    width: 40, height: 50,
+                    background: 'radial-gradient(ellipse at center, #fff3a0 0%, #ffb030 30%, #e85a00 70%, transparent 100%)',
+                    borderRadius: '50% 50% 50% 50% / 60% 60% 40% 40%',
+                    filter: 'blur(1px)',
+                    animation: 'torchFlicker 0.3s infinite alternate',
+                  }} />
+                  {/* Свечение */}
+                  <div style={{
+                    position: 'absolute', top: -80, left: '50%', transform: 'translateX(-50%)',
+                    width: 120, height: 120,
+                    background: 'radial-gradient(circle, rgba(255,180,48,0.4) 0%, transparent 70%)',
+                    borderRadius: '50%',
+                    pointerEvents: 'none',
+                  }} />
+                </div>
+              </div>
+
+              {/* Факел справа */}
+              <div style={{
+                position: 'absolute', right: '5%', top: '50%', transform: 'translateY(-50%)',
+                zIndex: 5, pointerEvents: 'none',
+              }}>
+                <div style={{
+                  width: 30, height: 100,
+                  background: 'linear-gradient(180deg, #8a5a2b 0%, #5a3a1a 100%)',
+                  borderRadius: '4px 4px 8px 8px',
+                  border: '1px solid #3a2a1a',
+                  position: 'relative',
+                }}>
+                  <div style={{
+                    position: 'absolute', top: -40, left: '50%', transform: 'translateX(-50%)',
+                    width: 40, height: 50,
+                    background: 'radial-gradient(ellipse at center, #fff3a0 0%, #ffb030 30%, #e85a00 70%, transparent 100%)',
+                    borderRadius: '50% 50% 50% 50% / 60% 60% 40% 40%',
+                    filter: 'blur(1px)',
+                    animation: 'torchFlicker 0.4s infinite alternate',
+                  }} />
+                  <div style={{
+                    position: 'absolute', top: -80, left: '50%', transform: 'translateX(-50%)',
+                    width: 120, height: 120,
+                    background: 'radial-gradient(circle, rgba(255,180,48,0.4) 0%, transparent 70%)',
+                    borderRadius: '50%',
+                    pointerEvents: 'none',
+                  }} />
+                </div>
+              </div>
+
+              <style>{`
+                @keyframes torchFlicker {
+                  from { transform: translateX(-50%) scale(1); opacity: 0.95; }
+                  to { transform: translateX(-50%) scale(1.1); opacity: 1; }
+                }
+              `}</style>
 
               <div
                 onClick={(e) => {
@@ -673,6 +749,7 @@ export default function App() {
                   boxShadow: '0 10px 50px rgba(0,0,0,0.9), 0 0 80px rgba(232,197,71,0.3), inset 0 0 40px rgba(0,0,0,0.5)',
                   flexShrink: 1,
                   cursor: 'pointer',
+                  zIndex: 10,
                 }}
               >
                 <img src={worldMapBg} alt="Карта мира" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
