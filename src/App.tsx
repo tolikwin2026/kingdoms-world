@@ -633,16 +633,22 @@ export default function App() {
             </div>
           )}
 
-          {/* КАРТА МИРА — УМЕНЬШЕНА */}
+          {/* КАРТА МИРА — ПЕРГАМЕНТ */}
           {view === 'map' && (
             <div style={{
               position: 'absolute', inset: 0,
-              background: 'radial-gradient(circle at center, #1a1208 0%, #0a0805 100%)',
+              background: 'radial-gradient(ellipse at center, #5a3f28 0%, #3a2818 40%, #1a1008 100%)',
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
               padding: '20px 20px 90px 20px',
               overflow: 'hidden',
               boxSizing: 'border-box',
             }}>
+              {/* Текстура пергамента (виньетка) */}
+              <div style={{
+                position: 'absolute', inset: 0,
+                background: 'radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%)',
+                pointerEvents: 'none',
+              }} />
 
               <div
                 onClick={(e) => {
@@ -660,11 +666,11 @@ export default function App() {
                   position: 'relative',
                   width: 'min(900px, 80vw)',
                   aspectRatio: '1671 / 939',
-                  maxHeight: 'calc(100vh - 220px)',
+                  maxHeight: 'calc(100vh - 200px)',
                   border: '3px solid #c9a227',
                   borderRadius: 10,
                   overflow: 'hidden',
-                  boxShadow: '0 10px 50px rgba(0,0,0,0.9), inset 0 0 40px rgba(0,0,0,0.5)',
+                  boxShadow: '0 10px 50px rgba(0,0,0,0.9), 0 0 80px rgba(232,197,71,0.3), inset 0 0 40px rgba(0,0,0,0.5)',
                   flexShrink: 1,
                   cursor: 'pointer',
                 }}
@@ -698,10 +704,6 @@ export default function App() {
                     </div>
                   );
                 })()}
-              </div>
-
-              <div style={{ marginTop: 10, fontSize: 12, color: '#a89878', background: 'rgba(0,0,0,0.6)', padding: '4px 12px', borderRadius: 6, zIndex: 5, pointerEvents: 'none', flexShrink: 0 }}>
-                Твоя земля — {territory ? `регион ${myRegionIndex + 1} (${territory.origin_x}, ${territory.origin_y})` : 'ещё не создана'}
               </div>
             </div>
           )}
