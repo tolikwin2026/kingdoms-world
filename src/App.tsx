@@ -568,7 +568,7 @@ export default function App() {
     );
   }
 
-  const { player, city, buildings, army, log } = state;
+  const { player, city, buildings, army, } = state;
   const isAdmin = player.role === 'admin';
 
   const cityCells = territoryCells.filter(c => c.cell_type === 'city');
