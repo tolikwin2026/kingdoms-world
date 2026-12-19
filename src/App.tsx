@@ -1,4 +1,3 @@
-// rebuild trigger
 import { useState, useEffect } from 'react';
 import castleVideo from './assets/castle.mp4';
 import raceBg from './assets/race-bg.jpg';
@@ -673,8 +672,8 @@ export default function App() {
                   style={{
                     position: 'absolute', left: 0, top: '50%',
                     transform: 'translateY(-50%) scaleX(-1)',
-                    height: 'min(calc(100vh - 220px), 52vw)', width: 'auto',
-                    opacity: 0.85,
+                    height: 'calc(100vh - 320px)', width: 'auto',
+                    opacity: 0.9,
                     filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.1)',
                     pointerEvents: 'none',
                     zIndex: 5,
@@ -690,8 +689,8 @@ export default function App() {
                   style={{
                     position: 'absolute', right: 0, top: '50%',
                     transform: 'translateY(-50%)',
-                    height: 'min(calc(100vh - 220px), 52vw)', width: 'auto',
-                    opacity: 0.85,
+                    height: 'calc(100vh - 320px)', width: 'auto',
+                    opacity: 0.9,
                     filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.1)',
                     pointerEvents: 'none',
                     zIndex: 5,
