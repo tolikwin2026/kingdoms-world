@@ -823,67 +823,7 @@ export default function App() {
 
           {/* КАРТА МИРА */}
           {view === 'map' && (
-            <div style={{
-              position: 'absolute', inset: 0,
-              background: 'radial-gradient(ellipse at center, #2a1f14 0%, #1a1208 50%, #0a0704 100%)',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-              padding: '10px 20px 270px 20px',
-              overflow: 'hidden',
-              boxSizing: 'border-box',
-            }}>
-              <div style={{ position: 'absolute', inset: 0, backgroundImage: `repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px), repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px)`, opacity: 0.5, pointerEvents: 'none' }} />
-              <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.8) 100%)', pointerEvents: 'none' }} />
-
-              {!isNarrow && (
-                <img src={orcWarriorImg} alt="Орк" draggable={false} style={{ position: 'absolute', left: '1vw', top: '50%', transform: 'translateY(-50%) scaleX(-1)', width: '12vw', maxWidth: 210, height: 'auto', opacity: 0.95, filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)', pointerEvents: 'none', zIndex: 5 }} />
-              )}
-
-              {!isNarrow && (
-                <img src={humanWarriorImg} alt="Рыцарь" draggable={false} style={{ position: 'absolute', right: '1vw', top: '50%', transform: 'translateY(-50%)', width: '12vw', maxWidth: 210, height: 'auto', opacity: 0.95, filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)', pointerEvents: 'none', zIndex: 5 }} />
-              )}
-
-              <div
-                onClick={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const x = ((e.clientX - rect.left) / rect.width) * 100;
-                  const y = ((e.clientY - rect.top) / rect.height) * 100;
-                  const col = Math.floor((x - 0.6) / (100 / 9));
-                  const row = Math.floor((y - 0.3) / (100 / 7));
-                  const region = row * 9 + col + 1;
-                  if (region === myRegionIndex + 1) {
-                    setView('city');
-                  }
-                }}
-                style={{
-                  position: 'relative',
-                  width: 'min(900px, 76vw)',
-                  aspectRatio: '1671 / 939',
-                  maxHeight: 'calc(100vh - 330px)',
-                  flexShrink: 1,
-                  border: '3px solid #c9a227',
-                  borderRadius: 10,
-                  overflow: 'hidden',
-                  boxShadow: '0 10px 50px rgba(0,0,0,0.9), 0 0 80px rgba(232,197,71,0.3), inset 0 0 40px rgba(0,0,0,0.5)',
-                  cursor: 'pointer',
-                  zIndex: 10,
-                }}
-              >
-                <img src={worldMapBg} alt="Карта мира" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
-
-                {myRegionIndex >= 0 && (() => {
-                  const col = myRegionIndex % 9;
-                  const row = Math.floor(myRegionIndex / 9);
-                  const cellW = 100 / 9;
-                  const cellH = 100 / 7;
-                  return (
-                    <div style={{ position: 'absolute', left: `${col * cellW + 0.6}%`, top: `${row * cellH + 0.3}%`, width: `${cellW}%`, height: `${cellH}%`, border: '3px solid #ffe07a', background: 'rgba(232,197,71,0.25)', boxShadow: 'inset 0 0 30px rgba(232,197,71,0.6), 0 0 20px rgba(232,197,71,0.7)', pointerEvents: 'none', boxSizing: 'border-box' }}>
-                      <div style={{ position: 'absolute', top: 2, left: 2, background: 'rgba(0,0,0,0.7)', color: '#ffe07a', fontSize: 10, fontWeight: 700, padding: '1px 4px', borderRadius: 3 }}>{myRegionIndex + 1}</div>
-                      <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 18, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.9))' }}>🏰</div>
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
+            <WorldMap />
           )}
 
           {view === 'army' && (
