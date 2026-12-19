@@ -1,1 +1,119 @@
+* { box-sizing: border-box; }
+.world-map-screen {
+  position: relative; display: flex; flex-direction: column; width: 100%; min-height: 100vh;
+  overflow: hidden; color: #f0e6d2; background: #101810;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.wm-topbar, .wm-bottom-bar {
+  z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  min-height: 66px; padding: 10px clamp(14px, 3vw, 42px);
+  background: linear-gradient(180deg, #34271b, #1d1712);
+  border-top: 1px solid #947536; border-bottom: 2px solid #8e702e;
+  box-shadow: 0 5px 18px #0009;
+}
+.wm-brand, .wm-bottom-title {
+  display: flex; align-items: center; gap: 12px; color: #f1d98c;
+  font-family: Georgia, 'Times New Roman', serif; font-weight: 700; letter-spacing: .04em;
+}
+.wm-crown, .wm-bottom-title > span {
+  color: #d6ad42; font-size: 30px; text-shadow: 0 0 12px #d6ad4270;
+}
+.wm-server-status {
+  padding: 7px 12px; border: 1px solid #80662e; border-radius: 20px;
+  color: #d7c9a8; background: #171d16; font-size: 12px;
+}
+.wm-server-status.online { color: #a9d68b; border-color: #537c42; }
+.wm-server-status.local { color: #e7c77b; border-color: #9b742d; }
+.wm-server-status.loading { color: #c5c0ae; }
+.wm-map-wrap {
+  position: relative; flex: 1 1 auto; min-height: 560px; overflow: hidden;
+  background: #6d9846; isolation: isolate;
+}
+.wm-map-wrap::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, transparent 42%, #14200c26 100%);
+  box-shadow: inset 0 0 45px #17230d55;
+}
+.wm-svg {
+  display: block; width: 100%; height: 100%; min-height: 560px;
+  max-height: calc(100vh - 132px); object-fit: contain;
+}
+.wm-river path:nth-child(2) { filter: drop-shadow(0 3px 2px #164c6170); }
+.wm-road path:nth-child(2) { filter: drop-shadow(0 2px 2px #5b492d88); }
+.wm-tree { filter: drop-shadow(0 3px 2px #19351e66); }
+.wm-walls { filter: drop-shadow(0 5px 4px #1c281c88); }
+.wm-walls > path:first-child { fill: #66583e; }
+.wm-castle-art { filter: drop-shadow(0 7px 6px #17231999); }
+.wm-hex { outline: none; transition: filter .12s ease; }
+.wm-hex.buildable, .wm-hex.occupied { cursor: pointer; }
+.wm-hex.blocked { cursor: not-allowed; }
+.wm-hex.hovered { filter: drop-shadow(0 0 7px #f7d45c); }
+.wm-hex:focus-visible polygon { stroke: #fff2a6; stroke-width: 4; }
+.wm-hex polygon { transition: fill .12s ease, stroke .12s ease; }
+.wm-build-hint {
+  fill: #ffe28a; font-family: Georgia, serif; font-size: 32px; font-weight: bold; pointer-events: none;
+}
+.wm-city-label {
+  fill: #fff2d1; stroke: #241a0e; stroke-width: 3px; paint-order: stroke;
+  font-family: Georgia, serif; font-size: 11px; font-weight: bold;
+}
+.wm-resource-sites { filter: drop-shadow(0 2px 2px #27331c77); }
+.wm-compass { filter: drop-shadow(0 3px 4px #17231999); }
+.wm-bottom-bar {
+  min-height: 66px; border-top: 2px solid #a4863d; border-bottom: 0; box-shadow: 0 -5px 18px #0008;
+}
+.wm-bottom-title strong { display: block; color: #f1d98c; font-size: 14px; }
+.wm-bottom-title small { display: block; margin-top: 3px; color: #b6a27d; font-size: 11px; font-weight: normal; }
+.wm-city-count { color: #cabb9b; font-size: 13px; }
+.wm-city-count strong { margin-left: 5px; color: #f3d36d; font-size: 17px; }
+.wm-toast {
+  position: fixed; z-index: 10; top: 82px; left: 50%; max-width: calc(100vw - 32px);
+  padding: 12px 20px; transform: translateX(-50%); border: 1px solid #c9a227; border-radius: 8px;
+  color: #f0e6d2; background: linear-gradient(135deg, #332719, #171b14);
+  box-shadow: 0 8px 28px #0009; text-align: center; font-size: 14px;
+}
+.wm-modal-backdrop {
+  position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 18px;
+  background: #050805c9; backdrop-filter: blur(4px);
+}
+.wm-modal {
+  position: relative; width: min(440px, 100%); padding: 30px; border: 1px solid #c9a227;
+  border-radius: 13px; color: #f0e6d2;
+  background: radial-gradient(ellipse at 50% 0%, #5b4824 0%, transparent 58%), linear-gradient(145deg, #29251b, #111710 75%);
+  box-shadow: 0 18px 70px #000c, inset 0 0 0 4px #c9a22718;
+}
+.wm-modal::before {
+  position: absolute; inset: 6px; border: 1px solid #a9873b66; border-radius: 9px;
+  content: ''; pointer-events: none;
+}
+.wm-modal-emblem { margin-bottom: 7px; color: #d6b34f; text-align: center; font-size: 38px; text-shadow: 0 0 16px #c9a22766; }
+.wm-modal h2 { margin: 0 0 9px; color: #f3d77f; text-align: center; font-family: Georgia, 'Times New Roman', serif; font-size: 23px; }
+.wm-modal-coordinates { margin: 0 0 24px; color: #bfb398; text-align: center; font-size: 13px; }
+.wm-modal-coordinates strong { color: #f1d58a; }
+.wm-modal label { display: block; margin-bottom: 8px; color: #e5d6b7; font-size: 14px; }
+.wm-modal input {
+  width: 100%; padding: 12px 13px; border: 1px solid #8e722f; border-radius: 6px;
+  outline: none; color: #f0e6d2; background: #0e140f; font-family: Georgia, serif; font-size: 16px;
+}
+.wm-modal input:focus { border-color: #f0ce62; box-shadow: 0 0 0 3px #c9a22726; }
+.wm-char-count { margin-top: 5px; color: #93866b; text-align: right; font-size: 11px; }
+.wm-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.wm-button {
+  min-height: 42px; padding: 9px 16px; border: 1px solid #a88737; border-radius: 6px;
+  cursor: pointer; font-family: Georgia, serif; font-size: 14px; transition: filter .15s ease, transform .15s ease;
+}
+.wm-button:hover:not(:disabled) { filter: brightness(1.18); transform: translateY(-1px); }
+.wm-button:disabled { cursor: wait; opacity: .6; }
+.wm-button.secondary { color: #d9cdb4; background: #29291f; }
+.wm-button.primary { border-color: #e0bd54; color: #241b0b; background: linear-gradient(180deg, #f1d47b, #b88a2e); font-weight: bold; }
+@media (max-width: 700px) {
+  .wm-topbar { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .wm-brand { font-size: 13px; }
+  .wm-server-status { font-size: 10px; }
+  .wm-map-wrap, .wm-svg { min-height: 480px; }
+  .wm-bottom-bar { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .wm-modal { padding: 25px 20px; }
+  .wm-modal-actions { flex-direction: column-reverse; }
+  .wm-button { width: 100%; }
+}
 
