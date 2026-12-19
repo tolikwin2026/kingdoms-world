@@ -590,8 +590,15 @@ export default function App() {
   const landKey: LandKey = (territory?.land_type as LandKey) || 'grass';
   const land = LANDS[landKey] || LANDS.grass;
 
-  // Высота карты (используется и для карты, и для воинов, чтобы они были одной высоты)
-  const MAP_HEIGHT = 'min(calc(100vh - 200px), calc(80vw * 939 / 1671))';
+  // Единый размер: карта ограничена по высоте с учётом отступов и меню,
+  // воины берут ровно эту же высоту.
+  const MAP_BOX_STYLE: React.CSSProperties = {
+    position: 'relative',
+    width: 'min(900px, 76vw)',
+    aspectRatio: '1671 / 939',
+    maxHeight: 'calc(100vh - 170px)',
+    flexShrink: 1,
+  };
 
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
@@ -675,11 +682,13 @@ export default function App() {
                   style={{
                     position: 'absolute', left: 0, top: '50%',
                     transform: 'translateY(-50%) scaleX(-1)',
-                    height: MAP_HEIGHT, width: 'auto',
-                    opacity: 0.9,
-                    filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.1)',
+                    height: 'min(calc(100vh - 170px), calc(76vw * 939 / 1671))',
+                    width: 'auto',
+                    opacity: 0.95,
+                    filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.05)',
                     pointerEvents: 'none',
                     zIndex: 5,
+                    objectFit: 'contain',
                   }}
                 />
               )}
@@ -692,11 +701,13 @@ export default function App() {
                   style={{
                     position: 'absolute', right: 0, top: '50%',
                     transform: 'translateY(-50%)',
-                    height: MAP_HEIGHT, width: 'auto',
-                    opacity: 0.9,
-                    filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.1)',
+                    height: 'min(calc(100vh - 170px), calc(76vw * 939 / 1671))',
+                    width: 'auto',
+                    opacity: 0.95,
+                    filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.05)',
                     pointerEvents: 'none',
                     zIndex: 5,
+                    objectFit: 'contain',
                   }}
                 />
               )}
@@ -714,15 +725,11 @@ export default function App() {
                   }
                 }}
                 style={{
-                  position: 'relative',
-                  width: 'min(900px, 80vw)',
-                  aspectRatio: '1671 / 939',
-                  maxHeight: 'calc(100vh - 200px)',
+                  ...MAP_BOX_STYLE,
                   border: '3px solid #c9a227',
                   borderRadius: 10,
                   overflow: 'hidden',
                   boxShadow: '0 10px 50px rgba(0,0,0,0.9), 0 0 80px rgba(232,197,71,0.3), inset 0 0 40px rgba(0,0,0,0.5)',
-                  flexShrink: 1,
                   cursor: 'pointer',
                   zIndex: 10,
                 }}
