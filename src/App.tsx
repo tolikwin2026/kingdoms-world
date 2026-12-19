@@ -451,10 +451,17 @@ export default function App() {
   const [zoom, setZoom] = useState(1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isNarrow, setIsNarrow] = useState(typeof window !== 'undefined' ? window.innerWidth < 900 : false);
 
   const [territory, setTerritory] = useState<any>(null);
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
+
+  useEffect(() => {
+    const onResize = () => setIsNarrow(window.innerWidth < 900);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const loadTerritory = async () => {
     try {
@@ -657,37 +664,39 @@ export default function App() {
                 pointerEvents: 'none',
               }} />
 
-              {/* Орк слева — уменьшен, не заходит на карту */}
-              <img
-                src={orcWarriorImg}
-                alt="Орк"
-                draggable={false}
-                style={{
-                  position: 'absolute', left: '1%', top: '50%',
-                  transform: 'translateY(-50%) scaleX(-1)',
-                  height: 'calc(100vh - 220px)', width: 'auto',
-                  opacity: 0.75,
-                  filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.1)',
-                  pointerEvents: 'none',
-                  zIndex: 5,
-                }}
-              />
+              {!isNarrow && (
+                <img
+                  src={orcWarriorImg}
+                  alt="Орк"
+                  draggable={false}
+                  style={{
+                    position: 'absolute', left: 0, top: '50%',
+                    transform: 'translateY(-50%) scaleX(-1)',
+                    height: 'min(calc(100vh - 220px), 52vw)', width: 'auto',
+                    opacity: 0.85,
+                    filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.1)',
+                    pointerEvents: 'none',
+                    zIndex: 5,
+                  }}
+                />
+              )}
 
-              {/* Рыцарь справа — уменьшен, не заходит на карту */}
-              <img
-                src={humanWarriorImg}
-                alt="Рыцарь"
-                draggable={false}
-                style={{
-                  position: 'absolute', right: '1%', top: '50%',
-                  transform: 'translateY(-50%)',
-                  height: 'calc(100vh - 220px)', width: 'auto',
-                  opacity: 0.75,
-                  filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.1)',
-                  pointerEvents: 'none',
-                  zIndex: 5,
-                }}
-              />
+              {!isNarrow && (
+                <img
+                  src={humanWarriorImg}
+                  alt="Рыцарь"
+                  draggable={false}
+                  style={{
+                    position: 'absolute', right: 0, top: '50%',
+                    transform: 'translateY(-50%)',
+                    height: 'min(calc(100vh - 220px), 52vw)', width: 'auto',
+                    opacity: 0.85,
+                    filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.1)',
+                    pointerEvents: 'none',
+                    zIndex: 5,
+                  }}
+                />
+              )}
 
               <div
                 onClick={(e) => {
