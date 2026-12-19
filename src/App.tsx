@@ -7,7 +7,6 @@ import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
 import cityBg from './assets/city-bg-class.png';
 import worldMapBg from './assets/world-map.png';
-import { BottomMenu, TabKey } from './components/BottomMenu';
 import palaceImg from './assets/palace.png';
 import orcWarriorImg from './assets/orc-warrior.png';
 import humanWarriorImg from './assets/human-warrior.png';
@@ -18,6 +17,7 @@ type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'ba
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
 type LandKey = 'grass' | 'snow' | 'mountain' | 'swamp' | 'desert' | 'forest' | 'steppe' | 'dead';
+type NavTab = 'city' | 'map' | 'army' | 'ratings' | 'messages' | 'missions' | 'shop' | 'science' | 'settings' | 'fullscreen';
 
 type Player = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number };
 type City = { id: number; name: string; level: number; gold: number; wood: number; stone: number; food: number; science: number; steel?: number; population: number; max_population: number; storage_limit: number; x: number; y: number };
@@ -42,19 +42,6 @@ type WorldInfo = {
   name: string;
   description: string;
   is_active: boolean;
-  bonus_gold?: number;
-  bonus_wood?: number;
-  bonus_stone?: number;
-  bonus_food?: number;
-  bonus_science?: number;
-  bonus_population?: number;
-  bonus_speed?: number;
-  bonus_attack?: number;
-  bonus_storage?: number;
-  build_speed?: number;
-  recruit_speed?: number;
-  pve_difficulty?: number;
-  loot_bonus?: number;
 };
 
 const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonus2: string; desc: string }> = {
@@ -130,6 +117,16 @@ function FoodIcon({ size = 24 }: { size?: number }) {
 }
 function SteelIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 18 L12 4 L19 18 Z" fill="#8a8f99" stroke="#4a4f59" strokeWidth="2" strokeLinejoin="round" /><path d="M8 14 H16" stroke="#c0c5cc" strokeWidth="1.5" /></svg>;
+}
+
+function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  } catch (e) {}
 }
 
 function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void; onRegister: (token: string) => void }) {
@@ -441,6 +438,109 @@ function AdminPanel({ token }: { token: string }) {
   );
 }
 
+/* ================== НОВАЯ НИЖНЯЯ ПАНЕЛЬ ================== */
+
+function MiniMap({ regionIndex, showGrid, onPick }: { regionIndex: number; showGrid: boolean; onPick: (idx: number) => void }) {
+  const cols = 9, rows = 7;
+  const cell = 24;
+  const w = cols * cell;
+  const h = rows * cell;
+  return (
+    <div style={{ position: 'relative', width: w, height: h, background: 'linear-gradient(180deg, #6a7a4a, #4a5a30)', border: '2px solid #c9a227', borderRadius: 6, boxShadow: 'inset 0 0 24px rgba(0,0,0,0.6), 0 4px 12px rgba(0,0,0,0.6)', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.12), transparent 60%), repeating-linear-gradient(45deg, rgba(0,0,0,0.08) 0 8px, transparent 8px 16px)' }} />
+      {showGrid && (
+        <div style={{ position: 'absolute', inset: 0, backgroundImage: `repeating-linear-gradient(0deg, transparent 0 ${cell - 1}px, rgba(0,0,0,0.35) ${cell - 1}px ${cell}px), repeating-linear-gradient(90deg, transparent 0 ${cell - 1}px, rgba(0,0,0,0.35) ${cell - 1}px ${cell}px)` }} />
+      )}
+      {Array.from({ length: cols * rows }).map((_, i) => {
+        const x = i % cols, y = Math.floor(i / cols);
+        const isMine = i === regionIndex;
+        return (
+          <div key={i} onClick={() => onPick(i)} title={`Регион ${i + 1}`} style={{ position: 'absolute', left: x * cell + cell / 2 - 4, top: y * cell + cell / 2 - 4, width: 8, height: 8, borderRadius: 2, background: isMine ? '#ff4a3a' : (i % 3 === 0 ? 'rgba(255,224,122,0.55)' : 'transparent'), boxShadow: isMine ? '0 0 8px #ff4a3a' : 'none', cursor: 'pointer' }} />
+        );
+      })}
+      <div style={{ position: 'absolute', inset: 0, border: '1px solid rgba(255,255,255,0.15)', borderRadius: 4, pointerEvents: 'none' }} />
+    </div>
+  );
+}
+
+function GameBottomPanel({
+  view, regionIndex, totalRegions,
+  onNav, onLogout, onPickRegion,
+  showGrid, setShowGrid,
+}: {
+  view: string;
+  regionIndex: number;
+  totalRegions: number;
+  onNav: (tab: NavTab) => void;
+  onLogout: () => void;
+  onPickRegion: (idx: number) => void;
+  showGrid: boolean;
+  setShowGrid: (v: boolean) => void;
+}) {
+  const smallBtn = (label: string, icon: string, onClick: () => void, active = false) => (
+    <button onClick={onClick} title={label} style={{ width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 18, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</button>
+  );
+
+  const bigBtn = (label: string, icon: string, onClick: () => void) => (
+    <button onClick={onClick} title={label} style={{ width: 84, height: 56, borderRadius: 10, border: '2px solid #c9a227', background: 'linear-gradient(180deg, #4a3a22, #2a1e10)', color: '#ffe07a', fontSize: 20, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.55)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+      <span>{icon}</span>
+      <span style={{ fontSize: 9, letterSpacing: 0.4 }}>{label}</span>
+    </button>
+  );
+
+  return (
+    <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 300, background: 'linear-gradient(180deg, rgba(28,18,10,0.96), rgba(12,8,4,0.98))', borderTop: '3px solid #c9a227', boxShadow: '0 -8px 30px rgba(0,0,0,0.7)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 18, padding: '10px 16px 12px 16px' }}>
+      {view === 'map' && (
+        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
+          <MiniMap regionIndex={regionIndex} showGrid={showGrid} onPick={onPickRegion} />
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{regionIndex + 1}</div>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <button onClick={() => onPickRegion(Math.max(0, regionIndex - 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
+                <button onClick={() => onPickRegion(Math.min(totalRegions - 1, regionIndex + 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{(regionIndex % 9) + 1}</div>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <button onClick={() => onPickRegion(Math.max(0, regionIndex - 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
+                <button onClick={() => onPickRegion(Math.min(totalRegions - 1, regionIndex + 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
+              </div>
+            </div>
+            <div style={{ width: 58, height: 58, borderRadius: '50%', border: '2px solid #c9a227', background: 'radial-gradient(circle at 30% 30%, #6a7a4a, #2a3a1a)', position: 'relative', boxShadow: 'inset 0 0 12px rgba(0,0,0,0.6)' }}>
+              <div style={{ position: 'absolute', top: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700 }}>N</div>
+              <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700 }}>S</div>
+              <div style={{ position: 'absolute', left: 2, top: '50%', transform: 'translateY(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700 }}>W</div>
+              <div style={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700 }}>E</div>
+              <div style={{ position: 'absolute', left: '50%', top: '50%', width: 6, height: 26, background: 'linear-gradient(180deg, #ff4a3a 50%, #ffe07a 50%)', transform: 'translate(-50%, -50%) rotate(0deg)', borderRadius: 2 }} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+        {smallBtn('Рейтинг', '🏆', () => onNav('ratings'))}
+        {smallBtn('Сетка', '▦', () => setShowGrid(!showGrid), showGrid)}
+
+        {bigBtn('Сообщение', '✉', () => onNav('messages'))}
+        {bigBtn('Миссии', '📜', () => onNav('missions'))}
+        {bigBtn('Магазин', '🛒', () => onNav('shop'))}
+        {bigBtn('Наука', '🔬', () => onNav('science'))}
+        {bigBtn(view === 'city' ? 'На карту' : 'В город', view === 'city' ? '🗺' : '🏰', () => onNav(view === 'city' ? 'map' : 'city'))}
+
+        {smallBtn('Экран', '⛶', () => onNav('fullscreen'))}
+        {smallBtn('Настройки', '⚙', () => onNav('settings'))}
+      </div>
+
+      <button onClick={onLogout} title="Выйти" style={{ position: 'absolute', right: 14, bottom: 12, width: 46, height: 46, borderRadius: 10, border: '2px solid #ff8a7a', background: 'radial-gradient(circle at 30% 25%, #e06a5a, #7a2a20 75%)', color: '#fff', fontSize: 18, cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>🚪</button>
+    </div>
+  );
+}
+
+/* ================== КОНЕЦ НОВОЙ ПАНЕЛИ ================== */
+
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [token, setToken] = useState<string | null>(null);
@@ -452,6 +552,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [isNarrow, setIsNarrow] = useState(typeof window !== 'undefined' ? window.innerWidth < 900 : false);
+  const [showGrid, setShowGrid] = useState(true);
 
   const [territory, setTerritory] = useState<any>(null);
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
@@ -590,10 +691,12 @@ export default function App() {
   const landKey: LandKey = (territory?.land_type as LandKey) || 'grass';
   const land = LANDS[landKey] || LANDS.grass;
 
+  const totalRegions = 63;
+
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
-      {/* Верхняя панель — только на Городе/Армии/Админе */}
+      {/* Верхняя панель */}
       {view !== 'map' && view !== 'region' && (
         <div style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 12px', gap: 8, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderBottom: '2px solid #c9a227', boxShadow: '0 4px 16px rgba(0,0,0,0.6)', height: 44, boxSizing: 'border-box', overflow: 'hidden' }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'center', flex: 1 }}>
@@ -622,7 +725,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Кристаллы на карте/регионе */}
       {(view === 'map' || view === 'region') && (
         <div title="Кристаллы" style={{ position: 'absolute', top: 12, right: 12, zIndex: 20, display: 'flex', alignItems: 'center', gap: 4, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 6, padding: '2px 6px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
           <span style={{ fontSize: 14 }}>💎</span>
@@ -648,62 +750,19 @@ export default function App() {
               position: 'absolute', inset: 0,
               background: 'radial-gradient(ellipse at center, #2a1f14 0%, #1a1208 50%, #0a0704 100%)',
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-              padding: '20px 20px 90px 20px',
+              padding: '20px 20px 230px 20px',
               overflow: 'hidden',
               boxSizing: 'border-box',
             }}>
-              <div style={{
-                position: 'absolute', inset: 0,
-                backgroundImage: `repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px), repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px)`,
-                opacity: 0.5,
-                pointerEvents: 'none',
-              }} />
-              <div style={{
-                position: 'absolute', inset: 0,
-                background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.8) 100%)',
-                pointerEvents: 'none',
-              }} />
+              <div style={{ position: 'absolute', inset: 0, backgroundImage: `repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px), repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px)`, opacity: 0.5, pointerEvents: 'none' }} />
+              <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.8) 100%)', pointerEvents: 'none' }} />
 
               {!isNarrow && (
-                <img
-                  src={orcWarriorImg}
-                  alt="Орк"
-                  draggable={false}
-                  style={{
-                    position: 'absolute',
-                    left: '1vw',
-                    top: '50%',
-                    transform: 'translateY(-50%) scaleX(-1)',
-                    width: '12vw',
-                    maxWidth: 210,
-                    height: 'auto',
-                    opacity: 0.95,
-                    filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)',
-                    pointerEvents: 'none',
-                    zIndex: 5,
-                  }}
-                />
+                <img src={orcWarriorImg} alt="Орк" draggable={false} style={{ position: 'absolute', left: '1vw', top: '50%', transform: 'translateY(-50%) scaleX(-1)', width: '12vw', maxWidth: 210, height: 'auto', opacity: 0.95, filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)', pointerEvents: 'none', zIndex: 5 }} />
               )}
 
               {!isNarrow && (
-                <img
-                  src={humanWarriorImg}
-                  alt="Рыцарь"
-                  draggable={false}
-                  style={{
-                    position: 'absolute',
-                    right: '1vw',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    width: '12vw',
-                    maxWidth: 210,
-                    height: 'auto',
-                    opacity: 0.95,
-                    filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)',
-                    pointerEvents: 'none',
-                    zIndex: 5,
-                  }}
-                />
+                <img src={humanWarriorImg} alt="Рыцарь" draggable={false} style={{ position: 'absolute', right: '1vw', top: '50%', transform: 'translateY(-50%)', width: '12vw', maxWidth: 210, height: 'auto', opacity: 0.95, filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)', pointerEvents: 'none', zIndex: 5 }} />
               )}
 
               <div
@@ -722,7 +781,7 @@ export default function App() {
                   position: 'relative',
                   width: 'min(900px, 76vw)',
                   aspectRatio: '1671 / 939',
-                  maxHeight: 'calc(100vh - 170px)',
+                  maxHeight: 'calc(100vh - 300px)',
                   flexShrink: 1,
                   border: '3px solid #c9a227',
                   borderRadius: 10,
@@ -740,24 +799,9 @@ export default function App() {
                   const cellW = 100 / 9;
                   const cellH = 100 / 7;
                   return (
-                    <div style={{
-                      position: 'absolute',
-                      left: `${col * cellW + 0.6}%`,
-                      top: `${row * cellH + 0.3}%`,
-                      width: `${cellW}%`,
-                      height: `${cellH}%`,
-                      border: '3px solid #ffe07a',
-                      background: 'rgba(232,197,71,0.25)',
-                      boxShadow: 'inset 0 0 30px rgba(232,197,71,0.6), 0 0 20px rgba(232,197,71,0.7)',
-                      pointerEvents: 'none',
-                      boxSizing: 'border-box',
-                    }}>
-                      <div style={{ position: 'absolute', top: 2, left: 2, background: 'rgba(0,0,0,0.7)', color: '#ffe07a', fontSize: 10, fontWeight: 700, padding: '1px 4px', borderRadius: 3 }}>
-                        {myRegionIndex + 1}
-                      </div>
-                      <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 18, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.9))' }}>
-                        🏰
-                      </div>
+                    <div style={{ position: 'absolute', left: `${col * cellW + 0.6}%`, top: `${row * cellH + 0.3}%`, width: `${cellW}%`, height: `${cellH}%`, border: '3px solid #ffe07a', background: 'rgba(232,197,71,0.25)', boxShadow: 'inset 0 0 30px rgba(232,197,71,0.6), 0 0 20px rgba(232,197,71,0.7)', pointerEvents: 'none', boxSizing: 'border-box' }}>
+                      <div style={{ position: 'absolute', top: 2, left: 2, background: 'rgba(0,0,0,0.7)', color: '#ffe07a', fontSize: 10, fontWeight: 700, padding: '1px 4px', borderRadius: 3 }}>{myRegionIndex + 1}</div>
+                      <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 18, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.9))' }}>🏰</div>
                     </div>
                   );
                 })()}
@@ -767,13 +811,7 @@ export default function App() {
 
           {/* РЕГИОН */}
           {view === 'region' && (
-            <div style={{
-              position: 'absolute', inset: 0, overflowY: 'auto', padding: '16px 0 100px 0',
-              background: land.bg,
-              display: 'flex', flexDirection: 'column', alignItems: 'center',
-              boxSizing: 'border-box',
-            }}>
-
+            <div style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: '16px 0 200px 0', background: land.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
                 <button onClick={() => setView('map')} style={{ padding: '6px 14px', background: 'rgba(20,14,8,0.9)', border: '2px solid #c9a227', borderRadius: 8, color: '#e8c547', fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>← Назад к карте</button>
                 <h2 style={{ fontSize: 22, color: '#e8c547', margin: 0, textShadow: '0 2px 8px rgba(0,0,0,0.9)', letterSpacing: '0.05em' }}>🏰 Регион {myRegionIndex + 1}</h2>
@@ -784,11 +822,7 @@ export default function App() {
               {territory && (
                 <>
                   <div style={{ fontSize: 12, color: '#fff', marginBottom: 16, textAlign: 'center', background: 'rgba(0,0,0,0.5)', padding: '4px 12px', borderRadius: 6 }}>
-                    Раса: <b style={{ color: '#ffe07a' }}>{territory.race}</b> ·
-                    Земля: <b style={{ color: land.border }}>{land.name}</b> ·
-                    Бонус: <b style={{ color: '#ffe07a' }}>{land.bonus}</b> ·
-                    Ячеек: <b style={{ color: '#ffe07a' }}>{territoryCells.length}</b> ·
-                    Поселений: <b style={{ color: '#ffe07a' }}>{settlements.length}</b>
+                    Раса: <b style={{ color: '#ffe07a' }}>{territory.race}</b> · Земля: <b style={{ color: land.border }}>{land.name}</b> · Бонус: <b style={{ color: '#ffe07a' }}>{land.bonus}</b> · Ячеек: <b style={{ color: '#ffe07a' }}>{territoryCells.length}</b> · Поселений: <b style={{ color: '#ffe07a' }}>{settlements.length}</b>
                   </div>
 
                   <div style={{ background: 'rgba(20,14,8,0.75)', border: `2px solid ${land.border}`, borderRadius: 14, padding: 16, boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}>
@@ -804,36 +838,12 @@ export default function App() {
                         const bType = cell.building_type as BuildingKey | undefined;
                         const icon = bType ? BUILDING_ICONS[bType] : null;
                         return (
-                          <div
-                            key={cell.id}
-                            title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
-                            style={{
-                              position: 'absolute', left: screenX - CELL_SIZE / 2, top: screenY - CELL_SIZE / 2,
-                              width: CELL_SIZE, height: CELL_SIZE,
-                              clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                              background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'linear-gradient(135deg, #3a2a18, #1f1408)',
-                              border: hasBuilding ? '3px solid #ffe07a' : '2px solid #6a5028',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              color: hasBuilding ? '#fff' : '#a89878', fontSize: 14, fontWeight: 700,
-                              cursor: 'pointer', transition: 'all 0.15s ease', boxSizing: 'border-box',
-                              textShadow: '0 2px 4px rgba(0,0,0,0.9)',
-                            }}
+                          <div key={cell.id} title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`} style={{ position: 'absolute', left: screenX - CELL_SIZE / 2, top: screenY - CELL_SIZE / 2, width: CELL_SIZE, height: CELL_SIZE, clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)', background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'linear-gradient(135deg, #3a2a18, #1f1408)', border: hasBuilding ? '3px solid #ffe07a' : '2px solid #6a5028', display: 'flex', alignItems: 'center', justifyContent: 'center', color: hasBuilding ? '#fff' : '#a89878', fontSize: 14, fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s ease', boxSizing: 'border-box', textShadow: '0 2px 4px rgba(0,0,0,0.9)' }}
                             onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'linear-gradient(135deg, #e8c547, #c9a227)'; el.style.color = '#1a1410'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
                             onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'linear-gradient(135deg, #3a2a18, #1f1408)'; el.style.color = hasBuilding ? '#fff' : '#a89878'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
-                            onClick={() => {
-                              if (hasBuilding && bType) { setSelectedBuilding(bType); }
-                              else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); }
-                            }}
-                          >
+                            onClick={() => { if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); } }}>
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-                              {icon ? (
-                                <>
-                                  <span style={{ fontSize: 20 }}>{icon}</span>
-                                  <span style={{ fontSize: 9, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span>
-                                </>
-                              ) : (
-                                <span style={{ fontSize: 13 }}>{cell.cell_number}</span>
-                              )}
+                              {icon ? (<><span style={{ fontSize: 20 }}>{icon}</span><span style={{ fontSize: 9, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : (<span style={{ fontSize: 13 }}>{cell.cell_number}</span>)}
                             </div>
                           </div>
                         );
@@ -862,35 +872,12 @@ export default function App() {
                                   const bType = cell.building_type as BuildingKey | undefined;
                                   const icon = bType ? BUILDING_ICONS[bType] : null;
                                   return (
-                                    <div
-                                      key={cell.id}
-                                      title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
-                                      style={{
-                                        position: 'absolute', left: screenX - CELL_SIZE / 2, top: screenY - CELL_SIZE / 2,
-                                        width: CELL_SIZE, height: CELL_SIZE,
-                                        clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                                        background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'linear-gradient(135deg, #2a5a3a, #143020)',
-                                        border: hasBuilding ? '3px solid #ffe07a' : '2px solid #4a7a5a',
-                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                        color: hasBuilding ? '#fff' : '#8fd18f', fontSize: 12, fontWeight: 700,
-                                        cursor: 'pointer', transition: 'all 0.15s ease', boxSizing: 'border-box',
-                                      }}
+                                    <div key={cell.id} title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`} style={{ position: 'absolute', left: screenX - CELL_SIZE / 2, top: screenY - CELL_SIZE / 2, width: CELL_SIZE, height: CELL_SIZE, clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)', background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'linear-gradient(135deg, #2a5a3a, #143020)', border: hasBuilding ? '3px solid #ffe07a' : '2px solid #4a7a5a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: hasBuilding ? '#fff' : '#8fd18f', fontSize: 12, fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s ease', boxSizing: 'border-box' }}
                                       onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'linear-gradient(135deg, #e8c547, #c9a227)'; el.style.color = '#1a1410'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
                                       onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'linear-gradient(135deg, #2a5a3a, #143020)'; el.style.color = hasBuilding ? '#fff' : '#8fd18f'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
-                                      onClick={() => {
-                                        if (hasBuilding && bType) { setSelectedBuilding(bType); }
-                                        else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); }
-                                      }}
-                                    >
+                                      onClick={() => { if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); } }}>
                                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-                                        {icon ? (
-                                          <>
-                                            <span style={{ fontSize: 18 }}>{icon}</span>
-                                            <span style={{ fontSize: 8, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span>
-                                          </>
-                                        ) : (
-                                          <span style={{ fontSize: 12 }}>{cell.cell_number}</span>
-                                        )}
+                                        {icon ? (<><span style={{ fontSize: 18 }}>{icon}</span><span style={{ fontSize: 8, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : (<span style={{ fontSize: 12 }}>{cell.cell_number}</span>)}
                                       </div>
                                     </div>
                                   );
@@ -935,21 +922,28 @@ export default function App() {
       </div>
 
       {view === 'city' && (
-        <div style={{ position: 'absolute', right: 20, bottom: 80, zIndex: 12, display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(20,14,8,0.9)', border: '2px solid #c9a227', borderRadius: 10, padding: '4px 8px', boxShadow: '0 4px 16px rgba(0,0,0,0.6)' }}>
+        <div style={{ position: 'absolute', right: 20, bottom: 220, zIndex: 12, display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(20,14,8,0.9)', border: '2px solid #c9a227', borderRadius: 10, padding: '4px 8px', boxShadow: '0 4px 16px rgba(0,0,0,0.6)' }}>
           <button onClick={zoomOut} style={{ background: 'transparent', border: 'none', color: '#e8c547', fontSize: 20, cursor: 'pointer', padding: '0 6px', lineHeight: 1 }} title="Уменьшить">−</button>
           <div style={{ minWidth: 44, textAlign: 'center', color: '#e8c547', fontSize: 13, fontWeight: 700 }}>{Math.round(zoom * 100)}%</div>
           <button onClick={zoomIn} style={{ background: 'transparent', border: 'none', color: '#e8c547', fontSize: 20, cursor: 'pointer', padding: '0 6px', lineHeight: 1 }} title="Увеличить">+</button>
         </div>
       )}
 
-      <BottomMenu
-        active={(view === 'region' ? 'map' : view) as TabKey}
-        onChange={(tab) => {
-          if (tab === 'city' || tab === 'map' || tab === 'army') setView(tab);
-          else if (tab === 'ratings' && isAdmin) setView('admin');
-          else console.log('Раздел в разработке:', tab);
+      <GameBottomPanel
+        view={view}
+        regionIndex={Math.max(0, myRegionIndex)}
+        totalRegions={totalRegions}
+        onNav={(tab) => {
+          if (tab === 'city') setView('city');
+          else if (tab === 'map') setView('map');
+          else if (tab === 'ratings') { if (isAdmin) setView('admin'); else alert('Рейтинги в разработке'); }
+          else if (tab === 'fullscreen') toggleFullscreen();
+          else alert('В разработке: ' + tab);
         }}
         onLogout={handleLogout}
+        onPickRegion={(idx) => { /* выбор координаты пока только визуальный */ }}
+        showGrid={showGrid}
+        setShowGrid={setShowGrid}
       />
 
       {selectedBuilding && (() => {
@@ -977,9 +971,7 @@ export default function App() {
         return (
           <div onClick={() => setBuildMenu(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(520px, 92vw)', maxHeight: '80vh', overflowY: 'auto', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
-              <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center' }}>
-                Что построить на ячейке #{buildMenu.cellNumber}?
-              </div>
+              <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center' }}>Что построить на ячейке #{buildMenu.cellNumber}?</div>
               {error && <div style={{ color: '#ffb0a0', fontSize: 12, marginBottom: 8, textAlign: 'center' }}>{error}</div>}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {(Object.keys(BUILDING_NAMES) as BuildingKey[]).filter(k => k !== 'townhall').map(k => {
