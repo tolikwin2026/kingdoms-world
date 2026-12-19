@@ -5,6 +5,7 @@ import humanImg from './assets/human.png';
 import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
+import worldMapBg from './assets/world-map.png';
 import orcWarriorImg from './assets/orc-warrior.png';
 import humanWarriorImg from './assets/human-warrior.png';
 
@@ -873,7 +874,7 @@ export default function App() {
             </div>
           )}
 
-          {/* КАРТА МИРА — ГЕКСЫ */}
+          {/* КАРТА МИРА — КАРТИНКА + ГЕКСЫ ПОВЕРХ */}
           {view === 'map' && (
             <div style={{
               position: 'absolute', inset: 0,
@@ -883,8 +884,8 @@ export default function App() {
               overflow: 'hidden',
               boxSizing: 'border-box',
             }}>
-              <div style={{ position: 'absolute', inset: 0, backgroundImage: `repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px), repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px)`, opacity: 0.5, pointerEvents: 'none' }} />
-              <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.8) 100%)', pointerEvents: 'none' }} />
+              <img src={worldMapBg} alt="Карта мира" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.55, filter: 'blur(1px) brightness(0.8)', pointerEvents: 'none' }} />
+              <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.85) 100%)', pointerEvents: 'none' }} />
 
               {!isNarrow && (
                 <img src={orcWarriorImg} alt="Орк" draggable={false} style={{ position: 'absolute', left: '1vw', top: '50%', transform: 'translateY(-50%) scaleX(-1)', width: '12vw', maxWidth: 210, height: 'auto', opacity: 0.95, filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)', pointerEvents: 'none', zIndex: 5 }} />
@@ -894,7 +895,7 @@ export default function App() {
                 <img src={humanWarriorImg} alt="Рыцарь" draggable={false} style={{ position: 'absolute', right: '1vw', top: '50%', transform: 'translateY(-50%)', width: '12vw', maxWidth: 210, height: 'auto', opacity: 0.95, filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)', pointerEvents: 'none', zIndex: 5 }} />
               )}
 
-              <div style={{ position: 'relative', zIndex: 10, transform: 'scale(1)', transformOrigin: 'center center' }}>
+              <div style={{ position: 'relative', zIndex: 10 }}>
                 <HexMap myRegionIndex={myRegionIndex} selectedRegion={effectiveSelectedRegion} onPick={(i) => { setSelectedRegion(i); if (i === myRegionIndex) setView('city'); }} />
               </div>
             </div>
