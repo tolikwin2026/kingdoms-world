@@ -9,6 +9,8 @@ import cityBg from './assets/city-bg-class.png';
 import worldMapBg from './assets/world-map.png';
 import { BottomMenu, TabKey } from './components/BottomMenu';
 import palaceImg from './assets/palace.png';
+import orcWarriorImg from './assets/orc-warrior.png';
+import humanWarriorImg from './assets/human-warrior.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
@@ -633,7 +635,7 @@ export default function App() {
             </div>
           )}
 
-          {/* КАРТА МИРА — ТЁМНЫЙ ЗАЛ + ФАКЕЛЫ */}
+          {/* КАРТА МИРА — ТЁМНЫЙ ЗАЛ + ОРК СЛЕВА, РЫЦАРЬ СПРАВА */}
           {view === 'map' && (
             <div style={{
               position: 'absolute', inset: 0,
@@ -657,74 +659,37 @@ export default function App() {
                 pointerEvents: 'none',
               }} />
 
-              {/* Факел слева */}
-              <div style={{
-                position: 'absolute', left: '5%', top: '50%', transform: 'translateY(-50%)',
-                zIndex: 5, pointerEvents: 'none',
-              }}>
-                <div style={{
-                  width: 30, height: 100,
-                  background: 'linear-gradient(180deg, #8a5a2b 0%, #5a3a1a 100%)',
-                  borderRadius: '4px 4px 8px 8px',
-                  border: '1px solid #3a2a1a',
-                  position: 'relative',
-                }}>
-                  {/* Пламя */}
-                  <div style={{
-                    position: 'absolute', top: -40, left: '50%', transform: 'translateX(-50%)',
-                    width: 40, height: 50,
-                    background: 'radial-gradient(ellipse at center, #fff3a0 0%, #ffb030 30%, #e85a00 70%, transparent 100%)',
-                    borderRadius: '50% 50% 50% 50% / 60% 60% 40% 40%',
-                    filter: 'blur(1px)',
-                    animation: 'torchFlicker 0.3s infinite alternate',
-                  }} />
-                  {/* Свечение */}
-                  <div style={{
-                    position: 'absolute', top: -80, left: '50%', transform: 'translateX(-50%)',
-                    width: 120, height: 120,
-                    background: 'radial-gradient(circle, rgba(255,180,48,0.4) 0%, transparent 70%)',
-                    borderRadius: '50%',
-                    pointerEvents: 'none',
-                  }} />
-                </div>
-              </div>
+              {/* Орк слева */}
+              <img
+                src={orcWarriorImg}
+                alt="Орк"
+                draggable={false}
+                style={{
+                  position: 'absolute', left: '2%', top: '50%',
+                  transform: 'translateY(-50%) scaleX(-1)',
+                  height: '80vh', width: 'auto',
+                  opacity: 0.75,
+                  filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.1)',
+                  pointerEvents: 'none',
+                  zIndex: 5,
+                }}
+              />
 
-              {/* Факел справа */}
-              <div style={{
-                position: 'absolute', right: '5%', top: '50%', transform: 'translateY(-50%)',
-                zIndex: 5, pointerEvents: 'none',
-              }}>
-                <div style={{
-                  width: 30, height: 100,
-                  background: 'linear-gradient(180deg, #8a5a2b 0%, #5a3a1a 100%)',
-                  borderRadius: '4px 4px 8px 8px',
-                  border: '1px solid #3a2a1a',
-                  position: 'relative',
-                }}>
-                  <div style={{
-                    position: 'absolute', top: -40, left: '50%', transform: 'translateX(-50%)',
-                    width: 40, height: 50,
-                    background: 'radial-gradient(ellipse at center, #fff3a0 0%, #ffb030 30%, #e85a00 70%, transparent 100%)',
-                    borderRadius: '50% 50% 50% 50% / 60% 60% 40% 40%',
-                    filter: 'blur(1px)',
-                    animation: 'torchFlicker 0.4s infinite alternate',
-                  }} />
-                  <div style={{
-                    position: 'absolute', top: -80, left: '50%', transform: 'translateX(-50%)',
-                    width: 120, height: 120,
-                    background: 'radial-gradient(circle, rgba(255,180,48,0.4) 0%, transparent 70%)',
-                    borderRadius: '50%',
-                    pointerEvents: 'none',
-                  }} />
-                </div>
-              </div>
-
-              <style>{`
-                @keyframes torchFlicker {
-                  from { transform: translateX(-50%) scale(1); opacity: 0.95; }
-                  to { transform: translateX(-50%) scale(1.1); opacity: 1; }
-                }
-              `}</style>
+              {/* Рыцарь справа */}
+              <img
+                src={humanWarriorImg}
+                alt="Рыцарь"
+                draggable={false}
+                style={{
+                  position: 'absolute', right: '2%', top: '50%',
+                  transform: 'translateY(-50%)',
+                  height: '80vh', width: 'auto',
+                  opacity: 0.75,
+                  filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.1)',
+                  pointerEvents: 'none',
+                  zIndex: 5,
+                }}
+              />
 
               <div
                 onClick={(e) => {
