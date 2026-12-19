@@ -634,17 +634,13 @@ export default function App() {
               boxSizing: 'border-box',
             }}>
 
-              <h2 style={{ fontSize: 22, color: '#e8c547', margin: '8px 0 4px 0', textShadow: '0 2px 8px rgba(0,0,0,0.9)', letterSpacing: '0.08em', zIndex: 5, pointerEvents: 'none', flexShrink: 0 }}>
-                ⚔ Карта мира
-              </h2>
-
               <div
                 onClick={(e) => {
                   const rect = e.currentTarget.getBoundingClientRect();
                   const x = ((e.clientX - rect.left) / rect.width) * 100;
                   const y = ((e.clientY - rect.top) / rect.height) * 100;
-                  const col = Math.floor(x / (100 / 9));
-                  const row = Math.floor(y / (100 / 7));
+                  const col = Math.floor((x - 0.6) / (100 / 9));
+                  const row = Math.floor((y - 0.3) / (100 / 7));
                   const region = row * 9 + col + 1;
                   if (region === myRegionIndex + 1) {
                     setView('region');
@@ -673,8 +669,8 @@ export default function App() {
                   return (
                     <div style={{
                       position: 'absolute',
-                      left: `${col * cellW}%`,
-                      top: `${row * cellH}%`,
+                      left: `${col * cellW + 0.6}%`,
+                      top: `${row * cellH + 0.3}%`,
                       width: `${cellW}%`,
                       height: `${cellH}%`,
                       border: '3px solid #ffe07a',
@@ -867,16 +863,6 @@ export default function App() {
 
           {view === 'admin' && isAdmin && token && (<AdminPanel token={token} />)}
         </div>
-
-        {view !== 'city' && (
-          <div style={{ width: 260, background: 'rgba(20,14,8,0.9)', borderLeft: '2px solid #c9a227', padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ fontSize: 12, letterSpacing: '0.25em', color: '#a89878' }}>📜 СОБЫТИЯ</div>
-            <div style={{ flex: 1, overflowY: 'auto', background: '#0d0804', borderRadius: 8, padding: 8, fontSize: 11, lineHeight: 1.5, fontFamily: 'monospace' }}>
-              {log.length === 0 && <div style={{ color: '#5a4a3a' }}>Пока пусто...</div>}
-              {log.map((entry) => (<div key={entry.id} style={{ color: '#c8b898', marginBottom: 3 }}>{entry.message}</div>))}
-            </div>
-          </div>
-        )}
       </div>
 
       {view === 'city' && (
