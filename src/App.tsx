@@ -584,7 +584,7 @@ export default function App() {
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
-      {/* Верхняя панель — только на Городе/Армии/Админе, НЕ на карте и регионе */}
+      {/* Верхняя панель — только на Городе/Армии/Админе */}
       {view !== 'map' && view !== 'region' && (
         <div style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 12px', gap: 8, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderBottom: '2px solid #c9a227', boxShadow: '0 4px 16px rgba(0,0,0,0.6)', height: 44, boxSizing: 'border-box', overflow: 'hidden' }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'center', flex: 1 }}>
@@ -613,7 +613,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Кристаллы на карте/регионе — отдельно в правом верхнем углу */}
+      {/* Кристаллы на карте/регионе */}
       {(view === 'map' || view === 'region') && (
         <div title="Кристаллы" style={{ position: 'absolute', top: 12, right: 12, zIndex: 20, display: 'flex', alignItems: 'center', gap: 4, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 6, padding: '2px 6px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
           <span style={{ fontSize: 14 }}>💎</span>
@@ -633,13 +633,13 @@ export default function App() {
             </div>
           )}
 
-          {/* КАРТА МИРА */}
+          {/* КАРТА МИРА — УМЕНЬШЕНА */}
           {view === 'map' && (
             <div style={{
               position: 'absolute', inset: 0,
-              background: '#0a0805',
+              background: 'radial-gradient(circle at center, #1a1208 0%, #0a0805 100%)',
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-              paddingBottom: 100,
+              padding: '20px 20px 90px 20px',
               overflow: 'hidden',
               boxSizing: 'border-box',
             }}>
@@ -658,9 +658,9 @@ export default function App() {
                 }}
                 style={{
                   position: 'relative',
-                  width: 'min(1400px, 96vw)',
+                  width: 'min(900px, 80vw)',
                   aspectRatio: '1671 / 939',
-                  maxHeight: 'calc(100vh - 200px)',
+                  maxHeight: 'calc(100vh - 220px)',
                   border: '3px solid #c9a227',
                   borderRadius: 10,
                   overflow: 'hidden',
@@ -700,7 +700,7 @@ export default function App() {
                 })()}
               </div>
 
-              <div style={{ marginTop: 6, fontSize: 12, color: '#a89878', background: 'rgba(0,0,0,0.6)', padding: '4px 12px', borderRadius: 6, zIndex: 5, pointerEvents: 'none', flexShrink: 0 }}>
+              <div style={{ marginTop: 10, fontSize: 12, color: '#a89878', background: 'rgba(0,0,0,0.6)', padding: '4px 12px', borderRadius: 6, zIndex: 5, pointerEvents: 'none', flexShrink: 0 }}>
                 Твоя земля — {territory ? `регион ${myRegionIndex + 1} (${territory.origin_x}, ${territory.origin_y})` : 'ещё не создана'}
               </div>
             </div>
