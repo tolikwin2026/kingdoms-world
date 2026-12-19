@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import WorldMap from './components/WorldMap';
 import castleVideo from './assets/castle.mp4';
 import raceBg from './assets/race-bg.jpg';
 import humanImg from './assets/human.png';
