@@ -672,11 +672,11 @@ export default function App() {
                   style={{
                     position: 'absolute',
                     left: '1vw',
-                    bottom: '90px',
+                    top: '50%',
+                    transform: 'translateY(-50%) scaleX(-1)',
                     width: '10vw',
                     maxWidth: 180,
                     height: 'auto',
-                    transform: 'scaleX(-1)',
                     opacity: 0.95,
                     filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)',
                     pointerEvents: 'none',
@@ -693,7 +693,8 @@ export default function App() {
                   style={{
                     position: 'absolute',
                     right: '1vw',
-                    bottom: '90px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
                     width: '10vw',
                     maxWidth: 180,
                     height: 'auto',
