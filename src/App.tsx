@@ -5,9 +5,7 @@ import humanImg from './assets/human.png';
 import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
-import cityBg from './assets/city-bg-class.png';
 import worldMapBg from './assets/world-map.png';
-import palaceImg from './assets/palace.png';
 import orcWarriorImg from './assets/orc-warrior.png';
 import humanWarriorImg from './assets/human-warrior.png';
 
@@ -552,7 +550,6 @@ export default function App() {
   const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
   const [buildMenu, setBuildMenu] = useState<{ cellNumber: number; localX: number; localY: number } | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
-  const [zoom, setZoom] = useState(1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [isNarrow, setIsNarrow] = useState(typeof window !== 'undefined' ? window.innerWidth < 900 : false);
@@ -670,9 +667,6 @@ export default function App() {
     setStage('login');
   };
 
-  const zoomIn = () => setZoom(z => Math.min(1.4, +(z + 0.1).toFixed(2)));
-  const zoomOut = () => setZoom(z => Math.max(1, +(z - 0.1).toFixed(2)));
-
   if (stage === 'login') return <LoginScreen onLogin={handleLogin} onRegister={handleRegister} />;
   if (stage === 'world') return <WorldSelectScreen onSelect={handleWorldSelect} onLogout={handleLogout} />;
   if (stage === 'race') return <RaceSelectScreen onSelect={handleRaceSelect} onLogout={handleLogout} />;
@@ -742,7 +736,7 @@ export default function App() {
       <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 44px)' : '100vh', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
-          {/* ГОРОД (теперь вместо region) */}
+          {/* ГОРОД */}
           {view === 'city' && (
             <div style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: '16px 0 200px 0', background: land.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
