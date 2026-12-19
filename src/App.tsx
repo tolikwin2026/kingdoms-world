@@ -6,9 +6,6 @@ import humanImg from './assets/human.png';
 import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
-import worldMapBg from './assets/world-map.png';
-import orcWarriorImg from './assets/orc-warrior.png';
-import humanWarriorImg from './assets/human-warrior.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
@@ -553,19 +550,12 @@ export default function App() {
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isNarrow, setIsNarrow] = useState(typeof window !== 'undefined' ? window.innerWidth < 900 : false);
   const [showGrid, setShowGrid] = useState(true);
   const [selectedRegion, setSelectedRegion] = useState(0);
 
   const [territory, setTerritory] = useState<any>(null);
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
-
-  useEffect(() => {
-    const onResize = () => setIsNarrow(window.innerWidth < 900);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
 
   const loadTerritory = async () => {
     try {
