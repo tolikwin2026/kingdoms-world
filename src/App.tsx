@@ -62,7 +62,6 @@ const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonu
   orc:       { name: 'Орки',     image: orcImg,       bonus1: 'Сталь +20%',   bonus2: '', desc: 'Лесные и быстрые' },
 };
 
-// 8 земель — цветовые градиенты
 const LANDS: Record<LandKey, { name: string; bg: string; border: string; bonus: string; owner?: RaceKey }> = {
   grass:    { name: 'Трава',         bg: 'linear-gradient(135deg, #2a5a2a 0%, #3a7a3a 50%, #2a5a2a 100%)', border: '#4a9a4a', bonus: '🛡 +25% защита (Люди)',      owner: 'human' },
   snow:     { name: 'Снег',          bg: 'linear-gradient(135deg, #d0dce8 0%, #eef4fa 50%, #b8c8d8 100%)', border: '#ffffff', bonus: '🛡 +25% защита (Варвары)',   owner: 'barbarian' },
@@ -639,71 +638,60 @@ export default function App() {
                 ⚔ Карта мира
               </h2>
 
-              <div style={{
-                position: 'relative',
-                width: 'min(1400px, 96vw)',
-                aspectRatio: '1671 / 939',
-                maxHeight: 'calc(100vh - 200px)',
-                border: '3px solid #c9a227',
-                borderRadius: 10,
-                overflow: 'hidden',
-                boxShadow: '0 10px 50px rgba(0,0,0,0.9), inset 0 0 40px rgba(0,0,0,0.5)',
-                flexShrink: 1,
-              }}>
+              <div
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * 100;
+                  const y = ((e.clientY - rect.top) / rect.height) * 100;
+                  const col = Math.floor(x / (100 / 9));
+                  const row = Math.floor(y / (100 / 7));
+                  const region = row * 9 + col + 1;
+                  if (region === myRegionIndex + 1) {
+                    setView('region');
+                  }
+                }}
+                style={{
+                  position: 'relative',
+                  width: 'min(1400px, 96vw)',
+                  aspectRatio: '1671 / 939',
+                  maxHeight: 'calc(100vh - 200px)',
+                  border: '3px solid #c9a227',
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                  boxShadow: '0 10px 50px rgba(0,0,0,0.9), inset 0 0 40px rgba(0,0,0,0.5)',
+                  flexShrink: 1,
+                  cursor: 'pointer',
+                }}
+              >
                 <img src={worldMapBg} alt="Карта мира" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
 
-                {/* Сетка 9×7 с отступами */}
-                <div style={{
-                  position: 'absolute',
-                  top: '1.2%', bottom: '0.7%',
-                  left: '1.2%', right: '0.7%',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(9, 1fr)',
-                  gridTemplateRows: 'repeat(7, 1fr)',
-                }}>
-                  {Array.from({ length: 63 }, (_, i) => {
-                    const regionNumber = i + 1;
-                    const isMine = i === myRegionIndex;
-
-                    return (
-                      <div
-                        key={regionNumber}
-                        title={`Регион ${regionNumber}${isMine ? ' — твоя земля' : ''}`}
-                        style={{
-                          position: 'relative',
-                          cursor: isMine ? 'pointer' : 'pointer',
-                          background: isMine ? 'rgba(232,197,71,0.3)' : 'transparent',
-                          border: isMine ? '3px solid #ffe07a' : '1px solid rgba(0,0,0,0.15)',
-                          boxShadow: isMine ? 'inset 0 0 30px rgba(232,197,71,0.6), 0 0 20px rgba(232,197,71,0.7)' : 'none',
-                          transition: 'all 0.2s ease',
-                          boxSizing: 'border-box',
-                        }}
-                        onMouseEnter={(e) => {
-                          const el = e.currentTarget as HTMLDivElement;
-                          if (isMine) { el.style.background = 'rgba(232,197,71,0.45)'; el.style.transform = 'scale(1.08)'; el.style.zIndex = '10'; }
-                          else { el.style.background = 'rgba(0,0,0,0.15)'; }
-                        }}
-                        onMouseLeave={(e) => {
-                          const el = e.currentTarget as HTMLDivElement;
-                          if (isMine) { el.style.background = 'rgba(232,197,71,0.3)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }
-                          else { el.style.background = 'transparent'; }
-                        }}
-                        onClick={() => { if (isMine) setView('region'); }}
-                      >
-                        {isMine && (
-                          <>
-                            <div style={{ position: 'absolute', top: 2, left: 2, background: 'rgba(0,0,0,0.7)', color: '#ffe07a', fontSize: 10, fontWeight: 700, padding: '1px 4px', borderRadius: 3 }}>
-                              {regionNumber}
-                            </div>
-                            <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 18, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.9))' }}>
-                              🏰
-                            </div>
-                          </>
-                        )}
+                {myRegionIndex >= 0 && (() => {
+                  const col = myRegionIndex % 9;
+                  const row = Math.floor(myRegionIndex / 9);
+                  const cellW = 100 / 9;
+                  const cellH = 100 / 7;
+                  return (
+                    <div style={{
+                      position: 'absolute',
+                      left: `${col * cellW}%`,
+                      top: `${row * cellH}%`,
+                      width: `${cellW}%`,
+                      height: `${cellH}%`,
+                      border: '3px solid #ffe07a',
+                      background: 'rgba(232,197,71,0.25)',
+                      boxShadow: 'inset 0 0 30px rgba(232,197,71,0.6), 0 0 20px rgba(232,197,71,0.7)',
+                      pointerEvents: 'none',
+                      boxSizing: 'border-box',
+                    }}>
+                      <div style={{ position: 'absolute', top: 2, left: 2, background: 'rgba(0,0,0,0.7)', color: '#ffe07a', fontSize: 10, fontWeight: 700, padding: '1px 4px', borderRadius: 3 }}>
+                        {myRegionIndex + 1}
                       </div>
-                    );
-                  })}
-                </div>
+                      <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 18, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.9))' }}>
+                        🏰
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div style={{ marginTop: 6, fontSize: 12, color: '#a89878', background: 'rgba(0,0,0,0.6)', padding: '4px 12px', borderRadius: 6, zIndex: 5, pointerEvents: 'none', flexShrink: 0 }}>
@@ -712,7 +700,7 @@ export default function App() {
             </div>
           )}
 
-          {/* РЕГИОН — цветная земля */}
+          {/* РЕГИОН */}
           {view === 'region' && (
             <div style={{
               position: 'absolute', inset: 0, overflowY: 'auto', padding: '16px 0 100px 0',
@@ -738,7 +726,6 @@ export default function App() {
                     Поселений: <b style={{ color: '#ffe07a' }}>{settlements.length}</b>
                   </div>
 
-                  {/* ГОРОД — 35 ГЕКСОВ с иконками */}
                   <div style={{ background: 'rgba(20,14,8,0.75)', border: `2px solid ${land.border}`, borderRadius: 14, padding: 16, boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}>
                     <div style={{ fontSize: 14, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center', letterSpacing: '0.1em' }}>🏰 Центральный город</div>
                     <div style={{ position: 'relative', width: 380, height: 360, margin: '0 auto' }}>
@@ -789,7 +776,6 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* 4 ПОСЕЛЕНИЯ */}
                   {settlements.length > 0 && (
                     <div style={{ background: 'rgba(20,14,8,0.75)', border: '2px solid #6ba368', borderRadius: 14, padding: 16, marginTop: 16, boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}>
                       <div style={{ fontSize: 14, color: '#8fd18f', fontWeight: 700, marginBottom: 12, textAlign: 'center', letterSpacing: '0.1em' }}>🏘 Поселения ({settlements.length})</div>
