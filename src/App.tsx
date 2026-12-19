@@ -5,7 +5,6 @@ import humanImg from './assets/human.png';
 import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
-import worldMapBg from './assets/world-map.png';
 import orcWarriorImg from './assets/orc-warrior.png';
 import humanWarriorImg from './assets/human-warrior.png';
 
@@ -541,6 +540,60 @@ function GameBottomPanel({
   );
 }
 
+/* ================== HEX MAP ================== */
+
+function HexMap({ myRegionIndex, selectedRegion, onPick }: { myRegionIndex: number; selectedRegion: number; onPick: (idx: number) => void }) {
+  const cols = 9, rows = 7;
+  const w = 76, h = 88;
+  const mapW = cols * w + w / 2;
+  const mapH = rows * (h * 0.75) + h * 0.25;
+
+  return (
+    <div style={{ position: 'relative', width: mapW, height: mapH, maxWidth: '100%', maxHeight: '100%', userSelect: 'none' }}>
+      {Array.from({ length: cols * rows }).map((_, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = col * w + (row % 2 === 1 ? w / 2 : 0);
+        const y = row * (h * 0.75);
+        const isOwn = i === myRegionIndex;
+        const isSelected = i === selectedRegion;
+        return (
+          <div
+            key={i}
+            onClick={() => onPick(i)}
+            title={`Регион ${i + 1}`}
+            style={{
+              position: 'absolute',
+              left: x,
+              top: y,
+              width: w,
+              height: h,
+              clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
+              background: isOwn ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : isSelected ? 'linear-gradient(135deg, rgba(232,197,71,0.55), rgba(138,109,26,0.55))' : 'linear-gradient(135deg, rgba(30,22,14,0.85), rgba(14,10,6,0.85))',
+              border: isOwn ? '2px solid #ffe07a' : '1px solid rgba(201,162,39,0.6)',
+              boxSizing: 'border-box',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: isOwn ? '#1a1410' : '#ffe07a',
+              fontSize: 14,
+              fontWeight: 700,
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+              textShadow: isOwn ? 'none' : '0 1px 3px rgba(0,0,0,0.9)',
+            }}
+            onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'linear-gradient(135deg, #e8c547, #c9a227)'; el.style.color = '#1a1410'; el.style.zIndex = '10'; }}
+            onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = isOwn ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : isSelected ? 'linear-gradient(135deg, rgba(232,197,71,0.55), rgba(138,109,26,0.55))' : 'linear-gradient(135deg, rgba(30,22,14,0.85), rgba(14,10,6,0.85))'; el.style.color = isOwn ? '#1a1410' : '#ffe07a'; el.style.zIndex = '1'; }}
+          >
+            <span style={{ fontSize: isOwn ? 12 : 13 }}>{i + 1}</span>
+            {isOwn && <span style={{ position: 'absolute', bottom: 4, fontSize: 12 }}>🏰</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ================== КОНЕЦ НОВОЙ ПАНЕЛИ ================== */
 
 export default function App() {
@@ -820,7 +873,7 @@ export default function App() {
             </div>
           )}
 
-          {/* КАРТА МИРА */}
+          {/* КАРТА МИРА — ГЕКСЫ */}
           {view === 'map' && (
             <div style={{
               position: 'absolute', inset: 0,
@@ -841,46 +894,8 @@ export default function App() {
                 <img src={humanWarriorImg} alt="Рыцарь" draggable={false} style={{ position: 'absolute', right: '1vw', top: '50%', transform: 'translateY(-50%)', width: '12vw', maxWidth: 210, height: 'auto', opacity: 0.95, filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)', pointerEvents: 'none', zIndex: 5 }} />
               )}
 
-              <div
-                onClick={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const x = ((e.clientX - rect.left) / rect.width) * 100;
-                  const y = ((e.clientY - rect.top) / rect.height) * 100;
-                  const col = Math.floor((x - 0.6) / (100 / 9));
-                  const row = Math.floor((y - 0.3) / (100 / 7));
-                  const region = row * 9 + col + 1;
-                  if (region === myRegionIndex + 1) {
-                    setView('city');
-                  }
-                }}
-                style={{
-                  position: 'relative',
-                  width: 'min(900px, 76vw)',
-                  aspectRatio: '1671 / 939',
-                  maxHeight: 'calc(100vh - 330px)',
-                  flexShrink: 1,
-                  border: '3px solid #c9a227',
-                  borderRadius: 10,
-                  overflow: 'hidden',
-                  boxShadow: '0 10px 50px rgba(0,0,0,0.9), 0 0 80px rgba(232,197,71,0.3), inset 0 0 40px rgba(0,0,0,0.5)',
-                  cursor: 'pointer',
-                  zIndex: 10,
-                }}
-              >
-                <img src={worldMapBg} alt="Карта мира" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
-
-                {myRegionIndex >= 0 && (() => {
-                  const col = myRegionIndex % 9;
-                  const row = Math.floor(myRegionIndex / 9);
-                  const cellW = 100 / 9;
-                  const cellH = 100 / 7;
-                  return (
-                    <div style={{ position: 'absolute', left: `${col * cellW + 0.6}%`, top: `${row * cellH + 0.3}%`, width: `${cellW}%`, height: `${cellH}%`, border: '3px solid #ffe07a', background: 'rgba(232,197,71,0.25)', boxShadow: 'inset 0 0 30px rgba(232,197,71,0.6), 0 0 20px rgba(232,197,71,0.7)', pointerEvents: 'none', boxSizing: 'border-box' }}>
-                      <div style={{ position: 'absolute', top: 2, left: 2, background: 'rgba(0,0,0,0.7)', color: '#ffe07a', fontSize: 10, fontWeight: 700, padding: '1px 4px', borderRadius: 3 }}>{myRegionIndex + 1}</div>
-                      <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 18, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.9))' }}>🏰</div>
-                    </div>
-                  );
-                })()}
+              <div style={{ position: 'relative', zIndex: 10, transform: 'scale(1)', transformOrigin: 'center center' }}>
+                <HexMap myRegionIndex={myRegionIndex} selectedRegion={effectiveSelectedRegion} onPick={(i) => { setSelectedRegion(i); if (i === myRegionIndex) setView('city'); }} />
               </div>
             </div>
           )}
