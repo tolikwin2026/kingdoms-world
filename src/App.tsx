@@ -590,16 +590,6 @@ export default function App() {
   const landKey: LandKey = (territory?.land_type as LandKey) || 'grass';
   const land = LANDS[landKey] || LANDS.grass;
 
-  // Единый размер: карта ограничена по высоте с учётом отступов и меню,
-  // воины берут ровно эту же высоту.
-  const MAP_BOX_STYLE: React.CSSProperties = {
-    position: 'relative',
-    width: 'min(900px, 76vw)',
-    aspectRatio: '1671 / 939',
-    maxHeight: 'calc(100vh - 170px)',
-    flexShrink: 1,
-  };
-
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
@@ -680,15 +670,17 @@ export default function App() {
                   alt="Орк"
                   draggable={false}
                   style={{
-                    position: 'absolute', left: 0, top: '50%',
-                    transform: 'translateY(-50%) scaleX(-1)',
-                    height: 'min(calc(100vh - 170px), calc(76vw * 939 / 1671))',
-                    width: 'auto',
+                    position: 'absolute',
+                    left: '1vw',
+                    bottom: '90px',
+                    width: '10vw',
+                    maxWidth: 180,
+                    height: 'auto',
+                    transform: 'scaleX(-1)',
                     opacity: 0.95,
-                    filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.05)',
+                    filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)',
                     pointerEvents: 'none',
                     zIndex: 5,
-                    objectFit: 'contain',
                   }}
                 />
               )}
@@ -699,15 +691,16 @@ export default function App() {
                   alt="Рыцарь"
                   draggable={false}
                   style={{
-                    position: 'absolute', right: 0, top: '50%',
-                    transform: 'translateY(-50%)',
-                    height: 'min(calc(100vh - 170px), calc(76vw * 939 / 1671))',
-                    width: 'auto',
+                    position: 'absolute',
+                    right: '1vw',
+                    bottom: '90px',
+                    width: '10vw',
+                    maxWidth: 180,
+                    height: 'auto',
                     opacity: 0.95,
-                    filter: 'drop-shadow(0 0 30px rgba(0,0,0,0.9)) contrast(1.05)',
+                    filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)',
                     pointerEvents: 'none',
                     zIndex: 5,
-                    objectFit: 'contain',
                   }}
                 />
               )}
@@ -725,7 +718,11 @@ export default function App() {
                   }
                 }}
                 style={{
-                  ...MAP_BOX_STYLE,
+                  position: 'relative',
+                  width: 'min(900px, 76vw)',
+                  aspectRatio: '1671 / 939',
+                  maxHeight: 'calc(100vh - 170px)',
+                  flexShrink: 1,
                   border: '3px solid #c9a227',
                   borderRadius: 10,
                   overflow: 'hidden',
