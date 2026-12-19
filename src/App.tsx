@@ -15,6 +15,7 @@ const API_URL = 'https://kingdoms-world-server.onrender.com';
 type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist';
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
+type LandKey = 'grass' | 'snow' | 'mountain' | 'swamp' | 'desert' | 'forest' | 'steppe' | 'dead';
 
 type Player = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number };
 type City = { id: number; name: string; level: number; gold: number; wood: number; stone: number; food: number; science: number; steel?: number; population: number; max_population: number; storage_limit: number; x: number; y: number };
@@ -59,6 +60,18 @@ const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonu
   dwarf:     { name: 'Гномы',    image: dwarfImg,     bonus1: 'Дерево +20%',  bonus2: '', desc: 'Кузнецы и шахтёры' },
   barbarian: { name: 'Варвары',  image: barbarianImg, bonus1: 'Камень +20%',  bonus2: '', desc: 'Воины и охотники' },
   orc:       { name: 'Орки',     image: orcImg,       bonus1: 'Сталь +20%',   bonus2: '', desc: 'Лесные и быстрые' },
+};
+
+// 8 земель — цветовые градиенты
+const LANDS: Record<LandKey, { name: string; bg: string; border: string; bonus: string; owner?: RaceKey }> = {
+  grass:    { name: 'Трава',         bg: 'linear-gradient(135deg, #2a5a2a 0%, #3a7a3a 50%, #2a5a2a 100%)', border: '#4a9a4a', bonus: '🛡 +25% защита (Люди)',      owner: 'human' },
+  snow:     { name: 'Снег',          bg: 'linear-gradient(135deg, #d0dce8 0%, #eef4fa 50%, #b8c8d8 100%)', border: '#ffffff', bonus: '🛡 +25% защита (Варвары)',   owner: 'barbarian' },
+  mountain: { name: 'Горы',          bg: 'linear-gradient(135deg, #5a5a5a 0%, #7a7a7a 50%, #4a4a4a 100%)', border: '#9a9a9a', bonus: '🛡 +25% защита (Гномы)',     owner: 'dwarf' },
+  swamp:    { name: 'Болото',        bg: 'linear-gradient(135deg, #1a3a3a 0%, #2a5a5a 50%, #1a4a3a 100%)', border: '#3a8a7a', bonus: '🛡 +25% защита (Орки)',      owner: 'orc' },
+  desert:   { name: 'Пустыня',       bg: 'linear-gradient(135deg, #c9a876 0%, #e8c896 50%, #b89868 100%)', border: '#f0d8a8', bonus: '🏹 +25% атака лучников (все)' },
+  forest:   { name: 'Леса',          bg: 'linear-gradient(135deg, #1a3a1a 0%, #2a5a2a 50%, #1a3a1a 100%)', border: '#3a7a3a', bonus: '🐎 +25% атака конницы (все)' },
+  steppe:   { name: 'Степь',         bg: 'linear-gradient(135deg, #8a5a2a 0%, #c88a4a 50%, #a86a3a 100%)', border: '#e8a86a', bonus: '🦅 +25% атака летающих (все)' },
+  dead:     { name: 'Мёртвая земля', bg: 'linear-gradient(135deg, #4a1a1a 0%, #8a2a2a 50%, #6a1a1a 100%)', border: '#c84a4a', bonus: '⚔ +25% атака воинов (все)' },
 };
 
 const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Record<string, number> }> = {
@@ -566,6 +579,9 @@ export default function App() {
     ? Math.floor((territory.origin_x + 4000) / 1000) + Math.floor((territory.origin_y + 3000) / 1000) * 9
     : -1;
 
+  const landKey: LandKey = (territory?.land_type as LandKey) || 'grass';
+  const land = LANDS[landKey] || LANDS.grass;
+
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
@@ -608,7 +624,7 @@ export default function App() {
             </div>
           )}
 
-          {/* ================= КАРТА МИРА ================= */}
+          {/* КАРТА МИРА */}
           {view === 'map' && (
             <div style={{
               position: 'absolute', inset: 0,
@@ -623,7 +639,6 @@ export default function App() {
                 ⚔ Карта мира
               </h2>
 
-              {/* Контейнер карты с реальными пропорциями 1671:939 */}
               <div style={{
                 position: 'relative',
                 width: 'min(1400px, 96vw)',
@@ -635,14 +650,9 @@ export default function App() {
                 boxShadow: '0 10px 50px rgba(0,0,0,0.9), inset 0 0 40px rgba(0,0,0,0.5)',
                 flexShrink: 1,
               }}>
-                <img
-                  src={worldMapBg}
-                  alt="Карта мира"
-                  draggable={false}
-                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }}
-                />
+                <img src={worldMapBg} alt="Карта мира" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
 
-                {/* Сетка 9×7 с учётом полей (отступы ~1.2% слева/сверху, ~0.6% справа/снизу) */}
+                {/* Сетка 9×7 с отступами */}
                 <div style={{
                   position: 'absolute',
                   top: '1.2%', bottom: '0.7%',
@@ -661,9 +671,9 @@ export default function App() {
                         title={`Регион ${regionNumber}${isMine ? ' — твоя земля' : ''}`}
                         style={{
                           position: 'relative',
-                          cursor: isMine ? 'pointer' : 'default',
-                          background: isMine ? 'rgba(232,197,71,0.25)' : 'transparent',
-                          border: isMine ? '2px solid #ffe07a' : '1px solid rgba(0,0,0,0.15)',
+                          cursor: isMine ? 'pointer' : 'pointer',
+                          background: isMine ? 'rgba(232,197,71,0.3)' : 'transparent',
+                          border: isMine ? '3px solid #ffe07a' : '1px solid rgba(0,0,0,0.15)',
                           boxShadow: isMine ? 'inset 0 0 30px rgba(232,197,71,0.6), 0 0 20px rgba(232,197,71,0.7)' : 'none',
                           transition: 'all 0.2s ease',
                           boxSizing: 'border-box',
@@ -671,11 +681,11 @@ export default function App() {
                         onMouseEnter={(e) => {
                           const el = e.currentTarget as HTMLDivElement;
                           if (isMine) { el.style.background = 'rgba(232,197,71,0.45)'; el.style.transform = 'scale(1.08)'; el.style.zIndex = '10'; }
-                          else { el.style.background = 'rgba(0,0,0,0.2)'; }
+                          else { el.style.background = 'rgba(0,0,0,0.15)'; }
                         }}
                         onMouseLeave={(e) => {
                           const el = e.currentTarget as HTMLDivElement;
-                          if (isMine) { el.style.background = 'rgba(232,197,71,0.25)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }
+                          if (isMine) { el.style.background = 'rgba(232,197,71,0.3)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }
                           else { el.style.background = 'transparent'; }
                         }}
                         onClick={() => { if (isMine) setView('region'); }}
@@ -702,8 +712,14 @@ export default function App() {
             </div>
           )}
 
+          {/* РЕГИОН — цветная земля */}
           {view === 'region' && (
-            <div style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: '16px 0 100px 0', background: 'radial-gradient(ellipse at center, #2a1f14 0%, #0f0a05 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <div style={{
+              position: 'absolute', inset: 0, overflowY: 'auto', padding: '16px 0 100px 0',
+              background: land.bg,
+              display: 'flex', flexDirection: 'column', alignItems: 'center',
+              boxSizing: 'border-box',
+            }}>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
                 <button onClick={() => setView('map')} style={{ padding: '6px 14px', background: 'rgba(20,14,8,0.9)', border: '2px solid #c9a227', borderRadius: 8, color: '#e8c547', fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>← Назад к карте</button>
@@ -714,14 +730,16 @@ export default function App() {
 
               {territory && (
                 <>
-                  <div style={{ fontSize: 12, color: '#c8b898', marginBottom: 16, textAlign: 'center' }}>
-                    Раса: <b style={{ color: '#e8c547' }}>{territory.race}</b> ·
-                    Ячеек: <b style={{ color: '#e8c547' }}>{territoryCells.length}</b> ·
-                    Поселений: <b style={{ color: '#e8c547' }}>{settlements.length}</b>
+                  <div style={{ fontSize: 12, color: '#fff', marginBottom: 16, textAlign: 'center', background: 'rgba(0,0,0,0.5)', padding: '4px 12px', borderRadius: 6 }}>
+                    Раса: <b style={{ color: '#ffe07a' }}>{territory.race}</b> ·
+                    Земля: <b style={{ color: land.border }}>{land.name}</b> ·
+                    Бонус: <b style={{ color: '#ffe07a' }}>{land.bonus}</b> ·
+                    Ячеек: <b style={{ color: '#ffe07a' }}>{territoryCells.length}</b> ·
+                    Поселений: <b style={{ color: '#ffe07a' }}>{settlements.length}</b>
                   </div>
 
                   {/* ГОРОД — 35 ГЕКСОВ с иконками */}
-                  <div style={{ background: 'rgba(20,14,8,0.75)', border: '2px solid #c9a227', borderRadius: 14, padding: 16, boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}>
+                  <div style={{ background: 'rgba(20,14,8,0.75)', border: `2px solid ${land.border}`, borderRadius: 14, padding: 16, boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}>
                     <div style={{ fontSize: 14, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center', letterSpacing: '0.1em' }}>🏰 Центральный город</div>
                     <div style={{ position: 'relative', width: 380, height: 360, margin: '0 auto' }}>
                       {cityCells.map((cell) => {
@@ -771,7 +789,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* 4 ПОСЕЛЕНИЯ — ГЕКСЫ с иконками */}
+                  {/* 4 ПОСЕЛЕНИЯ */}
                   {settlements.length > 0 && (
                     <div style={{ background: 'rgba(20,14,8,0.75)', border: '2px solid #6ba368', borderRadius: 14, padding: 16, marginTop: 16, boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}>
                       <div style={{ fontSize: 14, color: '#8fd18f', fontWeight: 700, marginBottom: 12, textAlign: 'center', letterSpacing: '0.1em' }}>🏘 Поселения ({settlements.length})</div>
