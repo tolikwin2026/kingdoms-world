@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import './WorldMap.css';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
