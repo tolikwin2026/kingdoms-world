@@ -549,7 +549,7 @@ export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
-  const [view, setView] = useState<'city' | 'map' | 'army' | 'admin' | 'region'>('city');
+  const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
   const [buildMenu, setBuildMenu] = useState<{ cellNumber: number; localX: number; localY: number } | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -704,7 +704,7 @@ export default function App() {
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
       {/* Верхняя панель */}
-      {view !== 'map' && view !== 'region' && (
+      {view !== 'map' && (
         <div style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 12px', gap: 8, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderBottom: '2px solid #c9a227', boxShadow: '0 4px 16px rgba(0,0,0,0.6)', height: 44, boxSizing: 'border-box', overflow: 'hidden' }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'center', flex: 1 }}>
             {[
@@ -732,96 +732,21 @@ export default function App() {
         </div>
       )}
 
-      {(view === 'map' || view === 'region') && (
+      {view === 'map' && (
         <div title="Кристаллы" style={{ position: 'absolute', top: 12, right: 12, zIndex: 20, display: 'flex', alignItems: 'center', gap: 4, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 6, padding: '2px 6px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
           <span style={{ fontSize: 14 }}>💎</span>
           <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
         </div>
       )}
 
-      <div style={{ position: 'relative', zIndex: 2, height: (view !== 'map' && view !== 'region') ? 'calc(100vh - 44px)' : '100vh', display: 'flex' }}>
+      <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 44px)' : '100vh', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
+          {/* ГОРОД (теперь вместо region) */}
           {view === 'city' && (
-            <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#1a1208', userSelect: 'none' }}>
-              <div style={{ position: 'absolute', inset: 0, transform: `scale(${zoom})`, transformOrigin: 'center center', transition: 'transform 0.2s ease' }}>
-                <img src={cityBg} alt="Площадка города" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', filter: 'brightness(0.95)', pointerEvents: 'none' }} />
-                <img src={palaceImg} alt="Дворец правителя" draggable={false} style={{ position: 'absolute', left: '50%', top: '40%', transform: 'translateX(-50%)', width: '12%', height: 'auto', pointerEvents: 'none', filter: 'drop-shadow(0 10px 20px rgba(0,0,0,0.5))', zIndex: 2 }} />
-              </div>
-            </div>
-          )}
-
-          {/* КАРТА МИРА */}
-          {view === 'map' && (
-            <div style={{
-              position: 'absolute', inset: 0,
-              background: 'radial-gradient(ellipse at center, #2a1f14 0%, #1a1208 50%, #0a0704 100%)',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-              padding: '10px 20px 270px 20px',
-              overflow: 'hidden',
-              boxSizing: 'border-box',
-            }}>
-              <div style={{ position: 'absolute', inset: 0, backgroundImage: `repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px), repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px)`, opacity: 0.5, pointerEvents: 'none' }} />
-              <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.8) 100%)', pointerEvents: 'none' }} />
-
-              {!isNarrow && (
-                <img src={orcWarriorImg} alt="Орк" draggable={false} style={{ position: 'absolute', left: '1vw', top: '50%', transform: 'translateY(-50%) scaleX(-1)', width: '12vw', maxWidth: 210, height: 'auto', opacity: 0.95, filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)', pointerEvents: 'none', zIndex: 5 }} />
-              )}
-
-              {!isNarrow && (
-                <img src={humanWarriorImg} alt="Рыцарь" draggable={false} style={{ position: 'absolute', right: '1vw', top: '50%', transform: 'translateY(-50%)', width: '12vw', maxWidth: 210, height: 'auto', opacity: 0.95, filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)', pointerEvents: 'none', zIndex: 5 }} />
-              )}
-
-              <div
-                onClick={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const x = ((e.clientX - rect.left) / rect.width) * 100;
-                  const y = ((e.clientY - rect.top) / rect.height) * 100;
-                  const col = Math.floor((x - 0.6) / (100 / 9));
-                  const row = Math.floor((y - 0.3) / (100 / 7));
-                  const region = row * 9 + col + 1;
-                  if (region === myRegionIndex + 1) {
-                    setView('region');
-                  }
-                }}
-                style={{
-                  position: 'relative',
-                  width: 'min(900px, 76vw)',
-                  aspectRatio: '1671 / 939',
-                  maxHeight: 'calc(100vh - 330px)',
-                  flexShrink: 1,
-                  border: '3px solid #c9a227',
-                  borderRadius: 10,
-                  overflow: 'hidden',
-                  boxShadow: '0 10px 50px rgba(0,0,0,0.9), 0 0 80px rgba(232,197,71,0.3), inset 0 0 40px rgba(0,0,0,0.5)',
-                  cursor: 'pointer',
-                  zIndex: 10,
-                }}
-              >
-                <img src={worldMapBg} alt="Карта мира" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
-
-                {myRegionIndex >= 0 && (() => {
-                  const col = myRegionIndex % 9;
-                  const row = Math.floor(myRegionIndex / 9);
-                  const cellW = 100 / 9;
-                  const cellH = 100 / 7;
-                  return (
-                    <div style={{ position: 'absolute', left: `${col * cellW + 0.6}%`, top: `${row * cellH + 0.3}%`, width: `${cellW}%`, height: `${cellH}%`, border: '3px solid #ffe07a', background: 'rgba(232,197,71,0.25)', boxShadow: 'inset 0 0 30px rgba(232,197,71,0.6), 0 0 20px rgba(232,197,71,0.7)', pointerEvents: 'none', boxSizing: 'border-box' }}>
-                      <div style={{ position: 'absolute', top: 2, left: 2, background: 'rgba(0,0,0,0.7)', color: '#ffe07a', fontSize: 10, fontWeight: 700, padding: '1px 4px', borderRadius: 3 }}>{myRegionIndex + 1}</div>
-                      <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 18, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.9))' }}>🏰</div>
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-          )}
-
-          {/* РЕГИОН */}
-          {view === 'region' && (
             <div style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: '16px 0 200px 0', background: land.bg, display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
-                <button onClick={() => setView('map')} style={{ padding: '6px 14px', background: 'rgba(20,14,8,0.9)', border: '2px solid #c9a227', borderRadius: 8, color: '#e8c547', fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>← Назад к карте</button>
-                <h2 style={{ fontSize: 22, color: '#e8c547', margin: 0, textShadow: '0 2px 8px rgba(0,0,0,0.9)', letterSpacing: '0.05em' }}>🏰 Регион {myRegionIndex + 1}</h2>
+                <h2 style={{ fontSize: 22, color: '#e8c547', margin: 0, textShadow: '0 2px 8px rgba(0,0,0,0.9)', letterSpacing: '0.05em' }}>🏰 Город · Регион {myRegionIndex >= 0 ? myRegionIndex + 1 : '—'}</h2>
               </div>
 
               {!territory && (<div style={{ color: '#a89878', fontSize: 14, marginTop: 40 }}>Территория ещё не создана.</div>)}
@@ -901,6 +826,71 @@ export default function App() {
             </div>
           )}
 
+          {/* КАРТА МИРА */}
+          {view === 'map' && (
+            <div style={{
+              position: 'absolute', inset: 0,
+              background: 'radial-gradient(ellipse at center, #2a1f14 0%, #1a1208 50%, #0a0704 100%)',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+              padding: '10px 20px 270px 20px',
+              overflow: 'hidden',
+              boxSizing: 'border-box',
+            }}>
+              <div style={{ position: 'absolute', inset: 0, backgroundImage: `repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px), repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 41px)`, opacity: 0.5, pointerEvents: 'none' }} />
+              <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.8) 100%)', pointerEvents: 'none' }} />
+
+              {!isNarrow && (
+                <img src={orcWarriorImg} alt="Орк" draggable={false} style={{ position: 'absolute', left: '1vw', top: '50%', transform: 'translateY(-50%) scaleX(-1)', width: '12vw', maxWidth: 210, height: 'auto', opacity: 0.95, filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)', pointerEvents: 'none', zIndex: 5 }} />
+              )}
+
+              {!isNarrow && (
+                <img src={humanWarriorImg} alt="Рыцарь" draggable={false} style={{ position: 'absolute', right: '1vw', top: '50%', transform: 'translateY(-50%)', width: '12vw', maxWidth: 210, height: 'auto', opacity: 0.95, filter: 'drop-shadow(0 0 20px rgba(0,0,0,0.9)) contrast(1.05)', pointerEvents: 'none', zIndex: 5 }} />
+              )}
+
+              <div
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * 100;
+                  const y = ((e.clientY - rect.top) / rect.height) * 100;
+                  const col = Math.floor((x - 0.6) / (100 / 9));
+                  const row = Math.floor((y - 0.3) / (100 / 7));
+                  const region = row * 9 + col + 1;
+                  if (region === myRegionIndex + 1) {
+                    setView('city');
+                  }
+                }}
+                style={{
+                  position: 'relative',
+                  width: 'min(900px, 76vw)',
+                  aspectRatio: '1671 / 939',
+                  maxHeight: 'calc(100vh - 330px)',
+                  flexShrink: 1,
+                  border: '3px solid #c9a227',
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                  boxShadow: '0 10px 50px rgba(0,0,0,0.9), 0 0 80px rgba(232,197,71,0.3), inset 0 0 40px rgba(0,0,0,0.5)',
+                  cursor: 'pointer',
+                  zIndex: 10,
+                }}
+              >
+                <img src={worldMapBg} alt="Карта мира" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />
+
+                {myRegionIndex >= 0 && (() => {
+                  const col = myRegionIndex % 9;
+                  const row = Math.floor(myRegionIndex / 9);
+                  const cellW = 100 / 9;
+                  const cellH = 100 / 7;
+                  return (
+                    <div style={{ position: 'absolute', left: `${col * cellW + 0.6}%`, top: `${row * cellH + 0.3}%`, width: `${cellW}%`, height: `${cellH}%`, border: '3px solid #ffe07a', background: 'rgba(232,197,71,0.25)', boxShadow: 'inset 0 0 30px rgba(232,197,71,0.6), 0 0 20px rgba(232,197,71,0.7)', pointerEvents: 'none', boxSizing: 'border-box' }}>
+                      <div style={{ position: 'absolute', top: 2, left: 2, background: 'rgba(0,0,0,0.7)', color: '#ffe07a', fontSize: 10, fontWeight: 700, padding: '1px 4px', borderRadius: 3 }}>{myRegionIndex + 1}</div>
+                      <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 18, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.9))' }}>🏰</div>
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+          )}
+
           {view === 'army' && (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, gap: 16, overflowY: 'auto' }}>
               <h2 style={{ fontSize: 24, color: '#e8c547', textShadow: '0 2px 8px rgba(0,0,0,0.9)' }}>Армия</h2>
@@ -928,14 +918,6 @@ export default function App() {
         </div>
       </div>
 
-      {view === 'city' && (
-        <div style={{ position: 'absolute', right: 20, bottom: 220, zIndex: 12, display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(20,14,8,0.9)', border: '2px solid #c9a227', borderRadius: 10, padding: '4px 8px', boxShadow: '0 4px 16px rgba(0,0,0,0.6)' }}>
-          <button onClick={zoomOut} style={{ background: 'transparent', border: 'none', color: '#e8c547', fontSize: 20, cursor: 'pointer', padding: '0 6px', lineHeight: 1 }} title="Уменьшить">−</button>
-          <div style={{ minWidth: 44, textAlign: 'center', color: '#e8c547', fontSize: 13, fontWeight: 700 }}>{Math.round(zoom * 100)}%</div>
-          <button onClick={zoomIn} style={{ background: 'transparent', border: 'none', color: '#e8c547', fontSize: 20, cursor: 'pointer', padding: '0 6px', lineHeight: 1 }} title="Увеличить">+</button>
-        </div>
-      )}
-
       <GameBottomPanel
         view={view}
         selectedRegion={effectiveSelectedRegion}
@@ -944,6 +926,7 @@ export default function App() {
         onNav={(tab) => {
           if (tab === 'city') setView('city');
           else if (tab === 'map') setView('map');
+          else if (tab === 'army') setView('army');
           else if (tab === 'ratings') { if (isAdmin) setView('admin'); else alert('Рейтинги в разработке'); }
           else if (tab === 'fullscreen') toggleFullscreen();
           else alert('В разработке: ' + tab);
