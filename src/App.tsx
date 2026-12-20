@@ -7,7 +7,7 @@ import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
 import cityBg from './assets/city-bg-fortress.png';
-import townhallImg from './assets/townhall.png';
+import townhallImg from './assets/townhall-new.png';
 
 // === КАРТИНКИ-ИКОНКИ ЗДАНИЙ ===
 import iconSawmill from './assets/icon-sawmill.png';
@@ -100,12 +100,11 @@ function StoneIcon({ size = 24 }: { size?: number }) {
 function FoodIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 18 Q5 8 12 6 Q19 8 19 18" fill="#d9a441" stroke="#8a6d1a" strokeWidth="2" /><path d="M12 6 V18 M8 10 Q12 8 16 10 M7 14 Q12 12 17 14" stroke="#8a6d1a" strokeWidth="1.5" fill="none" /></svg>;
 }
-// Временная SVG-иконка стали (вместо пропавшей icon-steel.png)
 function SteelIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 18 L12 4 L19 18 Z" fill="#8a8f99" stroke="#4a4f59" strokeWidth="2" strokeLinejoin="round" /><path d="M8 14 H16" stroke="#c0c5cc" strokeWidth="1.5" /></svg>;
 }
 
-// === ИКОНКИ ЗДАНИЙ: PNG ===
+// === ИКОНКИ ЗДАНИЙ: PNG (с проверкой на загрузку) ===
 const BUILDING_IMAGE: Partial<Record<BuildingKey, string>> = {
   sawmill: iconSawmill,
   quarry: iconQuarry,
@@ -118,23 +117,29 @@ const BUILDING_IMAGE: Partial<Record<BuildingKey, string>> = {
 
 function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey; size?: number; forHex?: boolean }) {
   const img = BUILDING_IMAGE[type];
-  if (img) {
+  const [imgError, setImgError] = useState(false);
+
+  // Если картинка есть и загрузилась — показываем её
+  if (img && !imgError) {
     return (
       <img
         src={img}
         alt={type}
         draggable={false}
+        onError={() => setImgError(true)}
         style={{
           width: size,
           height: size,
           objectFit: 'contain',
           pointerEvents: 'none',
           display: 'block',
-          filter: forHex ? 'drop-shadow(0 3px 6px rgba(0,0,0,0.75))' : 'none',
+          filter: forHex ? 'drop-shadow(0 4px 8px rgba(0,0,0,0.8))' : 'none',
         }}
       />
     );
   }
+
+  // Заглушки SVG, если картинки нет или она битая
   if (type === 'townhall') {
     return (
       <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
@@ -143,7 +148,23 @@ function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey
       </svg>
     );
   }
-  return null;
+  if (type === 'steelmine') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
+        <path d="M6 54 L14 26 L26 20 L40 24 L58 54 Z" fill="#8a8070" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M22 54 L22 40 Q32 34 42 40 L42 54 Z" fill="#1a0f08" stroke="#2a1a0a" strokeWidth="2" />
+        <rect x="8" y="50" width="10" height="6" rx="1" fill="#c0c5cc" stroke="#2a1a0a" strokeWidth="1.5" />
+        <rect x="48" y="48" width="10" height="6" rx="1" fill="#c0c5cc" stroke="#2a1a0a" strokeWidth="1.5" />
+      </svg>
+    );
+  }
+  // Универсальная заглушка
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
+      <rect x="12" y="28" width="40" height="28" fill="#8a8070" stroke="#2a1a0a" strokeWidth="2" />
+      <path d="M8 28 L32 10 L56 28 Z" fill="#8a2a1a" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
+    </svg>
+  );
 }
 
 function toggleFullscreen() {
@@ -587,23 +608,40 @@ export default function App() {
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
 
-  // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ ===
+  // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ (с сохранением в localStorage) ===
   const [cityOpen, setCityOpen] = useState(false);
-  const [gCX, setGCX] = useState(295);
-  const [gCY, setGCY] = useState(215);
-  const [gStepX, setGStepX] = useState(48);
-  const [gStepY, setGStepY] = useState(44);
-  const [gCell, setGCell] = useState(44);
-  const [gSkew, setGSkew] = useState(0);
-  const [gTopShrink, setGTopShrink] = useState(0);
-  const [gRot, setGRot] = useState(0);
+  const [gCX, setGCX] = useState(() => { try { const v = localStorage.getItem('gridCX'); return v ? Number(v) : 295; } catch { return 295; } });
+  const [gCY, setGCY] = useState(() => { try { const v = localStorage.getItem('gridCY'); return v ? Number(v) : 215; } catch { return 215; } });
+  const [gStepX, setGStepX] = useState(() => { try { const v = localStorage.getItem('gridStepX'); return v ? Number(v) : 48; } catch { return 48; } });
+  const [gStepY, setGStepY] = useState(() => { try { const v = localStorage.getItem('gridStepY'); return v ? Number(v) : 44; } catch { return 44; } });
+  const [gCell, setGCell] = useState(() => { try { const v = localStorage.getItem('gridCell'); return v ? Number(v) : 44; } catch { return 44; } });
+  const [gSkew, setGSkew] = useState(() => { try { const v = localStorage.getItem('gridSkew'); return v ? Number(v) : 0; } catch { return 0; } });
+  const [gTopShrink, setGTopShrink] = useState(() => { try { const v = localStorage.getItem('gridTopShrink'); return v ? Number(v) : 0; } catch { return 0; } });
+  const [gRot, setGRot] = useState(() => { try { const v = localStorage.getItem('gridRot'); return v ? Number(v) : 0; } catch { return 0; } });
   const [showCoords, setShowCoords] = useState(false);
 
-  // === ПАНЕЛЬ ДВИЖЕНИЯ РАТУШИ ===
+  // === ПАНЕЛЬ ДВИЖЕНИЯ РАТУШИ (с сохранением в localStorage) ===
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [thCX, setThCX] = useState(295);
-  const [thCY, setThCY] = useState(215);
-  const [thSize, setThSize] = useState(150);
+  const [thCX, setThCX] = useState(() => { try { const v = localStorage.getItem('thCX'); return v ? Number(v) : 295; } catch { return 295; } });
+  const [thCY, setThCY] = useState(() => { try { const v = localStorage.getItem('thCY'); return v ? Number(v) : 215; } catch { return 215; } });
+  const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 150; } catch { return 150; } });
+
+  // Сохраняем настройки сетки и ратуши при изменении
+  useEffect(() => {
+    try {
+      localStorage.setItem('gridCX', String(gCX));
+      localStorage.setItem('gridCY', String(gCY));
+      localStorage.setItem('gridStepX', String(gStepX));
+      localStorage.setItem('gridStepY', String(gStepY));
+      localStorage.setItem('gridCell', String(gCell));
+      localStorage.setItem('gridSkew', String(gSkew));
+      localStorage.setItem('gridTopShrink', String(gTopShrink));
+      localStorage.setItem('gridRot', String(gRot));
+      localStorage.setItem('thCX', String(thCX));
+      localStorage.setItem('thCY', String(thCY));
+      localStorage.setItem('thSize', String(thSize));
+    } catch {}
+  }, [gCX, gCY, gStepX, gStepY, gCell, gSkew, gTopShrink, gRot, thCX, thCY, thSize]);
 
   // === РЕЖИМ ПЕРЕТАСКИВАНИЯ ГЕКСОВ ===
   const [dragMode, setDragMode] = useState(false);
@@ -991,12 +1029,13 @@ export default function App() {
                         zIndex: dragMode ? 100 : 1,
                         outline: dragMode ? '2px solid rgba(126,200,227,0.8)' : 'none',
                       };
+
                       if (hasBuilding) {
-                        // Занятый гекс: крупная картинка здания, без обрезки, с подложкой
+                        // Занятый гекс: крупная картинка здания (115%), нижнее выравнивание, овальная тень
                         return (
                           <div key={cell.id}
                             title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
-                            style={{ ...hexStyle, background: 'transparent', clipPath: 'none' }}
+                            style={{ ...hexStyle, background: 'transparent', clipPath: 'none', overflow: 'visible' }}
                             onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
                             onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
                             onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, pos.x, pos.y); }}
@@ -1005,16 +1044,50 @@ export default function App() {
                               if (bType) setSelectedBuilding(bType);
                             }}
                           >
-                            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-                              <div style={{ width: CELL_SIZE * 1.1, height: CELL_SIZE * 1.1, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 80%)' }} />
+                            {/* Овальная тень под зданием */}
+                            <div style={{
+                              position: 'absolute',
+                              left: '50%',
+                              bottom: -CELL_SIZE * 0.05,
+                              transform: 'translateX(-50%)',
+                              width: CELL_SIZE * 0.95,
+                              height: CELL_SIZE * 0.28,
+                              borderRadius: '50%',
+                              background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 80%)',
+                              pointerEvents: 'none',
+                              zIndex: 0,
+                            }} />
+                            {/* Здание */}
+                            <div style={{
+                              position: 'relative',
+                              zIndex: 1,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              justifyContent: 'flex-end',
+                              lineHeight: 1,
+                              transform: `translateY(${CELL_SIZE * 0.05}px)`,
+                            }}>
+                              {bType ? (<BuildingVisual type={bType} size={Math.round(CELL_SIZE * 1.15)} forHex />) : null}
                             </div>
-                            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-                              {bType ? (<BuildingVisual type={bType} size={Math.round(CELL_SIZE * 0.95)} forHex />) : null}
-                              <span style={{ fontSize: 8, color: '#ffe07a', fontWeight: 700, textShadow: '0 1px 3px rgba(0,0,0,0.95)', marginTop: 1 }}>ур.{cell.building_level ?? 1}</span>
-                            </div>
+                            {/* Уровень */}
+                            <span style={{
+                              position: 'absolute',
+                              bottom: -CELL_SIZE * 0.32,
+                              left: '50%',
+                              transform: 'translateX(-50%)',
+                              fontSize: 8,
+                              color: '#ffe07a',
+                              fontWeight: 700,
+                              textShadow: '0 1px 3px rgba(0,0,0,0.95)',
+                              whiteSpace: 'nowrap',
+                              zIndex: 2,
+                              pointerEvents: 'none',
+                            }}>ур.{cell.building_level ?? 1}</span>
                           </div>
                         );
                       }
+
                       // Пустой гекс: обычный шестиугольник
                       return (
                         <div key={cell.id}
@@ -1081,6 +1154,7 @@ export default function App() {
                           const centerY = saved ? saved.y : defaultY;
                           const hasBuilding = !!cell.building_id;
                           const bType = cell.building_type as BuildingKey | undefined;
+
                           if (hasBuilding) {
                             return (
                               <div key={cell.id}
@@ -1093,6 +1167,7 @@ export default function App() {
                                   transition: 'all 0.15s ease', boxSizing: 'border-box',
                                   zIndex: dragMode ? 100 : 1,
                                   outline: dragMode ? '2px solid rgba(126,200,227,0.8)' : 'none',
+                                  overflow: 'visible',
                                 }}
                                 onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
                                 onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
@@ -1102,16 +1177,47 @@ export default function App() {
                                   if (bType) setSelectedBuilding(bType);
                                 }}
                               >
-                                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-                                  <div style={{ width: cellSize * 1.1, height: cellSize * 1.1, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 80%)' }} />
+                                <div style={{
+                                  position: 'absolute',
+                                  left: '50%',
+                                  bottom: -cellSize * 0.05,
+                                  transform: 'translateX(-50%)',
+                                  width: cellSize * 0.95,
+                                  height: cellSize * 0.28,
+                                  borderRadius: '50%',
+                                  background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 80%)',
+                                  pointerEvents: 'none',
+                                  zIndex: 0,
+                                }} />
+                                <div style={{
+                                  position: 'relative',
+                                  zIndex: 1,
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'center',
+                                  justifyContent: 'flex-end',
+                                  lineHeight: 1,
+                                  transform: `translateY(${cellSize * 0.05}px)`,
+                                }}>
+                                  {bType ? (<BuildingVisual type={bType} size={Math.round(cellSize * 1.15)} forHex />) : null}
                                 </div>
-                                <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-                                  {bType ? (<BuildingVisual type={bType} size={Math.round(cellSize * 0.95)} forHex />) : null}
-                                  <span style={{ fontSize: 8, color: '#ffe07a', fontWeight: 700, textShadow: '0 1px 3px rgba(0,0,0,0.95)', marginTop: 1 }}>ур.{cell.building_level ?? 1}</span>
-                                </div>
+                                <span style={{
+                                  position: 'absolute',
+                                  bottom: -cellSize * 0.32,
+                                  left: '50%',
+                                  transform: 'translateX(-50%)',
+                                  fontSize: 8,
+                                  color: '#ffe07a',
+                                  fontWeight: 700,
+                                  textShadow: '0 1px 3px rgba(0,0,0,0.95)',
+                                  whiteSpace: 'nowrap',
+                                  zIndex: 2,
+                                  pointerEvents: 'none',
+                                }}>ур.{cell.building_level ?? 1}</span>
                               </div>
                             );
                           }
+
                           return (
                             <div key={cell.id}
                               title={`Ячейка #${cell.cell_number}`}
