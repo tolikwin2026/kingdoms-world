@@ -452,6 +452,8 @@ function GameBottomPanel({
   view, selectedRegion, ownRegion, totalRegions,
   onNav, onLogout, onPickRegion,
   showGrid, setShowGrid,
+  cityOpen, setCityOpen,
+  settingsOpen, setSettingsOpen,
 }: {
   view: string;
   selectedRegion: number;
@@ -462,6 +464,10 @@ function GameBottomPanel({
   onPickRegion: (idx: number) => void;
   showGrid: boolean;
   setShowGrid: (v: boolean) => void;
+  cityOpen: boolean;
+  setCityOpen: (v: boolean) => void;
+  settingsOpen: boolean;
+  setSettingsOpen: (v: boolean) => void;
 }) {
   const smallBtn = (label: string, icon: string, onClick: () => void, active = false) => (
     <button onClick={onClick} title={label} style={{ width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 18, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</button>
@@ -510,7 +516,7 @@ function GameBottomPanel({
 
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 8 }}>
         {smallBtn('Рейтинг', '🏆', () => onNav('ratings'))}
-        {smallBtn('Сетка', '▦', () => setShowGrid(!showGrid), showGrid)}
+        {smallBtn('Сетка', '▦', () => setCityOpen(!cityOpen), cityOpen)}
 
         {bigBtn('Сообщение', '✉', () => onNav('messages'))}
         {bigBtn('Миссии', '📜', () => onNav('missions'))}
@@ -519,7 +525,7 @@ function GameBottomPanel({
         {bigBtn(view === 'city' ? 'На карту' : 'В город', view === 'city' ? '🗺' : '🏰', () => onNav(view === 'city' ? 'map' : 'city'))}
 
         {smallBtn('Экран', '⛶', () => onNav('fullscreen'))}
-        {smallBtn('Настройки', '⚙', () => onNav('settings'))}
+        {smallBtn('Настройки', '⚙', () => setSettingsOpen(!settingsOpen), settingsOpen)}
       </div>
 
       <button onClick={onLogout} title="Выйти" style={{ position: 'absolute', right: 14, bottom: 12, width: 46, height: 46, borderRadius: 10, border: '2px solid #ff8a7a', background: 'radial-gradient(circle at 30% 25%, #e06a5a, #7a2a20 75%)', color: '#fff', fontSize: 18, cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>🚪</button>
@@ -543,7 +549,8 @@ export default function App() {
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
 
-  // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ (ВРЕМЕННАЯ) ===
+  // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ ===
+  const [cityOpen, setCityOpen] = useState(false);
   const [gCX, setGCX] = useState(295);
   const [gCY, setGCY] = useState(215);
   const [gStepX, setGStepX] = useState(48);
@@ -553,6 +560,12 @@ export default function App() {
   const [gTopShrink, setGTopShrink] = useState(0);
   const [gRot, setGRot] = useState(0);
   const [showCoords, setShowCoords] = useState(false);
+
+  // === ПАНЕЛЬ ДВИЖЕНИЯ РАТУШИ ===
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [thCX, setThCX] = useState(295);
+  const [thCY, setThCY] = useState(215);
+  const [thSize, setThSize] = useState(150);
 
   const loadTerritory = async () => {
     try {
@@ -717,8 +730,8 @@ export default function App() {
         </div>
       )}
 
-      {/* === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ (ВРЕМЕННАЯ) === */}
-      {view === 'city' && (
+      {/* === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ (ОТКРЫВАЕТСЯ КНОПКОЙ «Сетка») === */}
+      {view === 'city' && cityOpen && (
         <div style={{ position: 'absolute', top: 52, right: 12, zIndex: 50, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 210 }}>
           <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Настройка сетки</div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
@@ -764,6 +777,28 @@ export default function App() {
         </div>
       )}
 
+      {/* === ПАНЕЛЬ ДВИЖЕНИЯ РАТУШИ (ОТКРЫВАЕТСЯ КНОПКОЙ «Настройки») === */}
+      {view === 'city' && settingsOpen && (
+        <div style={{ position: 'absolute', top: 52, right: 12, zIndex: 50, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 210 }}>
+          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Двигать здания</div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setThCX(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
+            <button onClick={() => setThCY(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↑</button>
+            <button onClick={() => setThCY(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↓</button>
+            <button onClick={() => setThCX(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>→</button>
+          </div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setThSize(v => Math.max(80, v - 10))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>меньше</button>
+            <button onClick={() => setThSize(v => Math.min(260, v + 10))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>больше</button>
+          </div>
+          <button onClick={() => { setThCX(295); setThCY(215); setThSize(150); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сброс ратуши</button>
+          <div style={{ background: '#0e1a14', borderRadius: 6, padding: 8, fontSize: 11, color: '#a8d8b8', userSelect: 'all', lineHeight: 1.6 }}>
+            TH_CX = {thCX}, TH_CY = {thCY}<br />
+            TH_SIZE = {thSize}
+          </div>
+        </div>
+      )}
+
       <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 44px)' : '100vh', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
@@ -781,13 +816,19 @@ export default function App() {
             const CENTER_ROWS = [2, 3, 4];
             const ROT = gRot * Math.PI / 180;
 
-            // Ратуша — ПОСТОЯННЫЕ координаты (не зависят от кнопок)
-            const TH_CX = 295;
-            const TH_CY = 215;
+            // Ратуша — настраиваемые координаты
+            const TH_CX = thCX;
+            const TH_CY = thCY;
+            const TH_SIZE = thSize;
 
             const slots: { x: number; y: number; dist: number }[] = [];
             for (let row = 0; row < ROWS; row++) {
               for (let col = 0; col < COLS; col++) {
+                // Убираем верхние два ряда (row 0 и row 1), оставляем только крайние 4 с каждой стороны
+                if (row === 0 || row === 1) {
+                  // Оставляем только col 0, 1 (слева) и col 7, 8 (справа) — по 2 колонки = 4 гекса с каждой стороны за 2 ряда
+                  if (!((col === 0 || col === 1) || (col === 7 || col === 8))) continue;
+                }
                 const isCenter = CENTER_COLS.includes(col) && CENTER_ROWS.includes(row);
                 if (isCenter) continue;
                 const dx0 = (col - (COLS - 1) / 2) * STEP_X + (row - (ROWS - 1) / 2) * gSkew + (col - 4) * (row - 3) * gTopShrink * 0.01;
@@ -864,26 +905,26 @@ export default function App() {
                       );
                     })}
 
-                    {/* Тень-контакт под ратушей — привязана к TH_CX/TH_CY */}
+                    {/* Тень-контакт под ратушей */}
                     <div style={{
                       position: 'absolute',
-                      left: TH_CX - 70,
-                      top: TH_CY + 48,
-                      width: 140,
-                      height: 24,
+                      left: TH_CX - TH_SIZE * 0.41,
+                      top: TH_CY + TH_SIZE * 0.28,
+                      width: TH_SIZE * 0.82,
+                      height: TH_SIZE * 0.14,
                       borderRadius: '50%',
                       background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 45%, rgba(0,0,0,0) 80%)',
                       zIndex: 4,
                       pointerEvents: 'none',
                     }} />
 
-                    {/* Ратуша — привязана к TH_CX/TH_CY */}
+                    {/* Ратуша */}
                     <button
                       onClick={() => setSelectedBuilding('townhall')}
                       title="Ратуша"
                       style={{
-                        position: 'absolute', left: TH_CX - 85, top: TH_CY - 40,
-                        width: 170, height: 170, padding: 0, border: 'none', background: 'transparent',
+                        position: 'absolute', left: TH_CX - TH_SIZE / 2, top: TH_CY - TH_SIZE * 0.24,
+                        width: TH_SIZE, height: TH_SIZE, padding: 0, border: 'none', background: 'transparent',
                         cursor: 'pointer', transition: 'transform 0.15s ease, filter 0.15s ease', zIndex: 5,
                       }}
                       onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.06)'; e.currentTarget.style.filter = 'drop-shadow(0 0 16px rgba(255,224,122,0.9))'; }}
@@ -986,6 +1027,10 @@ export default function App() {
         onPickRegion={(idx) => setSelectedRegion(Math.max(0, Math.min(totalRegions - 1, idx)))}
         showGrid={showGrid}
         setShowGrid={setShowGrid}
+        cityOpen={cityOpen}
+        setCityOpen={setCityOpen}
+        settingsOpen={settingsOpen}
+        setSettingsOpen={setSettingsOpen}
       />
 
       {selectedBuilding && (() => {
