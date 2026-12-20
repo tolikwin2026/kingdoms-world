@@ -775,14 +775,14 @@ export default function App() {
                             position: 'absolute', left: pos.x - CELL_SIZE / 2, top: pos.y - CELL_SIZE / 2,
                             width: CELL_SIZE, height: CELL_SIZE,
                             clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                            background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.10)',
+                            background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.30)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer',
                             transition: 'all 0.15s ease', boxSizing: 'border-box',
                             textShadow: '0 2px 4px rgba(0,0,0,0.9)',
                           }}
-                          onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(255,224,122,0.25)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
-                          onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.10)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                          onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(255,224,122,0.45)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
+                          onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.30)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
                           onClick={() => { if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); } }}
                         >
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
@@ -799,9 +799,6 @@ export default function App() {
                   const corner = settlementCorners[index % 4];
                   return (
                     <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 260, height: 240 }}>
-                      <div style={{ position: 'absolute', top: -18, left: 0, right: 0, textAlign: 'center', fontSize: 11, color: '#fff7c2', fontWeight: 700, textShadow: '0 1px 3px #000' }}>
-                        {settlement.name}
-                      </div>
                       <div style={{ position: 'relative', width: 260, height: 220 }}>
                         {cells.map((cell, j) => {
                           const p = cluster8[j];
@@ -818,13 +815,13 @@ export default function App() {
                                 position: 'absolute', left: centerX - cellSize / 2, top: centerY - cellSize / 2,
                                 width: cellSize, height: cellSize,
                                 clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                                background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,40,20,0.10)',
+                                background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,40,20,0.30)',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
                                 transition: 'all 0.15s ease', boxSizing: 'border-box',
                               }}
-                              onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(143,209,143,0.25)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
-                              onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,40,20,0.10)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                              onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(143,209,143,0.45)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
+                              onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,40,20,0.30)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
                               onClick={() => { if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); } }}
                             >
                               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
