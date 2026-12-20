@@ -551,6 +551,7 @@ export default function App() {
   const [gCell, setGCell] = useState(44);
   const [gSkew, setGSkew] = useState(0);
   const [gTopShrink, setGTopShrink] = useState(0);
+  const [gRot, setGRot] = useState(0);
   const [showCoords, setShowCoords] = useState(false);
 
   const loadTerritory = async () => {
@@ -746,13 +747,18 @@ export default function App() {
             <button onClick={() => setGTopShrink(v => v - 2)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>верх уже</button>
             <button onClick={() => setGTopShrink(v => v + 2)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>верх шире</button>
           </div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setGRot(v => v - 5)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>поворот ←</button>
+            <button onClick={() => setGRot(v => v + 5)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>поворот →</button>
+          </div>
           <button onClick={() => setShowCoords(!showCoords)} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Показать координаты</button>
           {showCoords && (
             <div style={{ background: '#0e1a14', borderRadius: 6, padding: 8, fontSize: 11, color: '#a8d8b8', userSelect: 'all', lineHeight: 1.6 }}>
               CX = {gCX}, CY = {gCY}<br />
               STEP_X = {gStepX}, STEP_Y = {gStepY}<br />
               CELL_SIZE = {gCell}<br />
-              SKEW = {gSkew}, TOP_SHRINK = {gTopShrink}
+              SKEW = {gSkew}, TOP_SHRINK = {gTopShrink}<br />
+              ROT = {gRot}
             </div>
           )}
         </div>
@@ -773,6 +779,7 @@ export default function App() {
             const STEP_Y = gStepY;
             const CENTER_COLS = [3, 4, 5];
             const CENTER_ROWS = [2, 3, 4];
+            const ROT = gRot * Math.PI / 180;
 
             // Ратуша — ПОСТОЯННЫЕ координаты (не зависят от кнопок)
             const TH_CX = 295;
@@ -783,8 +790,10 @@ export default function App() {
               for (let col = 0; col < COLS; col++) {
                 const isCenter = CENTER_COLS.includes(col) && CENTER_ROWS.includes(row);
                 if (isCenter) continue;
-                const x = CX + (col - (COLS - 1) / 2) * STEP_X + (row - (ROWS - 1) / 2) * gSkew + (col - 4) * (row - 3) * gTopShrink * 0.01;
-                const y = CY + (row - (ROWS - 1) / 2) * STEP_Y;
+                const dx0 = (col - (COLS - 1) / 2) * STEP_X + (row - (ROWS - 1) / 2) * gSkew + (col - 4) * (row - 3) * gTopShrink * 0.01;
+                const dy0 = (row - (ROWS - 1) / 2) * STEP_Y;
+                const x = CX + dx0 * Math.cos(ROT) - dy0 * Math.sin(ROT);
+                const y = CY + dx0 * Math.sin(ROT) + dy0 * Math.cos(ROT);
                 const dc = Math.abs(col - 4);
                 const dr = Math.abs(row - 3);
                 const dist = dc * dc + dr * dr;
