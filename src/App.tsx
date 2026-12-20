@@ -6,7 +6,7 @@ import humanImg from './assets/human.png';
 import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
-import cityBg from './assets/city-bg.png';
+import cityBg from './assets/city-bg-fortress.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
@@ -715,27 +715,22 @@ export default function App() {
 
           {/* ГОРОД */}
           {view === 'city' && (() => {
-            const HEX_W = 62, HEX_H = 72, CELL_SIZE = 68;
+            const HEX_W = 38, HEX_H = 44, CELL_SIZE = 40;
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
-            // Позиции: кольца 1..4 вокруг пустого центра (до 51 гекса)
             const positions: { x: number; y: number }[] = [];
-            // Кольцо 1 (6)
             for (let i = 0; i < 6; i++) {
               const a = (Math.PI / 3) * i - Math.PI / 2;
               positions.push({ x: 260 + Math.cos(a) * HEX_W, y: 250 + Math.sin(a) * HEX_H * 0.9 });
             }
-            // Кольцо 2 (12)
             for (let i = 0; i < 12; i++) {
               const a = (Math.PI / 6) * i;
               positions.push({ x: 260 + Math.cos(a) * HEX_W * 1.9, y: 250 + Math.sin(a) * HEX_H * 0.9 * 1.9 });
             }
-            // Кольцо 3 (18)
             for (let i = 0; i < 18; i++) {
               const a = (Math.PI / 9) * i;
               positions.push({ x: 260 + Math.cos(a) * HEX_W * 2.8, y: 250 + Math.sin(a) * HEX_H * 0.9 * 2.8 });
             }
-            // Кольцо 4 (15, чтобы всего было 51)
             for (let i = 0; i < 15; i++) {
               const a = (Math.PI / 7.5) * i;
               positions.push({ x: 260 + Math.cos(a) * HEX_W * 3.7, y: 250 + Math.sin(a) * HEX_H * 0.9 * 3.7 });
@@ -786,7 +781,7 @@ export default function App() {
                             clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
                             background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.30)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer',
+                            color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
                             transition: 'all 0.15s ease', boxSizing: 'border-box',
                             textShadow: '0 2px 4px rgba(0,0,0,0.9)',
                           }}
@@ -795,7 +790,7 @@ export default function App() {
                           onClick={() => { if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); } }}
                         >
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-                            {icon ? (<><span style={{ fontSize: 22 }}>{icon}</span><span style={{ fontSize: 9, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
+                            {icon ? (<><span style={{ fontSize: 16 }}>{icon}</span><span style={{ fontSize: 7, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
                           </div>
                         </div>
                       );
