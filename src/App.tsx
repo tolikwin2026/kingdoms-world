@@ -718,18 +718,27 @@ export default function App() {
             const HEX_W = 62, HEX_H = 72, CELL_SIZE = 68;
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
+            // Позиции: кольца 1..4 вокруг пустого центра (до 51 гекса)
             const positions: { x: number; y: number }[] = [];
+            // Кольцо 1 (6)
             for (let i = 0; i < 6; i++) {
               const a = (Math.PI / 3) * i - Math.PI / 2;
               positions.push({ x: 260 + Math.cos(a) * HEX_W, y: 250 + Math.sin(a) * HEX_H * 0.9 });
             }
+            // Кольцо 2 (12)
             for (let i = 0; i < 12; i++) {
               const a = (Math.PI / 6) * i;
               positions.push({ x: 260 + Math.cos(a) * HEX_W * 1.9, y: 250 + Math.sin(a) * HEX_H * 0.9 * 1.9 });
             }
+            // Кольцо 3 (18)
             for (let i = 0; i < 18; i++) {
               const a = (Math.PI / 9) * i;
               positions.push({ x: 260 + Math.cos(a) * HEX_W * 2.8, y: 250 + Math.sin(a) * HEX_H * 0.9 * 2.8 });
+            }
+            // Кольцо 4 (15, чтобы всего было 51)
+            for (let i = 0; i < 15; i++) {
+              const a = (Math.PI / 7.5) * i;
+              positions.push({ x: 260 + Math.cos(a) * HEX_W * 3.7, y: 250 + Math.sin(a) * HEX_H * 0.9 * 3.7 });
             }
             const cityPos = positions.slice(0, cityOrder.length);
 
