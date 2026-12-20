@@ -720,25 +720,22 @@ export default function App() {
 
             // ===== ЦЕНТР (ПЕРЕКРЁСТОК ДОРОГ) =====
             const CX = 265;
-            const CY = 150;
+            const CY = 245;
 
-            // Прямоугольная сетка: 9 колонок × 9 рядов, шаг по X и Y
+            // Прямоугольная сетка: 9 колонок × 9 рядов
             const STEP_X = 46;
             const STEP_Y = 42;
 
-            // Оставляем "окно" под ратушу: пропускаем ячейки, попадающие в зону ратуши
-            const TH_W = 90;  // полуширина окна под ратушу
-            const TH_H = 78;  // полувысота окна под ратушу
+            // Окно под ратушу
+            const TH_W = 90;
+            const TH_H = 78;
 
-            // Собираем все позиции сетки (9×9=81), сортируем по удалённости от центра
             const raw: { x: number; y: number; dist: number }[] = [];
             for (let row = -4; row <= 4; row++) {
               for (let col = -4; col <= 4; col++) {
                 const x = CX + col * STEP_X;
                 const y = CY + row * STEP_Y;
-                // Пропускаем ячейки внутри окна ратуши
                 if (Math.abs(col * STEP_X) < TH_W && Math.abs(row * STEP_Y) < TH_H) continue;
-                // Ограничение формой двора (эллипс), чтобы не вылезать на стены
                 const norm = (col / 4.4) ** 2 + (row / 3.4) ** 2;
                 if (norm > 1) continue;
                 const dist = col * col + row * row;
@@ -809,7 +806,7 @@ export default function App() {
                       );
                     })}
 
-                    {/* Ратуша точно на перекрёстке */}
+                    {/* Ратуша */}
                     <button
                       onClick={() => setSelectedBuilding('townhall')}
                       title="Ратуша"
