@@ -572,7 +572,6 @@ export default function App() {
       return raw ? JSON.parse(raw) : {};
     } catch { return {}; }
   });
-  const [dragging, setDragging] = useState<{ cellId: number; offsetX: number; offsetY: number } | null>(null);
   const draggingRef = useRef<{ cellId: number; offsetX: number; offsetY: number } | null>(null);
   const hexPosRef = useRef<Record<number, { x: number; y: number }>>(hexPos);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -593,7 +592,6 @@ export default function App() {
     };
     const onUp = () => {
       draggingRef.current = null;
-      setDragging(null);
     };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
@@ -612,9 +610,7 @@ export default function App() {
     const cur = hexPosRef.current[cellId] || { x: defaultX, y: defaultY };
     const offsetX = e.clientX - rect.left - cur.x;
     const offsetY = e.clientY - rect.top - cur.y;
-    const d = { cellId, offsetX, offsetY };
-    draggingRef.current = d;
-    setDragging(d);
+    draggingRef.current = { cellId, offsetX, offsetY };
   };
 
   const loadTerritory = async () => {
