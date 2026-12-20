@@ -829,7 +829,7 @@ export default function App() {
             return (
               <div style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
-                backgroundImage: `url(${cityBg})`, backgroundSize: 'cover', backgroundPosition: 'center',
+                backgroundImage: `url(${cityBg})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box',
               }}>
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
