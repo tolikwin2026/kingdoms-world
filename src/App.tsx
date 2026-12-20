@@ -549,6 +549,8 @@ export default function App() {
   const [gStepX, setGStepX] = useState(48);
   const [gStepY, setGStepY] = useState(44);
   const [gCell, setGCell] = useState(44);
+  const [gSkew, setGSkew] = useState(0);
+  const [gTopShrink, setGTopShrink] = useState(0);
   const [showCoords, setShowCoords] = useState(false);
 
   const loadTerritory = async () => {
@@ -716,7 +718,7 @@ export default function App() {
 
       {/* === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ (ВРЕМЕННАЯ) === */}
       {view === 'city' && (
-        <div style={{ position: 'absolute', top: 52, right: 12, zIndex: 50, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 200 }}>
+        <div style={{ position: 'absolute', top: 52, right: 12, zIndex: 50, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 210 }}>
           <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Настройка сетки</div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
             <button onClick={() => setGCX(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
@@ -736,12 +738,21 @@ export default function App() {
             <button onClick={() => setGCell(v => Math.max(24, v - 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>мельче</button>
             <button onClick={() => setGCell(v => Math.min(64, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>крупнее</button>
           </div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setGSkew(v => v - 2)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>наклон ←</button>
+            <button onClick={() => setGSkew(v => v + 2)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>наклон →</button>
+          </div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setGTopShrink(v => v - 2)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>верх уже</button>
+            <button onClick={() => setGTopShrink(v => v + 2)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>верх шире</button>
+          </div>
           <button onClick={() => setShowCoords(!showCoords)} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Показать координаты</button>
           {showCoords && (
             <div style={{ background: '#0e1a14', borderRadius: 6, padding: 8, fontSize: 11, color: '#a8d8b8', userSelect: 'all', lineHeight: 1.6 }}>
               CX = {gCX}, CY = {gCY}<br />
               STEP_X = {gStepX}, STEP_Y = {gStepY}<br />
-              CELL_SIZE = {gCell}
+              CELL_SIZE = {gCell}<br />
+              SKEW = {gSkew}, TOP_SHRINK = {gTopShrink}
             </div>
           )}
         </div>
@@ -769,7 +780,7 @@ export default function App() {
               for (let col = 0; col < COLS; col++) {
                 const isCenter = CENTER_COLS.includes(col) && CENTER_ROWS.includes(row);
                 if (isCenter) continue;
-                const x = CX + (col - (COLS - 1) / 2) * STEP_X;
+                const x = CX + (col - (COLS - 1) / 2) * STEP_X + (row - (ROWS - 1) / 2) * gSkew + (col - 4) * (row - 3) * gTopShrink * 0.01;
                 const y = CY + (row - (ROWS - 1) / 2) * STEP_Y;
                 const dc = Math.abs(col - 4);
                 const dr = Math.abs(row - 3);
