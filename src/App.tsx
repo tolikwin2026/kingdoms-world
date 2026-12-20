@@ -719,30 +719,34 @@ export default function App() {
             const HEX_W = 48, HEX_H = 56, CELL_SIZE = 51;
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
-            // Центр — перекрёсток дорог (подобран по скриншоту)
-            const CX = 280;
-            const CY = 305;
+            // Центр — перекрёсток дорог (чуть выше и левее, чем в прошлой версии)
+            const CX = 250;
+            const CY = 250;
+
+            // Горизонтальный эллипс: по X тянем сильнее, по Y сжимаем
+            const SX = 1.0;
+            const SY = 0.58;
 
             const positions: { x: number; y: number }[] = [];
-            // 1-е кольцо: 6 гексов (радиус 1.6)
+            // 1-е кольцо: 6 гексов (радиус 1.7)
             for (let i = 0; i < 6; i++) {
               const a = (Math.PI / 3) * i - Math.PI / 2;
-              positions.push({ x: CX + Math.cos(a) * HEX_W * 1.6, y: CY + Math.sin(a) * HEX_H * 0.9 * 1.6 });
+              positions.push({ x: CX + Math.cos(a) * HEX_W * 1.7 * SX, y: CY + Math.sin(a) * HEX_H * 1.7 * SY });
             }
-            // 2-е кольцо: 12 гексов (радиус 2.6)
+            // 2-е кольцо: 12 гексов (радиус 2.7)
             for (let i = 0; i < 12; i++) {
               const a = (Math.PI / 6) * i;
-              positions.push({ x: CX + Math.cos(a) * HEX_W * 2.6, y: CY + Math.sin(a) * HEX_H * 0.9 * 2.6 });
+              positions.push({ x: CX + Math.cos(a) * HEX_W * 2.7 * SX, y: CY + Math.sin(a) * HEX_H * 2.7 * SY });
             }
-            // 3-е кольцо: 18 гексов (радиус 3.6)
+            // 3-е кольцо: 18 гексов (радиус 3.7)
             for (let i = 0; i < 18; i++) {
               const a = (Math.PI / 9) * i;
-              positions.push({ x: CX + Math.cos(a) * HEX_W * 3.6, y: CY + Math.sin(a) * HEX_H * 0.9 * 3.6 });
+              positions.push({ x: CX + Math.cos(a) * HEX_W * 3.7 * SX, y: CY + Math.sin(a) * HEX_H * 3.7 * SY });
             }
-            // 4-е кольцо: 15 гексов (радиус 4.5, но ограничено формой двора)
+            // 4-е кольцо: 15 гексов (радиус 4.7)
             for (let i = 0; i < 15; i++) {
               const a = (Math.PI / 7.5) * i;
-              positions.push({ x: CX + Math.cos(a) * HEX_W * 4.5, y: CY + Math.sin(a) * HEX_H * 0.9 * 4.5 });
+              positions.push({ x: CX + Math.cos(a) * HEX_W * 4.7 * SX, y: CY + Math.sin(a) * HEX_H * 4.7 * SY });
             }
             const cityPos = positions.slice(0, cityOrder.length);
 
