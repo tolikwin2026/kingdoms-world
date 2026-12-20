@@ -9,17 +9,19 @@ import orcImg from './assets/orc.png';
 import cityBg from './assets/city-bg-fortress.png';
 import townhallImg from './assets/townhall-new.png';
 
-// === НОВЫЕ КАРТИНКИ-ИКОНКИ ===
+// === КАРТИНКИ-ИКОНКИ ЗДАНИЙ ===
 import iconSawmill from './assets/icon-sawmill.png';
 import iconQuarry from './assets/icon-quarry.png';
 import iconGoldmine from './assets/icon-goldmine.png';
 import iconWarehouse from './assets/icon-warehouse.png';
 import iconFarm from './assets/icon-farm.png';
+import iconAlchemist from './assets/icon-alchemist.png';
+import iconSteelmine from './assets/icon-steelmine.png';
 import iconSteel from './assets/icon-steel.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
-type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist';
+type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine';
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
 type NavTab = 'city' | 'map' | 'army' | 'ratings' | 'messages' | 'missions' | 'shop' | 'science' | 'settings' | 'fullscreen';
@@ -58,13 +60,14 @@ const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonu
 
 const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Record<string, number> }> = {
   townhall:  { name: 'Ратуша',        desc: 'Увеличивает лимит построек', cost: { wood: 100, stone: 80, gold: 50 } },
-  sawmill:   { name: 'Лесопилка',     desc: '+8 дерева/тик',              cost: { wood: 60,  stone: 40 } },
-  quarry:    { name: 'Карьер',         desc: '+6 камня/тик',               cost: { wood: 60,  stone: 40 } },
-  farm:      { name: 'Ферма',         desc: '+10 еды/тик',                cost: { wood: 50,  stone: 30 } },
-  goldmine:  { name: 'Золотая шахта', desc: '+6 золота/тик',              cost: { wood: 80,  stone: 60 } },
+  sawmill:   { name: 'Лесопилка',     desc: '+30 дерева/час (+30 за уровень)', cost: { wood: 60,  stone: 40 } },
+  quarry:    { name: 'Карьер',         desc: '+30 камня/час (+30 за уровень)', cost: { wood: 60,  stone: 40 } },
+  farm:      { name: 'Ферма',         desc: '+15 еды/час (+15 за уровень)', cost: { wood: 50,  stone: 30 } },
+  goldmine:  { name: 'Золотая шахта', desc: '+50 золота/час (+50 за уровень)', cost: { wood: 80,  stone: 60 } },
+  steelmine: { name: 'Стальная шахта', desc: '+5 стали/час (+5 за уровень)', cost: { wood: 100, stone: 90, gold: 60 } },
   barracks:  { name: 'Казарма',       desc: 'Позволяет нанимать войска',  cost: { wood: 120, stone: 100, gold: 80 } },
-  warehouse: { name: 'Склад',         desc: 'Увеличивает лимит хранения', cost: { wood: 70,  stone: 50 } },
-  alchemist: { name: 'Лаборатория',   desc: '+4 науки/тик',               cost: { wood: 100, stone: 80, gold: 60 } },
+  warehouse: { name: 'Склад',         desc: 'Лимит хранения всех ресурсов: +100% на 1 ур., +50% за уровень', cost: { wood: 70,  stone: 50 } },
+  alchemist: { name: 'Лаборатория',   desc: '+5 науки/час (+15 за уровень)', cost: { wood: 100, stone: 80, gold: 60 } },
 };
 
 const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
@@ -74,7 +77,7 @@ const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
 };
 
 const RESOURCE_NAMES: Record<string, string> = {
-  gold: 'Золото', wood: 'Дерево', stone: 'Камень', food: 'Еда', science: 'Наука',
+  gold: 'Золото', wood: 'Дерево', stone: 'Камень', food: 'Еда', science: 'Наука', steel: 'Сталь',
 };
 
 async function api(path: string, method = 'GET', body?: any, token?: string) {
@@ -99,38 +102,34 @@ function FoodIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 18 Q5 8 12 6 Q19 8 19 18" fill="#d9a441" stroke="#8a6d1a" strokeWidth="2" /><path d="M12 6 V18 M8 10 Q12 8 16 10 M7 14 Q12 12 17 14" stroke="#8a6d1a" strokeWidth="1.5" fill="none" /></svg>;
 }
 
-// === ИКОНКИ ЗДАНИЙ: PNG + временный SVG для казармы/лаборатории ===
+// === ИКОНКИ ЗДАНИЙ: PNG ===
 const BUILDING_IMAGE: Partial<Record<BuildingKey, string>> = {
   sawmill: iconSawmill,
   quarry: iconQuarry,
   goldmine: iconGoldmine,
+  steelmine: iconSteelmine,
   warehouse: iconWarehouse,
   farm: iconFarm,
+  alchemist: iconAlchemist,
 };
 
-function BuildingVisual({ type, size = 24 }: { type: BuildingKey; size?: number }) {
+function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey; size?: number; forHex?: boolean }) {
   const img = BUILDING_IMAGE[type];
   if (img) {
-    return <img src={img} alt={type} draggable={false} style={{ width: size, height: size, objectFit: 'contain', pointerEvents: 'none', display: 'block' }} />;
-  }
-  // Временные SVG для казармы и лаборатории
-  if (type === 'barracks') {
     return (
-      <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
-        <path d="M32 8 L50 16 L50 36 Q32 56 14 36 L14 16 Z" fill="#8a8f99" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M32 14 L44 20 L44 34 Q32 46 20 34 L20 20 Z" fill="#8a3a2a" stroke="#2a1a0a" strokeWidth="1.5" strokeLinejoin="round" />
-        <path d="M8 54 L20 20 L24 22 L12 56 Z" fill="#e0e5ec" stroke="#2a1a0a" strokeWidth="1.5" strokeLinejoin="round" />
-        <path d="M56 54 L44 20 L40 22 L52 56 Z" fill="#e0e5ec" stroke="#2a1a0a" strokeWidth="1.5" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  if (type === 'alchemist') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
-        <path d="M26 8 H38 V14 H26 Z" fill="#c0c5cc" stroke="#2a1a0a" strokeWidth="2" />
-        <path d="M28 14 Q28 22 20 30 Q14 38 20 46 Q26 54 32 54 Q38 54 44 46 Q50 38 44 30 Q36 22 36 14 Z" fill="#e0f0f8" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M22 42 Q22 48 32 48 Q42 48 42 42 Q40 36 32 36 Q24 36 22 42 Z" fill="#2a7a4a" />
-      </svg>
+      <img
+        src={img}
+        alt={type}
+        draggable={false}
+        style={{
+          width: size,
+          height: size,
+          objectFit: 'contain',
+          pointerEvents: 'none',
+          display: 'block',
+          filter: forHex ? 'drop-shadow(0 3px 6px rgba(0,0,0,0.75))' : 'none',
+        }}
+      />
     );
   }
   if (type === 'townhall') {
@@ -978,34 +977,58 @@ export default function App() {
                       const y = saved ? saved.y : pos.y;
                       const hasBuilding = !!cell.building_id;
                       const bType = cell.building_type as BuildingKey | undefined;
+                      const hexStyle: React.CSSProperties = {
+                        position: 'absolute', left: x - CELL_SIZE / 2, top: y - CELL_SIZE / 2,
+                        width: CELL_SIZE, height: CELL_SIZE,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        color: '#fff', fontSize: 12, fontWeight: 700,
+                        cursor: dragMode ? 'grab' : 'pointer',
+                        transition: 'all 0.15s ease', boxSizing: 'border-box',
+                        textShadow: '0 2px 4px rgba(0,0,0,0.9)',
+                        zIndex: dragMode ? 100 : 1,
+                        outline: dragMode ? '2px solid rgba(126,200,227,0.8)' : 'none',
+                      };
+                      if (hasBuilding) {
+                        // Занятый гекс: крупная картинка здания, без обрезки, с подложкой
+                        return (
+                          <div key={cell.id}
+                            title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
+                            style={{ ...hexStyle, background: 'transparent', clipPath: 'none' }}
+                            onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
+                            onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
+                            onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, pos.x, pos.y); }}
+                            onClick={() => {
+                              if (dragMode) return;
+                              if (bType) setSelectedBuilding(bType);
+                            }}
+                          >
+                            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+                              <div style={{ width: CELL_SIZE * 1.1, height: CELL_SIZE * 1.1, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 80%)' }} />
+                            </div>
+                            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
+                              {bType ? (<BuildingVisual type={bType} size={Math.round(CELL_SIZE * 0.95)} forHex />) : null}
+                              <span style={{ fontSize: 8, color: '#ffe07a', fontWeight: 700, textShadow: '0 1px 3px rgba(0,0,0,0.95)', marginTop: 1 }}>ур.{cell.building_level ?? 1}</span>
+                            </div>
+                          </div>
+                        );
+                      }
+                      // Пустой гекс: обычный шестиугольник
                       return (
                         <div key={cell.id}
-                          title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
+                          title={`Ячейка #${cell.cell_number}`}
                           style={{
-                            position: 'absolute', left: x - CELL_SIZE / 2, top: y - CELL_SIZE / 2,
-                            width: CELL_SIZE, height: CELL_SIZE,
+                            ...hexStyle,
                             clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                            background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.18)',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            color: '#fff', fontSize: 12, fontWeight: 700,
-                            cursor: dragMode ? 'grab' : 'pointer',
-                            transition: 'all 0.15s ease', boxSizing: 'border-box',
-                            textShadow: '0 2px 4px rgba(0,0,0,0.9)',
-                            zIndex: dragMode ? 100 : 1,
-                            outline: dragMode ? '2px solid rgba(126,200,227,0.8)' : 'none',
+                            background: 'rgba(20,14,8,0.18)',
                           }}
-                          onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(255,224,122,0.40)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
-                          onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.18)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
+                          onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(255,224,122,0.40)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
+                          onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(20,14,8,0.18)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
                           onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, pos.x, pos.y); }}
                           onClick={() => {
                             if (dragMode) return;
-                            if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); }
+                            setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y });
                           }}
-                        >
-                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-                            {bType ? (<><BuildingVisual type={bType} size={Math.round(CELL_SIZE * 0.72)} /><span style={{ fontSize: 7, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
-                          </div>
-                        </div>
+                        />
                       );
                     })}
 
@@ -1055,33 +1078,59 @@ export default function App() {
                           const centerY = saved ? saved.y : defaultY;
                           const hasBuilding = !!cell.building_id;
                           const bType = cell.building_type as BuildingKey | undefined;
+                          if (hasBuilding) {
+                            return (
+                              <div key={cell.id}
+                                title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
+                                style={{
+                                  position: 'absolute', left: centerX - cellSize / 2, top: centerY - cellSize / 2,
+                                  width: cellSize, height: cellSize,
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                  cursor: dragMode ? 'grab' : 'pointer',
+                                  transition: 'all 0.15s ease', boxSizing: 'border-box',
+                                  zIndex: dragMode ? 100 : 1,
+                                  outline: dragMode ? '2px solid rgba(126,200,227,0.8)' : 'none',
+                                }}
+                                onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
+                                onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
+                                onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, defaultX, defaultY); }}
+                                onClick={() => {
+                                  if (dragMode) return;
+                                  if (bType) setSelectedBuilding(bType);
+                                }}
+                              >
+                                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+                                  <div style={{ width: cellSize * 1.1, height: cellSize * 1.1, borderRadius: '50%', background: 'radial-gradient(circle, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 80%)' }} />
+                                </div>
+                                <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
+                                  {bType ? (<BuildingVisual type={bType} size={Math.round(cellSize * 0.95)} forHex />) : null}
+                                  <span style={{ fontSize: 8, color: '#ffe07a', fontWeight: 700, textShadow: '0 1px 3px rgba(0,0,0,0.95)', marginTop: 1 }}>ур.{cell.building_level ?? 1}</span>
+                                </div>
+                              </div>
+                            );
+                          }
                           return (
                             <div key={cell.id}
-                              title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
+                              title={`Ячейка #${cell.cell_number}`}
                               style={{
                                 position: 'absolute', left: centerX - cellSize / 2, top: centerY - cellSize / 2,
                                 width: cellSize, height: cellSize,
                                 clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                                background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,40,20,0.30)',
+                                background: 'rgba(20,40,20,0.30)',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                color: '#fff', fontSize: 12, fontWeight: 700,
                                 cursor: dragMode ? 'grab' : 'pointer',
                                 transition: 'all 0.15s ease', boxSizing: 'border-box',
                                 zIndex: dragMode ? 100 : 1,
                                 outline: dragMode ? '2px solid rgba(126,200,227,0.8)' : 'none',
                               }}
-                              onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(143,209,143,0.45)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
-                              onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,40,20,0.30)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
+                              onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(143,209,143,0.45)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
+                              onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(20,40,20,0.30)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
                               onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, defaultX, defaultY); }}
                               onClick={() => {
                                 if (dragMode) return;
-                                if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); }
+                                setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y });
                               }}
-                            >
-                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-                                {bType ? (<><BuildingVisual type={bType} size={Math.round(cellSize * 0.72)} /><span style={{ fontSize: 7, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
-                              </div>
-                            </div>
+                            />
                           );
                         })}
                       </div>
@@ -1154,7 +1203,7 @@ export default function App() {
           <div onClick={() => setSelectedBuilding(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(440px, 92vw)', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <div><BuildingVisual type={selectedBuilding} size={44} /></div>
+                <div><BuildingVisual type={selectedBuilding} size={72} /></div>
                 <div style={{ fontSize: 20, color: '#e8c547', fontWeight: 700 }}>{info.name}</div>
               </div>
               <div style={{ fontSize: 13, color: '#a89878', marginBottom: 12 }}>Уровень {b.level}</div>
@@ -1174,11 +1223,11 @@ export default function App() {
               <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center' }}>Что построить на ячейке #{buildMenu.cellNumber}?</div>
               {error && <div style={{ color: '#ffb0a0', fontSize: 12, marginBottom: 8, textAlign: 'center' }}>{error}</div>}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {(Object.keys(BUILDING_NAMES) as BuildingKey[]).filter(k => k !== 'townhall').map(k => {
+                {(Object.keys(BUILDING_NAMES) as BuildingKey[]).filter(k => k !== 'townhall' && k !== 'barracks').map(k => {
                   const info = BUILDING_NAMES[k];
                   return (
                     <button key={k} disabled={loading} onClick={() => handleBuild(k, buildMenu.localX, buildMenu.localY)} style={{ padding: '10px 14px', background: 'rgba(30,22,16,0.9)', border: '2px solid #c9a227', borderRadius: 10, color: '#f0e6d2', fontFamily: 'Georgia, serif', textAlign: 'left', cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div style={{ flexShrink: 0 }}><BuildingVisual type={k} size={34} /></div>
+                      <div style={{ flexShrink: 0 }}><BuildingVisual type={k} size={56} /></div>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 14, fontWeight: 700, color: '#e8c547' }}>{info.name}</div>
                         <div style={{ fontSize: 11, color: '#a89878' }}>{info.desc}</div>
