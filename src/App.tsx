@@ -797,18 +797,11 @@ export default function App() {
                       );
                     })}
 
-                    <div style={{
-                      position: 'absolute', left: CX - 72, top: CY + 56,
-                      width: 144, height: 36, borderRadius: '50%',
-                      background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 75%)',
-                      zIndex: 4, pointerEvents: 'none',
-                    }} />
-
                     <button
                       onClick={() => setSelectedBuilding('townhall')}
                       title="Ратуша"
                       style={{
-                        position: 'absolute', left: CX - 75, top: CY - 75,
+                        position: 'absolute', left: CX - 75, top: CY - 55,
                         width: 150, height: 150, padding: 0, border: 'none', background: 'transparent',
                         cursor: 'pointer', transition: 'transform 0.15s ease, filter 0.15s ease', zIndex: 5,
                       }}
