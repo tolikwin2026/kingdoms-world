@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import WorldMap from './components/WorldMap';
 import castleVideo from './assets/castle.mp4';
 import raceBg from './assets/race-bg.jpg';
@@ -451,6 +451,7 @@ function GameBottomPanel({
   onNav, onLogout, onPickRegion,
   cityOpen, setCityOpen,
   settingsOpen, setSettingsOpen,
+  dragMode, setDragMode,
 }: {
   view: string;
   selectedRegion: number;
@@ -463,13 +464,15 @@ function GameBottomPanel({
   setCityOpen: (v: boolean) => void;
   settingsOpen: boolean;
   setSettingsOpen: (v: boolean) => void;
+  dragMode: boolean;
+  setDragMode: (v: boolean) => void;
 }) {
   const smallBtn = (label: string, icon: string, onClick: () => void, active = false) => (
     <button onClick={onClick} title={label} style={{ width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 18, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</button>
   );
 
-  const bigBtn = (label: string, icon: string, onClick: () => void) => (
-    <button onClick={onClick} title={label} style={{ width: 84, height: 56, borderRadius: 10, border: '2px solid #c9a227', background: 'linear-gradient(180deg, #4a3a22, #2a1e10)', color: '#ffe07a', fontSize: 20, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.55)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+  const bigBtn = (label: string, icon: string, onClick: () => void, active = false) => (
+    <button onClick={onClick} title={label} style={{ width: 84, height: 56, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #4a3a22, #2a1e10)', color: active ? '#1a1410' : '#ffe07a', fontSize: 20, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.55)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
       <span>{icon}</span>
       <span style={{ fontSize: 9, letterSpacing: 0.4 }}>{label}</span>
     </button>
@@ -513,7 +516,7 @@ function GameBottomPanel({
         {smallBtn('Рейтинг', '🏆', () => onNav('ratings'))}
         {smallBtn('Сетка', '▦', () => setCityOpen(!cityOpen), cityOpen)}
 
-        {bigBtn('Сообщение', '✉', () => onNav('messages'))}
+        {bigBtn('Двигать', '✉', () => setDragMode(!dragMode), dragMode)}
         {bigBtn('Миссии', '📜', () => onNav('missions'))}
         {bigBtn('Магазин', '🛒', () => onNav('shop'))}
         {bigBtn('Наука', '🔬', () => onNav('science'))}
@@ -560,6 +563,59 @@ export default function App() {
   const [thCX, setThCX] = useState(295);
   const [thCY, setThCY] = useState(215);
   const [thSize, setThSize] = useState(150);
+
+  // === РЕЖИМ ПЕРЕТАСКИВАНИЯ ГЕКСОВ ===
+  const [dragMode, setDragMode] = useState(false);
+  const [hexPos, setHexPos] = useState<Record<number, { x: number; y: number }>>(() => {
+    try {
+      const raw = localStorage.getItem('hexPositions');
+      return raw ? JSON.parse(raw) : {};
+    } catch { return {}; }
+  });
+  const [dragging, setDragging] = useState<{ cellId: number; offsetX: number; offsetY: number } | null>(null);
+  const draggingRef = useRef<{ cellId: number; offsetX: number; offsetY: number } | null>(null);
+  const hexPosRef = useRef<Record<number, { x: number; y: number }>>(hexPos);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    hexPosRef.current = hexPos;
+    try { localStorage.setItem('hexPositions', JSON.stringify(hexPos)); } catch {}
+  }, [hexPos]);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      const d = draggingRef.current;
+      if (!d || !containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const x = e.clientX - rect.left - d.offsetX;
+      const y = e.clientY - rect.top - d.offsetY;
+      setHexPos(prev => ({ ...prev, [d.cellId]: { x, y } }));
+    };
+    const onUp = () => {
+      draggingRef.current = null;
+      setDragging(null);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
+
+  const startDrag = (cellId: number, e: React.MouseEvent, defaultX: number, defaultY: number) => {
+    if (!dragMode) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const cur = hexPosRef.current[cellId] || { x: defaultX, y: defaultY };
+    const offsetX = e.clientX - rect.left - cur.x;
+    const offsetY = e.clientY - rect.top - cur.y;
+    const d = { cellId, offsetX, offsetY };
+    draggingRef.current = d;
+    setDragging(d);
+  };
 
   const loadTerritory = async () => {
     try {
@@ -786,15 +842,23 @@ export default function App() {
             <button onClick={() => setThSize(v => Math.min(260, v + 10))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>больше</button>
           </div>
           <button onClick={() => { setThCX(295); setThCY(215); setThSize(150); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сброс ратуши</button>
+          <button onClick={() => { setHexPos({}); try { localStorage.removeItem('hexPositions'); } catch {} }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сбросить все гексы</button>
           <div style={{ background: '#0e1a14', borderRadius: 6, padding: 8, fontSize: 11, color: '#a8d8b8', userSelect: 'all', lineHeight: 1.6 }}>
             TH_CX = {thCX}, TH_CY = {thCY}<br />
-            TH_SIZE = {thSize}
+            TH_SIZE = {thSize}<br />
+            Сдвинуто гексов: {Object.keys(hexPos).length}
           </div>
         </div>
       )}
 
+      {dragMode && view === 'city' && (
+        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 50, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#7ec8e3', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(126,200,227,0.5)' }}>
+          ✋ Режим перетаскивания: бери гекс мышкой и двигай
+        </div>
+      )}
+
       <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 44px)' : '100vh', display: 'flex' }}>
-        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }} ref={containerRef}>
 
           {view === 'city' && (() => {
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
@@ -871,6 +935,9 @@ export default function App() {
                     {cityOrder.map((cell, i) => {
                       const pos = positions[i];
                       if (!pos) return null;
+                      const saved = hexPos[cell.id];
+                      const x = saved ? saved.x : pos.x;
+                      const y = saved ? saved.y : pos.y;
                       const hasBuilding = !!cell.building_id;
                       const bType = cell.building_type as BuildingKey | undefined;
                       const icon = bType ? BUILDING_ICONS[bType] : null;
@@ -878,18 +945,25 @@ export default function App() {
                         <div key={cell.id}
                           title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
                           style={{
-                            position: 'absolute', left: pos.x - CELL_SIZE / 2, top: pos.y - CELL_SIZE / 2,
+                            position: 'absolute', left: x - CELL_SIZE / 2, top: y - CELL_SIZE / 2,
                             width: CELL_SIZE, height: CELL_SIZE,
                             clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
                             background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.18)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                            color: '#fff', fontSize: 12, fontWeight: 700,
+                            cursor: dragMode ? 'grab' : 'pointer',
                             transition: 'all 0.15s ease', boxSizing: 'border-box',
                             textShadow: '0 2px 4px rgba(0,0,0,0.9)',
+                            zIndex: dragMode ? 100 : 1,
+                            outline: dragMode ? '2px solid rgba(126,200,227,0.8)' : 'none',
                           }}
-                          onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(255,224,122,0.40)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
-                          onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.18)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
-                          onClick={() => { if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); } }}
+                          onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(255,224,122,0.40)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
+                          onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.18)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
+                          onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, pos.x, pos.y); }}
+                          onClick={() => {
+                            if (dragMode) return;
+                            if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); }
+                          }}
                         >
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
                             {icon ? (<><span style={{ fontSize: 16 }}>{icon}</span><span style={{ fontSize: 7, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
@@ -937,8 +1011,11 @@ export default function App() {
                         {cells.map((cell, j) => {
                           const p = cluster8[j];
                           const cellSize = 46;
-                          const centerX = 130 + p.x * (cellSize * 0.86);
-                          const centerY = 100 + p.y * (cellSize * 0.9);
+                          const defaultX = 130 + p.x * (cellSize * 0.86);
+                          const defaultY = 100 + p.y * (cellSize * 0.9);
+                          const saved = hexPos[cell.id];
+                          const centerX = saved ? saved.x : defaultX;
+                          const centerY = saved ? saved.y : defaultY;
                           const hasBuilding = !!cell.building_id;
                           const bType = cell.building_type as BuildingKey | undefined;
                           const icon = bType ? BUILDING_ICONS[bType] : null;
@@ -951,12 +1028,19 @@ export default function App() {
                                 clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
                                 background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,40,20,0.30)',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                                color: '#fff', fontSize: 12, fontWeight: 700,
+                                cursor: dragMode ? 'grab' : 'pointer',
                                 transition: 'all 0.15s ease', boxSizing: 'border-box',
+                                zIndex: dragMode ? 100 : 1,
+                                outline: dragMode ? '2px solid rgba(126,200,227,0.8)' : 'none',
                               }}
-                              onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(143,209,143,0.45)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
-                              onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,40,20,0.30)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
-                              onClick={() => { if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); } }}
+                              onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(143,209,143,0.45)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
+                              onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,40,20,0.30)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
+                              onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, defaultX, defaultY); }}
+                              onClick={() => {
+                                if (dragMode) return;
+                                if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); }
+                              }}
                             >
                               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
                                 {icon ? (<><span style={{ fontSize: 16 }}>{icon}</span><span style={{ fontSize: 7, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
@@ -1022,6 +1106,8 @@ export default function App() {
         setCityOpen={setCityOpen}
         settingsOpen={settingsOpen}
         setSettingsOpen={setSettingsOpen}
+        dragMode={dragMode}
+        setDragMode={setDragMode}
       />
 
       {selectedBuilding && (() => {
