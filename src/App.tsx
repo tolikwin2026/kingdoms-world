@@ -713,28 +713,31 @@ export default function App() {
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
             const CX = 295;
-            const CY = 205;
+            const CY = 215;
 
-            const STEP_X = 46;
-            const STEP_Y = 42;
+            const COLS = 9;
+            const ROWS = 7;
+            const STEP_X = 48;
+            const STEP_Y = 44;
 
-            const TH_W = 95;
-            const TH_H = 95;
+            const CENTER_COLS = [3, 4, 5];
+            const CENTER_ROWS = [2, 3, 4];
 
-            const raw: { x: number; y: number; dist: number }[] = [];
-            for (let row = -4; row <= 4; row++) {
-              for (let col = -4; col <= 4; col++) {
-                const x = CX + col * STEP_X;
-                const y = CY + row * STEP_Y;
-                if (Math.abs(col * STEP_X) < TH_W && Math.abs(row * STEP_Y) < TH_H) continue;
-                const norm = (col / 5.8) ** 2 + (row / 4.8) ** 2;
-                if (norm > 1) continue;
-                const dist = col * col + row * row;
-                raw.push({ x, y, dist });
+            const slots: { x: number; y: number; dist: number }[] = [];
+            for (let row = 0; row < ROWS; row++) {
+              for (let col = 0; col < COLS; col++) {
+                const isCenter = CENTER_COLS.includes(col) && CENTER_ROWS.includes(row);
+                if (isCenter) continue;
+                const x = CX + (col - (COLS - 1) / 2) * STEP_X;
+                const y = CY + (row - (ROWS - 1) / 2) * STEP_Y;
+                const dc = Math.abs(col - 4);
+                const dr = Math.abs(row - 3);
+                const dist = dc * dc + dr * dr;
+                slots.push({ x, y, dist });
               }
             }
-            raw.sort((a, b) => a.dist - b.dist);
-            const positions = raw.slice(0, cityOrder.length);
+            slots.sort((a, b) => a.dist - b.dist);
+            const positions = slots.slice(0, cityOrder.length);
 
             const settlementsGroups = settlements.map((s, idx) => {
               const sCells = settlementCells
