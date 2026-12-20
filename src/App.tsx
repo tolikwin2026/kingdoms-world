@@ -797,18 +797,31 @@ export default function App() {
                       );
                     })}
 
+                    {/* Тень-контакт под ратушей */}
+                    <div style={{
+                      position: 'absolute',
+                      left: CX - 70,
+                      top: CY + 48,
+                      width: 140,
+                      height: 24,
+                      borderRadius: '50%',
+                      background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 45%, rgba(0,0,0,0) 80%)',
+                      zIndex: 4,
+                      pointerEvents: 'none',
+                    }} />
+
                     <button
                       onClick={() => setSelectedBuilding('townhall')}
                       title="Ратуша"
                       style={{
-                        position: 'absolute', left: CX - 75, top: CY - 55,
-                        width: 150, height: 150, padding: 0, border: 'none', background: 'transparent',
+                        position: 'absolute', left: CX - 85, top: CY - 40,
+                        width: 170, height: 170, padding: 0, border: 'none', background: 'transparent',
                         cursor: 'pointer', transition: 'transform 0.15s ease, filter 0.15s ease', zIndex: 5,
                       }}
                       onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.06)'; e.currentTarget.style.filter = 'drop-shadow(0 0 16px rgba(255,224,122,0.9))'; }}
                       onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.filter = 'none'; }}
                     >
-                      <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', filter: 'drop-shadow(0 8px 16px rgba(0,0,0,0.6))' }} />
+                      <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
                     </button>
                   </div>
                 </div>
