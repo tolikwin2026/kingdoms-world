@@ -716,39 +716,37 @@ export default function App() {
 
           {/* ГОРОД */}
           {view === 'city' && (() => {
-            const HEX_W = 48, HEX_H = 56, CELL_SIZE = 51;
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
-            // Центр — перекрёсток дорог (чуть выше и левее, чем в прошлой версии)
-            const CX = 250;
-            const CY = 250;
+            // ===== ЦЕНТР (ПЕРЕКРЁСТОК ДОРОГ) =====
+            const CX = 265;
+            const CY = 150;
 
-            // Горизонтальный эллипс: по X тянем сильнее, по Y сжимаем
-            const SX = 1.0;
-            const SY = 0.58;
+            // Прямоугольная сетка: 9 колонок × 9 рядов, шаг по X и Y
+            const STEP_X = 46;
+            const STEP_Y = 42;
 
-            const positions: { x: number; y: number }[] = [];
-            // 1-е кольцо: 6 гексов (радиус 1.7)
-            for (let i = 0; i < 6; i++) {
-              const a = (Math.PI / 3) * i - Math.PI / 2;
-              positions.push({ x: CX + Math.cos(a) * HEX_W * 1.7 * SX, y: CY + Math.sin(a) * HEX_H * 1.7 * SY });
+            // Оставляем "окно" под ратушу: пропускаем ячейки, попадающие в зону ратуши
+            const TH_W = 90;  // полуширина окна под ратушу
+            const TH_H = 78;  // полувысота окна под ратушу
+
+            // Собираем все позиции сетки (9×9=81), сортируем по удалённости от центра
+            const raw: { x: number; y: number; dist: number }[] = [];
+            for (let row = -4; row <= 4; row++) {
+              for (let col = -4; col <= 4; col++) {
+                const x = CX + col * STEP_X;
+                const y = CY + row * STEP_Y;
+                // Пропускаем ячейки внутри окна ратуши
+                if (Math.abs(col * STEP_X) < TH_W && Math.abs(row * STEP_Y) < TH_H) continue;
+                // Ограничение формой двора (эллипс), чтобы не вылезать на стены
+                const norm = (col / 4.4) ** 2 + (row / 3.4) ** 2;
+                if (norm > 1) continue;
+                const dist = col * col + row * row;
+                raw.push({ x, y, dist });
+              }
             }
-            // 2-е кольцо: 12 гексов (радиус 2.7)
-            for (let i = 0; i < 12; i++) {
-              const a = (Math.PI / 6) * i;
-              positions.push({ x: CX + Math.cos(a) * HEX_W * 2.7 * SX, y: CY + Math.sin(a) * HEX_H * 2.7 * SY });
-            }
-            // 3-е кольцо: 18 гексов (радиус 3.7)
-            for (let i = 0; i < 18; i++) {
-              const a = (Math.PI / 9) * i;
-              positions.push({ x: CX + Math.cos(a) * HEX_W * 3.7 * SX, y: CY + Math.sin(a) * HEX_H * 3.7 * SY });
-            }
-            // 4-е кольцо: 15 гексов (радиус 4.7)
-            for (let i = 0; i < 15; i++) {
-              const a = (Math.PI / 7.5) * i;
-              positions.push({ x: CX + Math.cos(a) * HEX_W * 4.7 * SX, y: CY + Math.sin(a) * HEX_H * 4.7 * SY });
-            }
-            const cityPos = positions.slice(0, cityOrder.length);
+            raw.sort((a, b) => a.dist - b.dist);
+            const positions = raw.slice(0, cityOrder.length);
 
             const settlementsGroups = settlements.map((s, idx) => {
               const sCells = settlementCells
@@ -771,6 +769,8 @@ export default function App() {
               { right: 20, bottom: 20 },
             ];
 
+            const CELL_SIZE = 44;
+
             return (
               <div style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
@@ -780,7 +780,7 @@ export default function App() {
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <div style={{ position: 'relative', width: 520, height: 500 }}>
                     {cityOrder.map((cell, i) => {
-                      const pos = cityPos[i];
+                      const pos = positions[i];
                       if (!pos) return null;
                       const hasBuilding = !!cell.building_id;
                       const bType = cell.building_type as BuildingKey | undefined;
@@ -792,30 +792,30 @@ export default function App() {
                             position: 'absolute', left: pos.x - CELL_SIZE / 2, top: pos.y - CELL_SIZE / 2,
                             width: CELL_SIZE, height: CELL_SIZE,
                             clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                            background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.30)',
+                            background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.32)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
                             transition: 'all 0.15s ease', boxSizing: 'border-box',
                             textShadow: '0 2px 4px rgba(0,0,0,0.9)',
                           }}
-                          onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(255,224,122,0.45)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
-                          onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.30)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                          onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(255,224,122,0.5)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
+                          onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.32)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
                           onClick={() => { if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); } }}
                         >
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-                            {icon ? (<><span style={{ fontSize: 18 }}>{icon}</span><span style={{ fontSize: 8, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
+                            {icon ? (<><span style={{ fontSize: 16 }}>{icon}</span><span style={{ fontSize: 7, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
                           </div>
                         </div>
                       );
                     })}
 
-                    {/* Ратуша в центре перекрёстка */}
+                    {/* Ратуша точно на перекрёстке */}
                     <button
                       onClick={() => setSelectedBuilding('townhall')}
                       title="Ратуша"
                       style={{
-                        position: 'absolute', left: CX - 85, top: CY - 85,
-                        width: 170, height: 170, padding: 0, border: 'none', background: 'transparent',
+                        position: 'absolute', left: CX - 75, top: CY - 75,
+                        width: 150, height: 150, padding: 0, border: 'none', background: 'transparent',
                         cursor: 'pointer', transition: 'transform 0.15s ease, filter 0.15s ease', zIndex: 5,
                       }}
                       onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.06)'; e.currentTarget.style.filter = 'drop-shadow(0 0 16px rgba(255,224,122,0.9))'; }}
