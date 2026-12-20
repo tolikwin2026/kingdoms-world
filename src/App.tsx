@@ -7,6 +7,7 @@ import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
 import cityBg from './assets/city-bg-fortress.png';
+import townhallImg from './assets/townhall.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
@@ -715,7 +716,7 @@ export default function App() {
 
           {/* ГОРОД */}
           {view === 'city' && (() => {
-            const HEX_W = 38, HEX_H = 44, CELL_SIZE = 40;
+            const HEX_W = 48, HEX_H = 56, CELL_SIZE = 51;
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
             const positions: { x: number; y: number }[] = [];
@@ -790,11 +791,26 @@ export default function App() {
                           onClick={() => { if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); } }}
                         >
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-                            {icon ? (<><span style={{ fontSize: 16 }}>{icon}</span><span style={{ fontSize: 7, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
+                            {icon ? (<><span style={{ fontSize: 18 }}>{icon}</span><span style={{ fontSize: 8, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
                           </div>
                         </div>
                       );
                     })}
+
+                    {/* Ратуша в центре */}
+                    <button
+                      onClick={() => setSelectedBuilding('townhall')}
+                      title="Ратуша"
+                      style={{
+                        position: 'absolute', left: 260 - 75, top: 250 - 75,
+                        width: 150, height: 150, padding: 0, border: 'none', background: 'transparent',
+                        cursor: 'pointer', transition: 'transform 0.15s ease, filter 0.15s ease', zIndex: 5,
+                      }}
+                      onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.06)'; e.currentTarget.style.filter = 'drop-shadow(0 0 16px rgba(255,224,122,0.9))'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.filter = 'none'; }}
+                    >
+                      <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', filter: 'drop-shadow(0 8px 16px rgba(0,0,0,0.6))' }} />
+                    </button>
                   </div>
                 </div>
 
