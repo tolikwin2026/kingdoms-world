@@ -6,8 +6,8 @@ import humanImg from './assets/human.png';
 import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
-import cityBg from './assets/city-bg-fortress.png';
-import townhallImg from './assets/townhall.png';
+import cityBg from './assets/city-bg-fortress.jpg';
+import townhallImg from './assets/townhall-new.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
@@ -59,17 +59,6 @@ const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Re
   alchemist: { name: 'Лаборатория',   desc: '+4 науки/тик',               cost: { wood: 100, stone: 80, gold: 60 } },
 };
 
-const BUILDING_ICONS: Record<BuildingKey, string> = {
-  townhall: '🏛',
-  sawmill: '🪓',
-  quarry: '⛏',
-  farm: '🌾',
-  goldmine: '💰',
-  barracks: '⚔',
-  warehouse: '📦',
-  alchemist: '🧪',
-};
-
 const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
   warrior: { name: 'Воин',     icon: '🗡' },
   archer:  { name: 'Лучник',   icon: '🏹' },
@@ -103,6 +92,141 @@ function FoodIcon({ size = 24 }: { size?: number }) {
 }
 function SteelIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 18 L12 4 L19 18 Z" fill="#8a8f99" stroke="#4a4f59" strokeWidth="2" strokeLinejoin="round" /><path d="M8 14 H16" stroke="#c0c5cc" strokeWidth="1.5" /></svg>;
+}
+
+/* ===== НОВЫЕ РЕАЛИСТИЧНЫЕ ИКОНКИ ЗДАНИЙ ===== */
+function BuildingIcon({ type, size = 24 }: { type: BuildingKey; size?: number }) {
+  const s = size;
+  switch (type) {
+    case 'townhall':
+      return (
+        <svg width={s} height={s} viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="thStone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b8b0a0" /><stop offset="1" stopColor="#6a6050" /></linearGradient>
+            <linearGradient id="thRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b83a2a" /><stop offset="1" stopColor="#6a1f14" /></linearGradient>
+            <linearGradient id="thGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe08a" /><stop offset="1" stopColor="#b8860b" /></linearGradient>
+          </defs>
+          <rect x="14" y="30" width="36" height="26" fill="url(#thStone)" stroke="#2a1a0a" strokeWidth="2" />
+          <path d="M10 30 L32 12 L54 30 Z" fill="url(#thRoof)" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
+          <rect x="28" y="40" width="8" height="16" fill="#3a2414" stroke="#2a1a0a" strokeWidth="1.5" />
+          <rect x="20" y="36" width="5" height="6" fill="#2a1a0a" /><rect x="39" y="36" width="5" height="6" fill="#2a1a0a" />
+          <rect x="30" y="8" width="4" height="10" fill="url(#thGold)" stroke="#2a1a0a" strokeWidth="1" />
+          <path d="M34 9 L44 11 L34 14 Z" fill="url(#thGold)" stroke="#2a1a0a" strokeWidth="1" strokeLinejoin="round" />
+          <rect x="14" y="54" width="36" height="4" fill="#4a4030" stroke="#2a1a0a" strokeWidth="1.5" />
+        </svg>
+      );
+    case 'sawmill':
+      return (
+        <svg width={s} height={s} viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="smWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c89b6a" /><stop offset="1" stopColor="#7a4a1a" /></linearGradient>
+            <linearGradient id="smRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8b5a2b" /><stop offset="1" stopColor="#4a2a10" /></linearGradient>
+          </defs>
+          <rect x="12" y="32" width="40" height="24" fill="url(#smWood)" stroke="#2a1a0a" strokeWidth="2" />
+          <path d="M8 32 L32 14 L56 32 Z" fill="url(#smRoof)" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
+          <rect x="18" y="40" width="10" height="10" fill="#3a2414" stroke="#2a1a0a" strokeWidth="1.5" />
+          <circle cx="44" cy="46" r="9" fill="url(#smWood)" stroke="#2a1a0a" strokeWidth="2" />
+          <circle cx="44" cy="46" r="5" fill="#e8c88a" stroke="#5a3a1a" strokeWidth="1" />
+          <circle cx="44" cy="46" r="1.5" fill="#5a3a1a" />
+          <path d="M20 24 L44 24" stroke="#c0c5cc" strokeWidth="2" strokeLinecap="round" />
+          <path d="M44 24 L52 20 M44 24 L52 28" stroke="#c0c5cc" strokeWidth="2" strokeLinecap="round" />
+          <rect x="14" y="56" width="36" height="4" fill="#4a3018" stroke="#2a1a0a" strokeWidth="1.5" />
+        </svg>
+      );
+    case 'quarry':
+      return (
+        <svg width={s} height={s} viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="qStone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c0c0c0" /><stop offset="1" stopColor="#6a6a6a" /></linearGradient>
+          </defs>
+          <path d="M6 54 L16 30 L28 38 L38 22 L58 54 Z" fill="url(#qStone)" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M16 30 L20 40 M38 22 L36 36 M28 38 L30 46" stroke="#4a4a4a" strokeWidth="1.5" fill="none" />
+          <path d="M10 54 L54 54" stroke="#2a1a0a" strokeWidth="2" />
+          <rect x="44" y="14" width="14" height="6" rx="1" fill="url(#qStone)" stroke="#2a1a0a" strokeWidth="1.5" transform="rotate(-20 51 17)" />
+        </svg>
+      );
+    case 'farm':
+      return (
+        <svg width={s} height={s} viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="fWheat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f5d76e" /><stop offset="1" stopColor="#b8860b" /></linearGradient>
+            <linearGradient id="fRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c83a2a" /><stop offset="1" stopColor="#7a1f14" /></linearGradient>
+          </defs>
+          <rect x="14" y="34" width="36" height="22" fill="#c8a878" stroke="#2a1a0a" strokeWidth="2" />
+          <path d="M10 34 L32 16 L54 34 Z" fill="url(#fRoof)" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
+          <rect x="28" y="42" width="8" height="14" fill="#3a2414" stroke="#2a1a0a" strokeWidth="1.5" />
+          <rect x="18" y="42" width="6" height="6" fill="#2a1a0a" />
+          <rect x="44" y="42" width="4" height="14" fill="#2a1a0a" />
+          <g stroke="url(#fWheat)" strokeWidth="2" strokeLinecap="round">
+            <line x1="48" y1="56" x2="48" y2="40" /><line x1="52" y1="56" x2="52" y2="42" /><line x1="56" y1="56" x2="56" y2="44" />
+            <line x1="8" y1="56" x2="8" y2="42" /><line x1="12" y1="56" x2="12" y2="40" />
+          </g>
+        </svg>
+      );
+    case 'goldmine':
+      return (
+        <svg width={s} height={s} viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="gmRock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8a8070" /><stop offset="1" stopColor="#3a3020" /></linearGradient>
+            <linearGradient id="gmGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe08a" /><stop offset="1" stopColor="#b8860b" /></linearGradient>
+          </defs>
+          <path d="M6 54 L14 26 L26 20 L40 24 L58 54 Z" fill="url(#gmRock)" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M22 54 L22 40 Q32 34 42 40 L42 54 Z" fill="#1a0f08" stroke="#2a1a0a" strokeWidth="2" />
+          <path d="M18 40 L32 32 L46 40" stroke="#5a3a1a" strokeWidth="3" fill="none" strokeLinecap="round" />
+          <path d="M18 40 L18 46 M46 40 L46 46" stroke="#5a3a1a" strokeWidth="3" strokeLinecap="round" />
+          <rect x="8" y="50" width="10" height="6" rx="1" fill="url(#gmGold)" stroke="#2a1a0a" strokeWidth="1.5" />
+          <rect x="48" y="48" width="10" height="6" rx="1" fill="url(#gmGold)" stroke="#2a1a0a" strokeWidth="1.5" transform="rotate(-12 53 51)" />
+          <circle cx="13" cy="53" r="1.5" fill="#fff8d0" /><circle cx="53" cy="51" r="1.5" fill="#fff8d0" />
+        </svg>
+      );
+    case 'barracks':
+      return (
+        <svg width={s} height={s} viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="bShield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c0c5cc" /><stop offset="1" stopColor="#5a6068" /></linearGradient>
+            <linearGradient id="bBlade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#8a8f99" /></linearGradient>
+          </defs>
+          <path d="M32 8 L50 16 L50 36 Q32 56 14 36 L14 16 Z" fill="url(#bShield)" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M32 14 L44 20 L44 34 Q32 46 20 34 L20 20 Z" fill="#8a3a2a" stroke="#2a1a0a" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M8 54 L20 20 L24 22 L12 56 Z" fill="url(#bBlade)" stroke="#2a1a0a" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M56 54 L44 20 L40 22 L52 56 Z" fill="url(#bBlade)" stroke="#2a1a0a" strokeWidth="1.5" strokeLinejoin="round" />
+          <rect x="30" y="26" width="4" height="14" fill="#e8c547" stroke="#2a1a0a" strokeWidth="1" />
+          <rect x="26" y="30" width="12" height="4" fill="#e8c547" stroke="#2a1a0a" strokeWidth="1" />
+        </svg>
+      );
+    case 'warehouse':
+      return (
+        <svg width={s} height={s} viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="wWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c89b6a" /><stop offset="1" stopColor="#7a4a1a" /></linearGradient>
+            <linearGradient id="wRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6a4a2a" /><stop offset="1" stopColor="#2a1a0a" /></linearGradient>
+            <linearGradient id="wGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe08a" /><stop offset="1" stopColor="#b8860b" /></linearGradient>
+          </defs>
+          <rect x="10" y="30" width="44" height="28" fill="url(#wWood)" stroke="#2a1a0a" strokeWidth="2" />
+          <path d="M6 30 L32 12 L58 30 Z" fill="url(#wRoof)" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M18 58 L18 38 M32 58 L32 38 M46 58 L46 38" stroke="#5a3a1a" strokeWidth="1.5" />
+          <rect x="24" y="40" width="16" height="8" rx="1" fill="url(#wGold)" stroke="#2a1a0a" strokeWidth="1.5" />
+          <path d="M24 44 H40" stroke="#2a1a0a" strokeWidth="1" />
+          <rect x="30" y="42" width="4" height="6" fill="#3a2414" stroke="#2a1a0a" strokeWidth="1" />
+        </svg>
+      );
+    case 'alchemist':
+      return (
+        <svg width={s} height={s} viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="aLiquid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8fd18f" /><stop offset="1" stopColor="#2a7a4a" /></linearGradient>
+            <linearGradient id="aGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#e0f0f8" stopOpacity="0.9" /><stop offset="0.5" stopColor="#ffffff" stopOpacity="0.4" /><stop offset="1" stopColor="#a0c0d0" stopOpacity="0.9" /></linearGradient>
+          </defs>
+          <path d="M26 8 H38 V14 H26 Z" fill="#c0c5cc" stroke="#2a1a0a" strokeWidth="2" />
+          <path d="M28 14 Q28 22 20 30 Q14 38 20 46 Q26 54 32 54 Q38 54 44 46 Q50 38 44 30 Q36 22 36 14 Z" fill="url(#aGlass)" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M22 42 Q22 48 32 48 Q42 48 42 42 Q40 36 32 36 Q24 36 22 42 Z" fill="url(#aLiquid)" />
+          <circle cx="26" cy="40" r="2" fill="#d0ffd0" opacity="0.8" />
+          <circle cx="36" cy="43" r="1.5" fill="#d0ffd0" opacity="0.8" />
+          <circle cx="30" cy="45" r="1" fill="#d0ffd0" opacity="0.8" />
+          <path d="M22 30 Q20 34 22 38" stroke="#ffffff" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.6" />
+        </svg>
+      );
+  }
 }
 
 function toggleFullscreen() {
@@ -936,7 +1060,6 @@ export default function App() {
                       const y = saved ? saved.y : pos.y;
                       const hasBuilding = !!cell.building_id;
                       const bType = cell.building_type as BuildingKey | undefined;
-                      const icon = bType ? BUILDING_ICONS[bType] : null;
                       return (
                         <div key={cell.id}
                           title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
@@ -962,7 +1085,7 @@ export default function App() {
                           }}
                         >
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-                            {icon ? (<><span style={{ fontSize: 16 }}>{icon}</span><span style={{ fontSize: 7, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
+                            {bType ? (<><BuildingIcon type={bType} size={Math.round(CELL_SIZE * 0.72)} /><span style={{ fontSize: 7, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
                           </div>
                         </div>
                       );
@@ -1014,7 +1137,6 @@ export default function App() {
                           const centerY = saved ? saved.y : defaultY;
                           const hasBuilding = !!cell.building_id;
                           const bType = cell.building_type as BuildingKey | undefined;
-                          const icon = bType ? BUILDING_ICONS[bType] : null;
                           return (
                             <div key={cell.id}
                               title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
@@ -1039,7 +1161,7 @@ export default function App() {
                               }}
                             >
                               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-                                {icon ? (<><span style={{ fontSize: 16 }}>{icon}</span><span style={{ fontSize: 7, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
+                                {bType ? (<><BuildingIcon type={bType} size={Math.round(cellSize * 0.72)} /><span style={{ fontSize: 7, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
                               </div>
                             </div>
                           );
@@ -1114,7 +1236,7 @@ export default function App() {
           <div onClick={() => setSelectedBuilding(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(440px, 92vw)', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <div style={{ fontSize: 40 }}>{BUILDING_ICONS[selectedBuilding]}</div>
+                <div style={{ fontSize: 40 }}><BuildingIcon type={selectedBuilding} size={44} /></div>
                 <div style={{ fontSize: 20, color: '#e8c547', fontWeight: 700 }}>{info.name}</div>
               </div>
               <div style={{ fontSize: 13, color: '#a89878', marginBottom: 12 }}>Уровень {b.level}</div>
@@ -1138,7 +1260,7 @@ export default function App() {
                   const info = BUILDING_NAMES[k];
                   return (
                     <button key={k} disabled={loading} onClick={() => handleBuild(k, buildMenu.localX, buildMenu.localY)} style={{ padding: '10px 14px', background: 'rgba(30,22,16,0.9)', border: '2px solid #c9a227', borderRadius: 10, color: '#f0e6d2', fontFamily: 'Georgia, serif', textAlign: 'left', cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div style={{ fontSize: 28 }}>{BUILDING_ICONS[k]}</div>
+                      <div style={{ flexShrink: 0 }}><BuildingIcon type={k} size={34} /></div>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 14, fontWeight: 700, color: '#e8c547' }}>{info.name}</div>
                         <div style={{ fontSize: 11, color: '#a89878' }}>{info.desc}</div>
