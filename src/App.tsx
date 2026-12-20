@@ -13,7 +13,6 @@ const API_URL = 'https://kingdoms-world-server.onrender.com';
 type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist';
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
-type LandKey = 'grass' | 'snow' | 'mountain' | 'swamp' | 'desert' | 'forest' | 'steppe' | 'dead';
 type NavTab = 'city' | 'map' | 'army' | 'ratings' | 'messages' | 'missions' | 'shop' | 'science' | 'settings' | 'fullscreen';
 
 type Player = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number };
@@ -46,17 +45,6 @@ const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonu
   dwarf:     { name: 'Гномы',    image: dwarfImg,     bonus1: 'Дерево +20%',  bonus2: '', desc: 'Кузнецы и шахтёры' },
   barbarian: { name: 'Варвары',  image: barbarianImg, bonus1: 'Камень +20%',  bonus2: '', desc: 'Воины и охотники' },
   orc:       { name: 'Орки',     image: orcImg,       bonus1: 'Сталь +20%',   bonus2: '', desc: 'Лесные и быстрые' },
-};
-
-const LANDS: Record<LandKey, { name: string; bg: string; border: string; bonus: string; owner?: RaceKey }> = {
-  grass:    { name: 'Трава',         bg: 'linear-gradient(135deg, #2a5a2a 0%, #3a7a3a 50%, #2a5a2a 100%)', border: '#4a9a4a', bonus: '🛡 +25% защита (Люди)',      owner: 'human' },
-  snow:     { name: 'Снег',          bg: 'linear-gradient(135deg, #d0dce8 0%, #eef4fa 50%, #b8c8d8 100%)', border: '#ffffff', bonus: '🛡 +25% защита (Варвары)',   owner: 'barbarian' },
-  mountain: { name: 'Горы',          bg: 'linear-gradient(135deg, #5a5a5a 0%, #7a7a7a 50%, #4a4a4a 100%)', border: '#9a9a9a', bonus: '🛡 +25% защита (Гномы)',     owner: 'dwarf' },
-  swamp:    { name: 'Болото',        bg: 'linear-gradient(135deg, #1a3a3a 0%, #2a5a5a 50%, #1a4a3a 100%)', border: '#3a8a7a', bonus: '🛡 +25% защита (Орки)',      owner: 'orc' },
-  desert:   { name: 'Пустыня',       bg: 'linear-gradient(135deg, #c9a876 0%, #e8c896 50%, #b89868 100%)', border: '#f0d8a8', bonus: '🏹 +25% атака лучников (все)' },
-  forest:   { name: 'Леса',          bg: 'linear-gradient(135deg, #1a3a1a 0%, #2a5a2a 50%, #1a3a1a 100%)', border: '#3a7a3a', bonus: '🐎 +25% атака конницы (все)' },
-  steppe:   { name: 'Степь',         bg: 'linear-gradient(135deg, #8a5a2a 0%, #c88a4a 50%, #a86a3a 100%)', border: '#e8a86a', bonus: '🦅 +25% атака летающих (все)' },
-  dead:     { name: 'Мёртвая земля', bg: 'linear-gradient(135deg, #4a1a1a 0%, #8a2a2a 50%, #6a1a1a 100%)', border: '#c84a4a', bonus: '⚔ +25% атака воинов (все)' },
 };
 
 const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Record<string, number> }> = {
