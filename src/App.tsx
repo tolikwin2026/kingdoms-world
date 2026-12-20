@@ -17,7 +17,6 @@ import iconWarehouse from './assets/icon-warehouse.png';
 import iconFarm from './assets/icon-farm.png';
 import iconAlchemist from './assets/icon-alchemist.png';
 import iconSteelmine from './assets/icon-steelmine.png';
-import iconSteel from './assets/icon-steel.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
@@ -100,6 +99,10 @@ function StoneIcon({ size = 24 }: { size?: number }) {
 }
 function FoodIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 18 Q5 8 12 6 Q19 8 19 18" fill="#d9a441" stroke="#8a6d1a" strokeWidth="2" /><path d="M12 6 V18 M8 10 Q12 8 16 10 M7 14 Q12 12 17 14" stroke="#8a6d1a" strokeWidth="1.5" fill="none" /></svg>;
+}
+// Временная SVG-иконка стали (вместо пропавшей icon-steel.png)
+function SteelIcon({ size = 24 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 18 L12 4 L19 18 Z" fill="#8a8f99" stroke="#4a4f59" strokeWidth="2" strokeLinejoin="round" /><path d="M8 14 H16" stroke="#c0c5cc" strokeWidth="1.5" /></svg>;
 }
 
 // === ИКОНКИ ЗДАНИЙ: PNG ===
@@ -794,7 +797,7 @@ export default function App() {
               </div>
             ))}
             <div title="Сталь" style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
-              <img src={iconSteel} alt="Сталь" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
+              <SteelIcon size={16} />
               <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{Math.floor(city.steel || 0)}</div>
             </div>
             <div title="Население" style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
