@@ -424,7 +424,7 @@ function AdminPanel({ token }: { token: string }) {
   );
 }
 
-function MiniMap({ selectedRegion, ownRegion, showGrid, onPick, cellSize = 30 }: { selectedRegion: number; ownRegion: number; showGrid: boolean; onPick: (idx: number) => void; cellSize?: number }) {
+function MiniMap({ selectedRegion, ownRegion, onPick, cellSize = 30 }: { selectedRegion: number; ownRegion: number; onPick: (idx: number) => void; cellSize?: number }) {
   const cols = 9, rows = 7;
   const cell = cellSize;
   const w = cols * cell;
@@ -432,9 +432,7 @@ function MiniMap({ selectedRegion, ownRegion, showGrid, onPick, cellSize = 30 }:
   return (
     <div style={{ position: 'relative', width: w, height: h, background: 'linear-gradient(180deg, #6a7a4a, #4a5a30)', border: '2px solid #c9a227', borderRadius: 6, boxShadow: 'inset 0 0 24px rgba(0,0,0,0.6), 0 4px 12px rgba(0,0,0,0.6)', overflow: 'hidden' }}>
       <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.12), transparent 60%), repeating-linear-gradient(45deg, rgba(0,0,0,0.08) 0 8px, transparent 8px 16px)' }} />
-      {showGrid && (
-        <div style={{ position: 'absolute', inset: 0, backgroundImage: `repeating-linear-gradient(0deg, transparent 0 ${cell - 1}px, rgba(0,0,0,0.35) ${cell - 1}px ${cell}px), repeating-linear-gradient(90deg, transparent 0 ${cell - 1}px, rgba(0,0,0,0.35) ${cell - 1}px ${cell}px)` }} />
-      )}
+      <div style={{ position: 'absolute', inset: 0, backgroundImage: `repeating-linear-gradient(0deg, transparent 0 ${cell - 1}px, rgba(0,0,0,0.35) ${cell - 1}px ${cell}px), repeating-linear-gradient(90deg, transparent 0 ${cell - 1}px, rgba(0,0,0,0.35) ${cell - 1}px ${cell}px)` }} />
       {Array.from({ length: cols * rows }).map((_, i) => {
         const x = i % cols, y = Math.floor(i / cols);
         const isSelected = i === selectedRegion;
@@ -451,7 +449,6 @@ function MiniMap({ selectedRegion, ownRegion, showGrid, onPick, cellSize = 30 }:
 function GameBottomPanel({
   view, selectedRegion, ownRegion, totalRegions,
   onNav, onLogout, onPickRegion,
-  showGrid, setShowGrid,
   cityOpen, setCityOpen,
   settingsOpen, setSettingsOpen,
 }: {
@@ -462,8 +459,6 @@ function GameBottomPanel({
   onNav: (tab: NavTab) => void;
   onLogout: () => void;
   onPickRegion: (idx: number) => void;
-  showGrid: boolean;
-  setShowGrid: (v: boolean) => void;
   cityOpen: boolean;
   setCityOpen: (v: boolean) => void;
   settingsOpen: boolean;
@@ -485,7 +480,7 @@ function GameBottomPanel({
       {view === 'map' && (
         <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end', justifyContent: 'center', width: '100%', maxWidth: 900 }}>
           <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end' }}>
-            <MiniMap selectedRegion={selectedRegion} ownRegion={ownRegion} showGrid={showGrid} onPick={onPickRegion} cellSize={30} />
+            <MiniMap selectedRegion={selectedRegion} ownRegion={ownRegion} onPick={onPickRegion} cellSize={30} />
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -542,7 +537,6 @@ export default function App() {
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [showGrid, setShowGrid] = useState(true);
   const [selectedRegion, setSelectedRegion] = useState(0);
 
   const [territory, setTerritory] = useState<any>(null);
@@ -826,7 +820,6 @@ export default function App() {
               for (let col = 0; col < COLS; col++) {
                 // Убираем верхние два ряда (row 0 и row 1), оставляем только крайние 4 с каждой стороны
                 if (row === 0 || row === 1) {
-                  // Оставляем только col 0, 1 (слева) и col 7, 8 (справа) — по 2 колонки = 4 гекса с каждой стороны за 2 ряда
                   if (!((col === 0 || col === 1) || (col === 7 || col === 8))) continue;
                 }
                 const isCenter = CENTER_COLS.includes(col) && CENTER_ROWS.includes(row);
@@ -1025,8 +1018,6 @@ export default function App() {
         }}
         onLogout={handleLogout}
         onPickRegion={(idx) => setSelectedRegion(Math.max(0, Math.min(totalRegions - 1, idx)))}
-        showGrid={showGrid}
-        setShowGrid={setShowGrid}
         cityOpen={cityOpen}
         setCityOpen={setCityOpen}
         settingsOpen={settingsOpen}
