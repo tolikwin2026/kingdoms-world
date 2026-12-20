@@ -543,6 +543,14 @@ export default function App() {
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
 
+  // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ (ВРЕМЕННАЯ) ===
+  const [gCX, setGCX] = useState(295);
+  const [gCY, setGCY] = useState(215);
+  const [gStepX, setGStepX] = useState(48);
+  const [gStepY, setGStepY] = useState(44);
+  const [gCell, setGCell] = useState(44);
+  const [showCoords, setShowCoords] = useState(false);
+
   const loadTerritory = async () => {
     try {
       const t = localStorage.getItem('token');
@@ -706,19 +714,52 @@ export default function App() {
         </div>
       )}
 
+      {/* === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ (ВРЕМЕННАЯ) === */}
+      {view === 'city' && (
+        <div style={{ position: 'absolute', top: 52, right: 12, zIndex: 50, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 200 }}>
+          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Настройка сетки</div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setGCX(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
+            <button onClick={() => setGCY(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↑</button>
+            <button onClick={() => setGCY(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↓</button>
+            <button onClick={() => setGCX(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>→</button>
+          </div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setGStepX(v => Math.max(30, v - 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>уже</button>
+            <button onClick={() => setGStepX(v => Math.min(80, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>шире</button>
+          </div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setGStepY(v => Math.max(30, v - 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>ниже</button>
+            <button onClick={() => setGStepY(v => Math.min(80, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>выше</button>
+          </div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setGCell(v => Math.max(24, v - 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>мельче</button>
+            <button onClick={() => setGCell(v => Math.min(64, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>крупнее</button>
+          </div>
+          <button onClick={() => setShowCoords(!showCoords)} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Показать координаты</button>
+          {showCoords && (
+            <div style={{ background: '#0e1a14', borderRadius: 6, padding: 8, fontSize: 11, color: '#a8d8b8', userSelect: 'all', lineHeight: 1.6 }}>
+              CX = {gCX}, CY = {gCY}<br />
+              STEP_X = {gStepX}, STEP_Y = {gStepY}<br />
+              CELL_SIZE = {gCell}
+            </div>
+          )}
+        </div>
+      )}
+
       <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 44px)' : '100vh', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (() => {
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
-            const CX = 295;
-            const CY = 215;
+            const CX = gCX;
+            const CY = gCY;
 
             const COLS = 9;
             const ROWS = 7;
-            const STEP_X = 48;
-            const STEP_Y = 44;
+            const STEP_X = gStepX;
+            const STEP_Y = gStepY;
 
             const CENTER_COLS = [3, 4, 5];
             const CENTER_ROWS = [2, 3, 4];
@@ -760,7 +801,7 @@ export default function App() {
               { right: 20, bottom: 20 },
             ];
 
-            const CELL_SIZE = 44;
+            const CELL_SIZE = gCell;
 
             return (
               <div style={{
@@ -800,7 +841,6 @@ export default function App() {
                       );
                     })}
 
-                    {/* Тень-контакт под ратушей */}
                     <div style={{
                       position: 'absolute',
                       left: CX - 70,
