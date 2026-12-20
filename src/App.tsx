@@ -719,22 +719,30 @@ export default function App() {
             const HEX_W = 48, HEX_H = 56, CELL_SIZE = 51;
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
+            // Центр — перекрёсток дорог (подобран по скриншоту)
+            const CX = 280;
+            const CY = 305;
+
             const positions: { x: number; y: number }[] = [];
+            // 1-е кольцо: 6 гексов (радиус 1.6)
             for (let i = 0; i < 6; i++) {
               const a = (Math.PI / 3) * i - Math.PI / 2;
-              positions.push({ x: 260 + Math.cos(a) * HEX_W, y: 250 + Math.sin(a) * HEX_H * 0.9 });
+              positions.push({ x: CX + Math.cos(a) * HEX_W * 1.6, y: CY + Math.sin(a) * HEX_H * 0.9 * 1.6 });
             }
+            // 2-е кольцо: 12 гексов (радиус 2.6)
             for (let i = 0; i < 12; i++) {
               const a = (Math.PI / 6) * i;
-              positions.push({ x: 260 + Math.cos(a) * HEX_W * 1.9, y: 250 + Math.sin(a) * HEX_H * 0.9 * 1.9 });
+              positions.push({ x: CX + Math.cos(a) * HEX_W * 2.6, y: CY + Math.sin(a) * HEX_H * 0.9 * 2.6 });
             }
+            // 3-е кольцо: 18 гексов (радиус 3.6)
             for (let i = 0; i < 18; i++) {
               const a = (Math.PI / 9) * i;
-              positions.push({ x: 260 + Math.cos(a) * HEX_W * 2.8, y: 250 + Math.sin(a) * HEX_H * 0.9 * 2.8 });
+              positions.push({ x: CX + Math.cos(a) * HEX_W * 3.6, y: CY + Math.sin(a) * HEX_H * 0.9 * 3.6 });
             }
+            // 4-е кольцо: 15 гексов (радиус 4.5, но ограничено формой двора)
             for (let i = 0; i < 15; i++) {
               const a = (Math.PI / 7.5) * i;
-              positions.push({ x: 260 + Math.cos(a) * HEX_W * 3.7, y: 250 + Math.sin(a) * HEX_H * 0.9 * 3.7 });
+              positions.push({ x: CX + Math.cos(a) * HEX_W * 4.5, y: CY + Math.sin(a) * HEX_H * 0.9 * 4.5 });
             }
             const cityPos = positions.slice(0, cityOrder.length);
 
@@ -797,13 +805,13 @@ export default function App() {
                       );
                     })}
 
-                    {/* Ратуша в центре */}
+                    {/* Ратуша в центре перекрёстка */}
                     <button
                       onClick={() => setSelectedBuilding('townhall')}
                       title="Ратуша"
                       style={{
-                        position: 'absolute', left: 260 - 75, top: 250 - 75,
-                        width: 150, height: 150, padding: 0, border: 'none', background: 'transparent',
+                        position: 'absolute', left: CX - 85, top: CY - 85,
+                        width: 170, height: 170, padding: 0, border: 'none', background: 'transparent',
                         cursor: 'pointer', transition: 'transform 0.15s ease, filter 0.15s ease', zIndex: 5,
                       }}
                       onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.06)'; e.currentTarget.style.filter = 'drop-shadow(0 0 16px rgba(255,224,122,0.9))'; }}
