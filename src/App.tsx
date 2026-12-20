@@ -17,10 +17,13 @@ import iconWarehouse from './assets/icon-warehouse.png';
 import iconFarm from './assets/icon-farm.png';
 import iconAlchemist from './assets/icon-alchemist.png';
 import iconSteelmine from './assets/icon-steelmine.png';
+import iconMarket from './assets/icon-market.png';
+import iconTower from './assets/icon-tower.png';
+import iconSpy from './assets/icon-spy.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
-type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine';
+type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy';
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
 type NavTab = 'city' | 'map' | 'army' | 'ratings' | 'messages' | 'missions' | 'shop' | 'science' | 'settings' | 'fullscreen';
@@ -67,6 +70,9 @@ const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Re
   barracks:  { name: 'Казарма',       desc: 'Позволяет нанимать войска',  cost: { wood: 120, stone: 100, gold: 80 } },
   warehouse: { name: 'Склад',         desc: 'Лимит хранения всех ресурсов: +100% на 1 ур., +50% за уровень', cost: { wood: 70,  stone: 50 } },
   alchemist: { name: 'Лаборатория',   desc: '+5 науки/час (+15 за уровень)', cost: { wood: 100, stone: 80, gold: 60 } },
+  market:    { name: 'Рынок',         desc: 'Торговля: обмен ресурсами, доход с торговли', cost: { wood: 120, stone: 80, gold: 100 } },
+  tower:     { name: 'Башня',         desc: 'Защита города: увеличивает оборону', cost: { wood: 80,  stone: 120, gold: 60 } },
+  spy:       { name: 'Разведка',      desc: 'Шпионаж: разведка и тайные операции', cost: { wood: 90,  stone: 60, gold: 120 } },
 };
 
 const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
@@ -104,7 +110,6 @@ function SteelIcon({ size = 24 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 18 L12 4 L19 18 Z" fill="#8a8f99" stroke="#4a4f59" strokeWidth="2" strokeLinejoin="round" /><path d="M8 14 H16" stroke="#c0c5cc" strokeWidth="1.5" /></svg>;
 }
 
-// === ИКОНКИ ЗДАНИЙ: PNG (с проверкой на загрузку) ===
 const BUILDING_IMAGE: Partial<Record<BuildingKey, string>> = {
   sawmill: iconSawmill,
   quarry: iconQuarry,
@@ -113,13 +118,15 @@ const BUILDING_IMAGE: Partial<Record<BuildingKey, string>> = {
   warehouse: iconWarehouse,
   farm: iconFarm,
   alchemist: iconAlchemist,
+  market: iconMarket,
+  tower: iconTower,
+  spy: iconSpy,
 };
 
 function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey; size?: number; forHex?: boolean }) {
   const img = BUILDING_IMAGE[type];
   const [imgError, setImgError] = useState(false);
 
-  // Если картинка есть и загрузилась — показываем её
   if (img && !imgError) {
     return (
       <img
@@ -139,7 +146,6 @@ function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey
     );
   }
 
-  // Заглушки SVG, если картинки нет или она битая
   if (type === 'townhall') {
     return (
       <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
@@ -158,7 +164,6 @@ function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey
       </svg>
     );
   }
-  // Универсальная заглушка
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
       <rect x="12" y="28" width="40" height="28" fill="#8a8070" stroke="#2a1a0a" strokeWidth="2" />
@@ -626,7 +631,6 @@ export default function App() {
   const [thCY, setThCY] = useState(() => { try { const v = localStorage.getItem('thCY'); return v ? Number(v) : 215; } catch { return 215; } });
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 150; } catch { return 150; } });
 
-  // Сохраняем настройки сетки и ратуши при изменении
   useEffect(() => {
     try {
       localStorage.setItem('gridCX', String(gCX));
@@ -858,7 +862,6 @@ export default function App() {
         </div>
       )}
 
-      {/* === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ (ОТКРЫВАЕТСЯ КНОПКОЙ «Сетка») === */}
       {view === 'city' && cityOpen && (
         <div style={{ position: 'absolute', top: 52, right: 12, zIndex: 50, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 210 }}>
           <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Настройка сетки</div>
@@ -905,7 +908,6 @@ export default function App() {
         </div>
       )}
 
-      {/* === ПАНЕЛЬ ДВИЖЕНИЯ РАТУШИ (ОТКРЫВАЕТСЯ КНОПКОЙ «Настройки») === */}
       {view === 'city' && settingsOpen && (
         <div style={{ position: 'absolute', top: 52, right: 12, zIndex: 50, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 210 }}>
           <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Двигать здания</div>
@@ -941,7 +943,6 @@ export default function App() {
           {view === 'city' && (() => {
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
-            // Гексы — настраиваемые
             const CX = gCX;
             const CY = gCY;
             const COLS = 9;
@@ -952,7 +953,6 @@ export default function App() {
             const CENTER_ROWS = [2, 3, 4];
             const ROT = gRot * Math.PI / 180;
 
-            // Ратуша — настраиваемые координаты
             const TH_CX = thCX;
             const TH_CY = thCY;
             const TH_SIZE = thSize;
@@ -960,7 +960,6 @@ export default function App() {
             const slots: { x: number; y: number; dist: number }[] = [];
             for (let row = 0; row < ROWS; row++) {
               for (let col = 0; col < COLS; col++) {
-                // Убираем верхние два ряда (row 0 и row 1), оставляем только крайние 4 с каждой стороны
                 if (row === 0 || row === 1) {
                   if (!((col === 0 || col === 1) || (col === 7 || col === 8))) continue;
                 }
@@ -1031,7 +1030,6 @@ export default function App() {
                       };
 
                       if (hasBuilding) {
-                        // Занятый гекс: крупная картинка здания (115%), нижнее выравнивание, овальная тень
                         return (
                           <div key={cell.id}
                             title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
@@ -1044,7 +1042,6 @@ export default function App() {
                               if (bType) setSelectedBuilding(bType);
                             }}
                           >
-                            {/* Овальная тень под зданием */}
                             <div style={{
                               position: 'absolute',
                               left: '50%',
@@ -1057,7 +1054,6 @@ export default function App() {
                               pointerEvents: 'none',
                               zIndex: 0,
                             }} />
-                            {/* Здание */}
                             <div style={{
                               position: 'relative',
                               zIndex: 1,
@@ -1070,7 +1066,6 @@ export default function App() {
                             }}>
                               {bType ? (<BuildingVisual type={bType} size={Math.round(CELL_SIZE * 1.15)} forHex />) : null}
                             </div>
-                            {/* Уровень */}
                             <span style={{
                               position: 'absolute',
                               bottom: -CELL_SIZE * 0.32,
@@ -1088,7 +1083,6 @@ export default function App() {
                         );
                       }
 
-                      // Пустой гекс: обычный шестиугольник
                       return (
                         <div key={cell.id}
                           title={`Ячейка #${cell.cell_number}`}
@@ -1108,7 +1102,6 @@ export default function App() {
                       );
                     })}
 
-                    {/* Тень-контакт под ратушей */}
                     <div style={{
                       position: 'absolute',
                       left: TH_CX - TH_SIZE * 0.41,
@@ -1121,7 +1114,6 @@ export default function App() {
                       pointerEvents: 'none',
                     }} />
 
-                    {/* Ратуша */}
                     <button
                       onClick={() => setSelectedBuilding('townhall')}
                       title="Ратуша"
