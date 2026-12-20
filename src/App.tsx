@@ -770,17 +770,6 @@ export default function App() {
               }}>
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <div style={{ position: 'relative', width: 520, height: 500 }}>
-
-                    {/* ВРЕМЕННАЯ ОТЛАДОЧНАЯ СЕТКА 50px */}
-                    <svg style={{ position: 'absolute', inset: 0, width: 520, height: 500, pointerEvents: 'none', zIndex: 1 }} viewBox="0 0 520 500">
-                      {Array.from({ length: Math.floor(520 / 50) + 1 }).map((_, i) => (
-                        <line key={`v${i}`} x1={i * 50} y1={0} x2={i * 50} y2={500} stroke="rgba(255,0,0,0.5)" strokeWidth="1" />
-                      ))}
-                      {Array.from({ length: Math.floor(500 / 50) + 1 }).map((_, i) => (
-                        <line key={`h${i}`} x1={0} y1={i * 50} x2={520} y2={i * 50} stroke="rgba(255,0,0,0.5)" strokeWidth="1" />
-                      ))}
-                    </svg>
-
                     {cityOrder.map((cell, i) => {
                       const pos = positions[i];
                       if (!pos) return null;
