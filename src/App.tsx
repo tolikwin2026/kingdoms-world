@@ -729,92 +729,151 @@ export default function App() {
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {/* ГОРОД */}
-          {view === 'city' && (
-            <div style={{
-              position: 'absolute', inset: 0, overflowY: 'auto', padding: '16px 0 200px 0',
-              backgroundImage: `url(${cityBg})`, backgroundSize: 'cover', backgroundPosition: 'center',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box',
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
-                <h2 style={{ fontSize: 22, color: '#e8c547', margin: 0, textShadow: '0 2px 8px rgba(0,0,0,0.9)', letterSpacing: '0.05em' }}>🏰 Город · Регион {myRegionIndex >= 0 ? myRegionIndex + 1 : '—'}</h2>
-              </div>
+          {view === 'city' && (() => {
+            // Раскладка гексов задаётся в коде: город — вокруг пустого центра, 4 посёлка — по 8 гексов по углам.
+            const HEX_W = 62, HEX_H = 72, CELL_SIZE = 68;
 
-              {!territory && (<div style={{ color: '#a89878', fontSize: 14, marginTop: 40 }}>Территория ещё не создана.</div>)}
+            const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
-              {territory && (
-                <>
-                  <div style={{ fontSize: 12, color: '#fff', marginBottom: 16, textAlign: 'center', background: 'rgba(0,0,0,0.5)', padding: '4px 12px', borderRadius: 6 }}>
-                    Раса: <b style={{ color: '#ffe07a' }}>{territory.race}</b> · Земля: <b style={{ color: land.border }}>{land.name}</b> · Бонус: <b style={{ color: '#ffe07a' }}>{land.bonus}</b> · Ячеек: <b style={{ color: '#ffe07a' }}>{territoryCells.length}</b> · Поселений: <b style={{ color: '#ffe07a' }}>{settlements.length}</b>
-                  </div>
+            // Позиции города: кольцо вокруг пустого центра (3x3 в центре остаются пустыми).
+            const cityPositions: { x: number; y: number }[] = [];
+            // Внешнее кольцо (радиус 3), среднее (радиус 2), внутреннее (радиус 1) — пропуская центр.
+            const ring = (radius: number, count: number, startAngle: number) =>
+              Array.from({ length: count }, (_, i) => {
+                const a = (Math.PI * 2 * i) / count + startAngle;
+                return { x: 260 + Math.cos(a) * radius * HEX_W, y: 250 + Math.sin(a) * radius * HEX_H * 0.9 };
+              });
 
-                  <div style={{ background: 'rgba(20,14,8,0.55)', border: `2px solid ${land.border}`, borderRadius: 14, padding: 16, boxShadow: '0 10px 40px rgba(0,0,0,0.8)', backdropFilter: 'blur(1px)' }}>
-                    <div style={{ fontSize: 14, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center', letterSpacing: '0.1em' }}>🏰 Центральный город</div>
-                    <div style={{ position: 'relative', width: 380, height: 360, margin: '0 auto' }}>
-                      {cityCells.map((cell) => {
-                        const relX = cell.local_x - territory.origin_x;
-                        const relY = cell.local_y - territory.origin_y;
-                        const HEX_W = 56, HEX_H = 64, CELL_SIZE = 62;
-                        const screenX = 190 + relX * HEX_W + (relY % 2 === 0 ? 0 : HEX_W / 2);
-                        const screenY = 180 + relY * HEX_H;
-                        const hasBuilding = !!cell.building_id;
-                        const bType = cell.building_type as BuildingKey | undefined;
-                        const icon = bType ? BUILDING_ICONS[bType] : null;
-                        return (
-                          <div key={cell.id} title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`} style={{ position: 'absolute', left: screenX - CELL_SIZE / 2, top: screenY - CELL_SIZE / 2, width: CELL_SIZE, height: CELL_SIZE, clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)', background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.10)', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s ease', boxSizing: 'border-box', textShadow: '0 2px 4px rgba(0,0,0,0.9)' }}
-                            onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(255,224,122,0.25)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
-                            onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.10)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
-                            onClick={() => { if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); } }}>
-                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-                              {icon ? (<><span style={{ fontSize: 20 }}>{icon}</span><span style={{ fontSize: 9, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
-                            </div>
+            // Сформируем позиции по спирали от центра наружу (но с пропуском центра).
+            const positions: { x: number; y: number }[] = [];
+            // Слой 1 (6 вокруг центра)
+            for (let i = 0; i < 6; i++) {
+              const a = (Math.PI / 3) * i - Math.PI / 2;
+              positions.push({ x: 260 + Math.cos(a) * HEX_W, y: 250 + Math.sin(a) * HEX_H * 0.9 });
+            }
+            // Слой 2 (12)
+            for (let i = 0; i < 12; i++) {
+              const a = (Math.PI / 6) * i;
+              positions.push({ x: 260 + Math.cos(a) * HEX_W * 1.9, y: 250 + Math.sin(a) * HEX_H * 0.9 * 1.9 });
+            }
+            // Слой 3 (18)
+            for (let i = 0; i < 18; i++) {
+              const a = (Math.PI / 9) * i;
+              positions.push({ x: 260 + Math.cos(a) * HEX_W * 2.8, y: 250 + Math.sin(a) * HEX_H * 0.9 * 2.8 });
+            }
+
+            const cityPos = positions.slice(0, cityOrder.length);
+
+            // Посёлки: 4 группы по 8 гексов (если гексов меньше — рисуем меньше).
+            const settlementsGroups = settlements.map((s, idx) => {
+              const sCells = settlementCells
+                .filter(c => c.settlement_id === s.id)
+                .sort((a, b) => a.cell_number - b.cell_number)
+                .slice(0, 8);
+              return { settlement: s, cells: sCells, index: idx };
+            });
+
+            // Позиции для 8 гексов посёлка (компактная «сотка»).
+            const cluster8 = [
+              { x: 0, y: -1 }, { x: 1, y: -1 },
+              { x: -1, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 },
+              { x: -1, y: 1 }, { x: 0, y: 1 }, { x: 1, y: 1 },
+            ];
+
+            const settlementCorners = [
+              { left: 20, top: 20 },
+              { right: 20, top: 20 },
+              { left: 20, bottom: 20 },
+              { right: 20, bottom: 20 },
+            ];
+
+            return (
+              <div style={{
+                position: 'absolute', inset: 0, overflow: 'hidden',
+                backgroundImage: `url(${cityBg})`, backgroundSize: 'cover', backgroundPosition: 'center',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box',
+              }}>
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ position: 'relative', width: 520, height: 500 }}>
+                    {cityOrder.map((cell, i) => {
+                      const pos = cityPos[i];
+                      if (!pos) return null;
+                      const hasBuilding = !!cell.building_id;
+                      const bType = cell.building_type as BuildingKey | undefined;
+                      const icon = bType ? BUILDING_ICONS[bType] : null;
+                      return (
+                        <div key={cell.id}
+                          title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
+                          style={{
+                            position: 'absolute', left: pos.x - CELL_SIZE / 2, top: pos.y - CELL_SIZE / 2,
+                            width: CELL_SIZE, height: CELL_SIZE,
+                            clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
+                            background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.10)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer',
+                            transition: 'all 0.15s ease', boxSizing: 'border-box',
+                            textShadow: '0 2px 4px rgba(0,0,0,0.9)',
+                          }}
+                          onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(255,224,122,0.25)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
+                          onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,14,8,0.10)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                          onClick={() => { if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); } }}
+                        >
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
+                            {icon ? (<><span style={{ fontSize: 22 }}>{icon}</span><span style={{ fontSize: 9, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
                           </div>
-                        );
-                      })}
-                    </div>
+                        </div>
+                      );
+                    })}
                   </div>
+                </div>
 
-                  {settlements.length > 0 && (
-                    <div style={{ background: 'rgba(20,14,8,0.55)', border: '2px solid #6ba368', borderRadius: 14, padding: 16, marginTop: 16, boxShadow: '0 10px 40px rgba(0,0,0,0.8)', backdropFilter: 'blur(1px)' }}>
-                      <div style={{ fontSize: 14, color: '#8fd18f', fontWeight: 700, marginBottom: 12, textAlign: 'center', letterSpacing: '0.1em' }}>🏘 Поселения ({settlements.length})</div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
-                        {settlements.map((s) => {
-                          const sCells = settlementCells.filter(c => c.settlement_id === s.id);
+                {/* Посёлки по углам */}
+                {settlementsGroups.map(({ settlement, cells, index }) => {
+                  if (cells.length === 0) return null;
+                  const corner = settlementCorners[index % 4];
+                  return (
+                    <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 260, height: 240 }}>
+                      <div style={{ position: 'absolute', top: -18, left: 0, right: 0, textAlign: 'center', fontSize: 11, color: '#fff7c2', fontWeight: 700, textShadow: '0 1px 3px #000' }}>
+                        {settlement.name}
+                      </div>
+                      <div style={{ position: 'relative', width: 260, height: 220 }}>
+                        {cells.map((cell, j) => {
+                          const p = cluster8[j];
+                          const cellSize = 46;
+                          const centerX = 130 + p.x * (cellSize * 0.86);
+                          const centerY = 100 + p.y * (cellSize * 0.9);
+                          const hasBuilding = !!cell.building_id;
+                          const bType = cell.building_type as BuildingKey | undefined;
+                          const icon = bType ? BUILDING_ICONS[bType] : null;
                           return (
-                            <div key={s.id} style={{ background: 'rgba(0,0,0,0.45)', borderRadius: 12, padding: 10, border: '1px solid #4a7a5a' }}>
-                              <div style={{ fontSize: 12, color: '#8fd18f', fontWeight: 700, marginBottom: 4 }}>{s.name}</div>
-                              <div style={{ fontSize: 10, color: '#a89878', marginBottom: 8 }}>🍖 {s.food} · ⚔ {s.steel} · 🪨 {s.stone}</div>
-                              <div style={{ position: 'relative', width: 200, height: 200, margin: '0 auto' }}>
-                                {sCells.map((cell) => {
-                                  const relX = cell.local_x - s.x;
-                                  const relY = cell.local_y - s.y;
-                                  const HEX_W = 50, HEX_H = 58, CELL_SIZE = 56;
-                                  const screenX = 100 + relX * HEX_W + (relY % 2 === 0 ? 0 : HEX_W / 2);
-                                  const screenY = 100 + relY * HEX_H;
-                                  const hasBuilding = !!cell.building_id;
-                                  const bType = cell.building_type as BuildingKey | undefined;
-                                  const icon = bType ? BUILDING_ICONS[bType] : null;
-                                  return (
-                                    <div key={cell.id} title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`} style={{ position: 'absolute', left: screenX - CELL_SIZE / 2, top: screenY - CELL_SIZE / 2, width: CELL_SIZE, height: CELL_SIZE, clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)', background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,40,20,0.10)', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s ease', boxSizing: 'border-box' }}
-                                      onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(143,209,143,0.25)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
-                                      onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,40,20,0.10)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
-                                      onClick={() => { if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); } }}>
-                                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
-                                        {icon ? (<><span style={{ fontSize: 18 }}>{icon}</span><span style={{ fontSize: 8, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
-                                      </div>
-                                    </div>
-                                  );
-                                })}
+                            <div key={cell.id}
+                              title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
+                              style={{
+                                position: 'absolute', left: centerX - cellSize / 2, top: centerY - cellSize / 2,
+                                width: cellSize, height: cellSize,
+                                clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
+                                background: hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,40,20,0.10)',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                                transition: 'all 0.15s ease', boxSizing: 'border-box',
+                              }}
+                              onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #e8c547, #c9a227)' : 'rgba(143,209,143,0.25)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
+                              onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = hasBuilding ? 'linear-gradient(135deg, #c9a227, #8a6d1a)' : 'rgba(20,40,20,0.10)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                              onClick={() => { if (hasBuilding && bType) { setSelectedBuilding(bType); } else { setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y }); } }}
+                            >
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1 }}>
+                                {icon ? (<><span style={{ fontSize: 16 }}>{icon}</span><span style={{ fontSize: 7, color: '#1a1410', fontWeight: 700 }}>ур.{cell.building_level ?? 1}</span></>) : null}
                               </div>
                             </div>
                           );
                         })}
                       </div>
                     </div>
-                  )}
-                </>
-              )}
-            </div>
-          )}
+                  );
+                })}
+              </div>
+            );
+          })()}
 
           {/* КАРТА МИРА */}
           {view === 'map' && (
