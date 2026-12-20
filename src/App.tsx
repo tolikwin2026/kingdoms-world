@@ -764,16 +764,19 @@ export default function App() {
           {view === 'city' && (() => {
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
+            // Гексы — настраиваемые
             const CX = gCX;
             const CY = gCY;
-
             const COLS = 9;
             const ROWS = 7;
             const STEP_X = gStepX;
             const STEP_Y = gStepY;
-
             const CENTER_COLS = [3, 4, 5];
             const CENTER_ROWS = [2, 3, 4];
+
+            // Ратуша — ПОСТОЯННЫЕ координаты (не зависят от кнопок)
+            const TH_CX = 295;
+            const TH_CY = 215;
 
             const slots: { x: number; y: number; dist: number }[] = [];
             for (let row = 0; row < ROWS; row++) {
@@ -852,10 +855,11 @@ export default function App() {
                       );
                     })}
 
+                    {/* Тень-контакт под ратушей — привязана к TH_CX/TH_CY */}
                     <div style={{
                       position: 'absolute',
-                      left: CX - 70,
-                      top: CY + 48,
+                      left: TH_CX - 70,
+                      top: TH_CY + 48,
                       width: 140,
                       height: 24,
                       borderRadius: '50%',
@@ -864,11 +868,12 @@ export default function App() {
                       pointerEvents: 'none',
                     }} />
 
+                    {/* Ратуша — привязана к TH_CX/TH_CY */}
                     <button
                       onClick={() => setSelectedBuilding('townhall')}
                       title="Ратуша"
                       style={{
-                        position: 'absolute', left: CX - 85, top: CY - 40,
+                        position: 'absolute', left: TH_CX - 85, top: TH_CY - 40,
                         width: 170, height: 170, padding: 0, border: 'none', background: 'transparent',
                         cursor: 'pointer', transition: 'transform 0.15s ease, filter 0.15s ease', zIndex: 5,
                       }}
