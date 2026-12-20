@@ -712,9 +712,8 @@ export default function App() {
           {view === 'city' && (() => {
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
-            // Сдвинул ратушу выше и правее — теперь она точно на перекрёстке
-            const CX = 285;
-            const CY = 220;
+            const CX = 295;
+            const CY = 205;
 
             const STEP_X = 46;
             const STEP_Y = 42;
@@ -728,16 +727,14 @@ export default function App() {
                 const x = CX + col * STEP_X;
                 const y = CY + row * STEP_Y;
                 if (Math.abs(col * STEP_X) < TH_W && Math.abs(row * STEP_Y) < TH_H) continue;
-                // Увеличил эллипс, чтобы гексы не залезали на стены, но было больше позиций
-                const norm = (col / 4.2) ** 2 + (row / 3.0) ** 2;
+                const norm = (col / 5.8) ** 2 + (row / 4.8) ** 2;
                 if (norm > 1) continue;
                 const dist = col * col + row * row;
                 raw.push({ x, y, dist });
               }
             }
             raw.sort((a, b) => a.dist - b.dist);
-            // Берём все доступные позиции (до 51 или сколько есть в cityOrder)
-            const positions = raw.slice(0, Math.min(51, cityOrder.length));
+            const positions = raw.slice(0, cityOrder.length);
 
             const settlementsGroups = settlements.map((s, idx) => {
               const sCells = settlementCells
