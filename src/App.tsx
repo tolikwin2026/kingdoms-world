@@ -679,9 +679,6 @@ export default function App() {
     ? Math.floor((territory.origin_x + 4000) / 1000) + Math.floor((territory.origin_y + 3000) / 1000) * 9
     : -1;
 
-  const landKey: LandKey = (territory?.land_type as LandKey) || 'grass';
-  const land = LANDS[landKey] || LANDS.grass;
-
   const totalRegions = 63;
   const ownRegion = myRegionIndex >= 0 ? myRegionIndex : 0;
   const effectiveSelectedRegion = selectedRegion >= 0 ? selectedRegion : ownRegion;
