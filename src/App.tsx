@@ -730,41 +730,24 @@ export default function App() {
 
           {/* ГОРОД */}
           {view === 'city' && (() => {
-            // Раскладка гексов задаётся в коде: город — вокруг пустого центра, 4 посёлка — по 8 гексов по углам.
             const HEX_W = 62, HEX_H = 72, CELL_SIZE = 68;
-
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
-            // Позиции города: кольцо вокруг пустого центра (3x3 в центре остаются пустыми).
-            const cityPositions: { x: number; y: number }[] = [];
-            // Внешнее кольцо (радиус 3), среднее (радиус 2), внутреннее (радиус 1) — пропуская центр.
-            const ring = (radius: number, count: number, startAngle: number) =>
-              Array.from({ length: count }, (_, i) => {
-                const a = (Math.PI * 2 * i) / count + startAngle;
-                return { x: 260 + Math.cos(a) * radius * HEX_W, y: 250 + Math.sin(a) * radius * HEX_H * 0.9 };
-              });
-
-            // Сформируем позиции по спирали от центра наружу (но с пропуском центра).
             const positions: { x: number; y: number }[] = [];
-            // Слой 1 (6 вокруг центра)
             for (let i = 0; i < 6; i++) {
               const a = (Math.PI / 3) * i - Math.PI / 2;
               positions.push({ x: 260 + Math.cos(a) * HEX_W, y: 250 + Math.sin(a) * HEX_H * 0.9 });
             }
-            // Слой 2 (12)
             for (let i = 0; i < 12; i++) {
               const a = (Math.PI / 6) * i;
               positions.push({ x: 260 + Math.cos(a) * HEX_W * 1.9, y: 250 + Math.sin(a) * HEX_H * 0.9 * 1.9 });
             }
-            // Слой 3 (18)
             for (let i = 0; i < 18; i++) {
               const a = (Math.PI / 9) * i;
               positions.push({ x: 260 + Math.cos(a) * HEX_W * 2.8, y: 250 + Math.sin(a) * HEX_H * 0.9 * 2.8 });
             }
-
             const cityPos = positions.slice(0, cityOrder.length);
 
-            // Посёлки: 4 группы по 8 гексов (если гексов меньше — рисуем меньше).
             const settlementsGroups = settlements.map((s, idx) => {
               const sCells = settlementCells
                 .filter(c => c.settlement_id === s.id)
@@ -773,7 +756,6 @@ export default function App() {
               return { settlement: s, cells: sCells, index: idx };
             });
 
-            // Позиции для 8 гексов посёлка (компактная «сотка»).
             const cluster8 = [
               { x: 0, y: -1 }, { x: 1, y: -1 },
               { x: -1, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 },
@@ -827,7 +809,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Посёлки по углам */}
                 {settlementsGroups.map(({ settlement, cells, index }) => {
                   if (cells.length === 0) return null;
                   const corner = settlementCorners[index % 4];
