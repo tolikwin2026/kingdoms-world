@@ -424,8 +424,6 @@ function AdminPanel({ token }: { token: string }) {
   );
 }
 
-/* ================== НОВАЯ НИЖНЯЯ ПАНЕЛЬ ================== */
-
 function MiniMap({ selectedRegion, ownRegion, showGrid, onPick, cellSize = 30 }: { selectedRegion: number; ownRegion: number; showGrid: boolean; onPick: (idx: number) => void; cellSize?: number }) {
   const cols = 9, rows = 7;
   const cell = cellSize;
@@ -528,8 +526,6 @@ function GameBottomPanel({
     </div>
   );
 }
-
-/* ================== КОНЕЦ НОВОЙ ПАНЕЛИ ================== */
 
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
@@ -658,7 +654,7 @@ export default function App() {
     );
   }
 
-  const { player, city, buildings, army, } = state;
+  const { player, city, buildings, army } = state;
   const isAdmin = player.role === 'admin';
 
   const cityCells = territoryCells.filter(c => c.cell_type === 'city');
@@ -675,7 +671,6 @@ export default function App() {
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
-      {/* Верхняя панель */}
       {view !== 'map' && (
         <div style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 12px', gap: 8, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderBottom: '2px solid #c9a227', boxShadow: '0 4px 16px rgba(0,0,0,0.6)', height: 44, boxSizing: 'border-box', overflow: 'hidden' }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'center', flex: 1 }}>
@@ -714,32 +709,24 @@ export default function App() {
       <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 44px)' : '100vh', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
-          {/* ГОРОД */}
           {view === 'city' && (() => {
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
-            // ===== ЦЕНТР (ПЕРЕКРЁСТОК ДОРОГ) =====
-            const CX = 260;   // ровно по центру двора (перекрёсток дорог)
-            const CY = 250;   // опущена к геометрическому центру поля
+            const CX = 260;
+            const CY = 250;
 
-            // Прямоугольная сетка: шаг по X и Y
             const STEP_X = 46;
             const STEP_Y = 42;
 
-            // Зона под ратушу (полуразмеры): гексы сюда не ставятся,
-            // чтобы не перекрывать здание и башню ратуши
             const TH_W = 95;
             const TH_H = 95;
 
-            // Собираем все позиции сетки, сортируем по удалённости от центра
             const raw: { x: number; y: number; dist: number }[] = [];
             for (let row = -4; row <= 4; row++) {
               for (let col = -4; col <= 4; col++) {
                 const x = CX + col * STEP_X;
                 const y = CY + row * STEP_Y;
-                // Пропускаем ячейки внутри окна ратуши
                 if (Math.abs(col * STEP_X) < TH_W && Math.abs(row * STEP_Y) < TH_H) continue;
-                // Ограничение формой двора (эллипс), чтобы не вылезать на стены
                 const norm = (col / 4.4) ** 2 + (row / 3.2) ** 2;
                 if (norm > 1) continue;
                 const dist = col * col + row * row;
@@ -810,7 +797,6 @@ export default function App() {
                       );
                     })}
 
-                    {/* Мягкая тень-подставка под ратушу */}
                     <div style={{
                       position: 'absolute', left: CX - 72, top: CY + 56,
                       width: 144, height: 36, borderRadius: '50%',
@@ -818,7 +804,6 @@ export default function App() {
                       zIndex: 4, pointerEvents: 'none',
                     }} />
 
-                    {/* Ратуша точно на перекрёстке */}
                     <button
                       onClick={() => setSelectedBuilding('townhall')}
                       title="Ратуша"
@@ -828,7 +813,7 @@ export default function App() {
                         cursor: 'pointer', transition: 'transform 0.15s ease, filter 0.15s ease', zIndex: 5,
                       }}
                       onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.06)'; e.currentTarget.style.filter = 'drop-shadow(0 0 16px rgba(255,224,122,0.9))'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.filter: 'none'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.filter = 'none'; }}
                     >
                       <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', filter: 'drop-shadow(0 8px 16px rgba(0,0,0,0.6))' }} />
                     </button>
@@ -879,7 +864,6 @@ export default function App() {
             );
           })()}
 
-          {/* КАРТА МИРА */}
           {view === 'map' && (
             <WorldMap />
           )}
