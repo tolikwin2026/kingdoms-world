@@ -514,7 +514,7 @@ function GameBottomPanel({
   cityOpen, setCityOpen,
   settingsOpen, setSettingsOpen,
   dragMode, setDragMode,
-  contourMode, setContourMode,
+  editorMode, setEditorMode,
 }: {
   view: string;
   selectedRegion: number;
@@ -529,8 +529,8 @@ function GameBottomPanel({
   setSettingsOpen: (v: boolean) => void;
   dragMode: boolean;
   setDragMode: (v: boolean) => void;
-  contourMode: boolean;
-  setContourMode: (v: boolean) => void;
+  editorMode: boolean;
+  setEditorMode: (v: boolean) => void;
 }) {
   const smallBtn = (label: string, icon: string, onClick: () => void, active = false) => (
     <button onClick={onClick} title={label} style={{ width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 18, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</button>
@@ -587,7 +587,7 @@ function GameBottomPanel({
         {bigBtn('Наука', '🔬', () => onNav('science'))}
         {bigBtn(view === 'city' ? 'На карту' : 'В город', view === 'city' ? '🗺' : '🏰', () => onNav(view === 'city' ? 'map' : 'city'))}
 
-        {smallBtn('Контур', '🔲', () => setContourMode(!contourMode), contourMode)}
+        {smallBtn('Редактор', '✏️', () => setEditorMode(!editorMode), editorMode)}
         {smallBtn('Настройки', '⚙', () => setSettingsOpen(!settingsOpen), settingsOpen)}
       </div>
 
@@ -595,6 +595,10 @@ function GameBottomPanel({
     </div>
   );
 }
+
+// === ТИП ОБЪЕКТА СТЕНЫ ===
+type WallObjType = 'straight' | 'corner' | 'gate';
+type WallObj = { id: number; type: WallObjType; x: number; y: number; angle: number; size: number; flipped: boolean };
 
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
@@ -611,48 +615,79 @@ export default function App() {
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
 
-  // === КОНТУР СТЕНЫ ===
-  const [contourMode, setContourMode] = useState(false);
-  const [contourPoints, setContourPoints] = useState<{ x: number; y: number }[]>(() => {
+  // === РЕДАКТОР ОБЪЕКТОВ ===
+  const [editorMode, setEditorMode] = useState(false);
+  const [selectedObjId, setSelectedObjId] = useState<number | null>(null);
+  const [wallObjects, setWallObjects] = useState<WallObj[]>(() => {
     try {
-      const raw = localStorage.getItem('wallContour');
-      if (raw) {
-        const arr = JSON.parse(raw);
-        if (Array.isArray(arr) && arr.length === 18) return arr;
-      }
-    } catch {}
-    const pts: { x: number; y: number }[] = [];
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const cx = W / 2;
-    const cy = H / 2;
-    const rx = W * 0.33;
-    const ry = H * 0.33;
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2 - Math.PI / 2;
-      pts.push({ x: Math.round(cx + Math.cos(a) * rx), y: Math.round(cy + Math.sin(a) * ry) });
-    }
-    return pts;
+      const raw = localStorage.getItem('wallObjects');
+      return raw ? JSON.parse(raw) : [];
+    } catch { return []; }
   });
-  const [draggingPoint, setDraggingPoint] = useState<number | null>(null);
+  const [deletedStack, setDeletedStack] = useState<WallObj[]>([]);
+  const [draggingObj, setDraggingObj] = useState<{ id: number; offsetX: number; offsetY: number } | null>(null);
+  const [nextObjId, setNextObjId] = useState(() => {
+    try {
+      const raw = localStorage.getItem('wallObjects');
+      const arr = raw ? JSON.parse(raw) : [];
+      return arr.length ? Math.max(...arr.map((o: any) => o.id)) + 1 : 1;
+    } catch { return 1; }
+  });
 
   useEffect(() => {
-    try { localStorage.setItem('wallContour', JSON.stringify(contourPoints)); } catch {}
-  }, [contourPoints]);
+    try { localStorage.setItem('wallObjects', JSON.stringify(wallObjects)); } catch {}
+  }, [wallObjects]);
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
-      if (draggingPoint === null) return;
-      setContourPoints(prev => prev.map((p, i) => i === draggingPoint ? { x: e.clientX, y: e.clientY } : p));
+      if (!draggingObj) return;
+      setWallObjects(prev => prev.map(o => o.id === draggingObj.id ? { ...o, x: e.clientX - draggingObj.offsetX, y: e.clientY - draggingObj.offsetY } : o));
     };
-    const onUp = () => setDraggingPoint(null);
+    const onUp = () => setDraggingObj(null);
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
     return () => {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
     };
-  }, [draggingPoint]);
+  }, [draggingObj]);
+
+  const addWallObject = (type: WallObjType) => {
+    const obj: WallObj = {
+      id: nextObjId,
+      type,
+      x: window.innerWidth / 2,
+      y: window.innerHeight / 2,
+      angle: 0,
+      size: type === 'straight' ? 200 : 96,
+      flipped: false,
+    };
+    setNextObjId(n => n + 1);
+    setWallObjects(prev => [...prev, obj]);
+    setSelectedObjId(obj.id);
+  };
+
+  const rotateObj = (id: number, delta: number) => {
+    setWallObjects(prev => prev.map(o => o.id === id ? { ...o, angle: o.angle + delta } : o));
+  };
+
+  const flipObj = (id: number) => {
+    setWallObjects(prev => prev.map(o => o.id === id ? { ...o, angle: o.angle + 180 } : o));
+  };
+
+  const deleteObj = (id: number) => {
+    const obj = wallObjects.find(o => o.id === id);
+    if (obj) setDeletedStack(prev => [...prev, obj]);
+    setWallObjects(prev => prev.filter(o => o.id !== id));
+    if (selectedObjId === id) setSelectedObjId(null);
+  };
+
+  const undoDelete = () => {
+    if (deletedStack.length === 0) return;
+    const last = deletedStack[deletedStack.length - 1];
+    setDeletedStack(prev => prev.slice(0, -1));
+    setWallObjects(prev => [...prev, last]);
+  };
 
   // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ ===
   const [cityOpen, setCityOpen] = useState(false);
@@ -862,25 +897,6 @@ export default function App() {
   const ownRegion = myRegionIndex >= 0 ? myRegionIndex : 0;
   const effectiveSelectedRegion = selectedRegion >= 0 ? selectedRegion : ownRegion;
 
-  // === РАСЧЁТ СТЕНЫ ПО КОНТУРУ ===
-  // Для каждого отрезка между точками:
-  //  - вычисляем длину и угол
-  //  - ставим wall-straight (растягиваем, поворачиваем)
-  //  - в точках поворота ставим wall-corner
-  //  - ворота — между точками 4 и 5 (справа)
-  const GATE_SEGMENT = 4; // индекс отрезка (между точкой 4 и 5)
-  const wallSegments = contourPoints.map((p, i) => {
-    const a = p;
-    const b = contourPoints[(i + 1) % contourPoints.length];
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const len = Math.sqrt(dx * dx + dy * dy);
-    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-    const midX = (a.x + b.x) / 2;
-    const midY = (a.y + b.y) / 2;
-    return { a, b, dx, dy, len, angle, midX, midY, i };
-  });
-
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
@@ -997,113 +1013,52 @@ export default function App() {
         </div>
       )}
 
-      {contourMode && view === 'city' && (
+      {editorMode && view === 'city' && (
         <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
-          🔲 Режим контура стены: тащи точки по дороге. Нажми «Контур» ещё раз, чтобы закончить.
+          ✏️ Редактор объектов: кликни по объекту (стена/угол/ворота), чтобы выделить. Тащи мышкой — двигать.
         </div>
       )}
 
-      {/* === ТОЧКИ КОНТУРА (перетаскиваемые) === */}
-      {contourMode && view === 'city' && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 70, pointerEvents: 'none' }}>
-          {contourPoints.map((p, i) => (
-            <div
-              key={i}
-              onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); setDraggingPoint(i); }}
-              style={{
-                position: 'absolute',
-                left: p.x - 10,
-                top: p.y - 10,
-                width: 20,
-                height: 20,
-                borderRadius: '50%',
-                background: draggingPoint === i ? '#ffe07a' : '#c9a227',
-                border: '2px solid #1a0f08',
-                boxShadow: '0 0 8px rgba(255,224,122,0.9)',
-                cursor: 'grab',
-                pointerEvents: 'auto',
-                zIndex: 71,
-              }}
-              title={`Точка ${i + 1}`}
-            />
-          ))}
-          <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 69 }}>
-            <polyline
-              points={contourPoints.map(p => `${p.x},${p.y}`).join(' ')}
-              fill="none"
-              stroke="#ffe07a"
-              strokeWidth="2"
-              strokeDasharray="6 6"
-              opacity="0.7"
-            />
-          </svg>
-        </div>
-      )}
-
-      {/* === СТЕНА ПО КОНТУРУ (картинки) === */}
-      {!contourMode && view === 'city' && (
+      {/* === ОБЪЕКТЫ СТЕНЫ (стена, угол, ворота) === */}
+      {view === 'city' && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
-          {wallSegments.map(seg => {
-            // Ворота — на отрезке GATE_SEGMENT
-            if (seg.i === GATE_SEGMENT) {
-              return (
-                <img
-                  key={'gate-' + seg.i}
-                  src={wallGate}
-                  alt="gate"
-                  draggable={false}
-                  style={{
-                    position: 'absolute',
-                    left: seg.midX - 64,
-                    top: seg.midY - 64,
-                    width: 128,
-                    height: 128,
-                    objectFit: 'contain',
-                    transform: `rotate(${seg.angle}deg)`,
-                    transformOrigin: 'center center',
-                    pointerEvents: 'none',
-                  }}
-                />
-              );
-            }
+          {wallObjects.map(obj => {
+            const src = obj.type === 'straight' ? wallStraight : obj.type === 'corner' ? wallCorner : wallGate;
+            const w = obj.type === 'straight' ? obj.size : obj.size;
+            const h = obj.type === 'straight' ? 32 : obj.size;
+            const isSelected = selectedObjId === obj.id;
             return (
               <img
-                key={'wall-' + seg.i}
-                src={wallStraight}
-                alt="wall"
+                key={obj.id}
+                src={src}
+                alt={obj.type}
                 draggable={false}
+                onMouseDown={(e) => {
+                  if (!editorMode) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const rect = (e.currentTarget as HTMLImageElement).getBoundingClientRect();
+                  setSelectedObjId(obj.id);
+                  setDraggingObj({ id: obj.id, offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top });
+                }}
                 style={{
                   position: 'absolute',
-                  left: seg.midX - seg.len / 2,
-                  top: seg.midY - 32,
-                  width: seg.len,
-                  height: 64,
+                  left: obj.x - w / 2,
+                  top: obj.y - h / 2,
+                  width: w,
+                  height: h,
                   objectFit: 'fill',
-                  transform: `rotate(${seg.angle}deg)`,
+                  transform: `rotate(${obj.angle}deg)`,
                   transformOrigin: 'center center',
-                  pointerEvents: 'none',
+                  pointerEvents: editorMode ? 'auto' : 'none',
+                  cursor: editorMode ? 'grab' : 'default',
+                  outline: isSelected ? '3px solid #ffe07a' : 'none',
+                  outlineOffset: 2,
+                  zIndex: isSelected ? 10 : 1,
                 }}
               />
             );
           })}
-          {/* Угловые элементы в точках */}
-          {contourPoints.map((p, i) => (
-            <img
-              key={'corner-' + i}
-              src={wallCorner}
-              alt="corner"
-              draggable={false}
-              style={{
-                position: 'absolute',
-                left: p.x - 48,
-                top: p.y - 48,
-                width: 96,
-                height: 96,
-                objectFit: 'contain',
-                pointerEvents: 'none',
-              }}
-            />
-          ))}
         </div>
       )}
 
@@ -1441,6 +1396,38 @@ export default function App() {
         </div>
       </div>
 
+      {/* === ПАНЕЛЬ УПРАВЛЕНИЯ ВЫБРАННЫМ ОБЪЕКТОМ === */}
+      {editorMode && selectedObjId !== null && (() => {
+        const obj = wallObjects.find(o => o.id === selectedObjId);
+        if (!obj) return null;
+        return (
+          <div style={{ position: 'fixed', bottom: 110, left: '50%', transform: 'translateX(-50%)', zIndex: 200, background: 'rgba(20,14,8,0.95)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 0 20px rgba(255,224,122,0.5)', fontFamily: 'Georgia, serif', color: '#ffe07a' }}>
+            <span style={{ fontSize: 12, marginRight: 4 }}>Объект:</span>
+            <button onClick={() => rotateObj(obj.id, -15)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть влево">↺</button>
+            <button onClick={() => rotateObj(obj.id, 15)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть вправо">↻</button>
+            <button onClick={() => flipObj(obj.id)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Перевернуть (180°)">⇅</button>
+            <button onClick={() => deleteObj(obj.id)} style={{ width: 36, height: 36, background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Удалить">🗑</button>
+            <button onClick={() => setSelectedObjId(null)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Снять выделение">✕</button>
+          </div>
+        );
+      })()}
+
+      {/* === ПАНЕЛЬ ДОБАВЛЕНИЯ ОБЪЕКТОВ === */}
+      {editorMode && view === 'city' && (
+        <div style={{ position: 'fixed', top: 52, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 180 }}>
+          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Добавить объект</div>
+          <button onClick={() => addWallObject('straight')} style={{ padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Стена</button>
+          <button onClick={() => addWallObject('corner')} style={{ padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Угол</button>
+          <button onClick={() => addWallObject('gate')} style={{ padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Ворота</button>
+          {deletedStack.length > 0 && (
+            <button onClick={undoDelete} style={{ padding: '6px 0', background: 'rgba(74,127,184,0.5)', color: '#e8f6ff', border: '1px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>↶ Вернуть ({deletedStack.length})</button>
+          )}
+          <div style={{ background: '#0e1a14', borderRadius: 6, padding: 8, fontSize: 11, color: '#a8d8b8', lineHeight: 1.6 }}>
+            Объектов: {wallObjects.length}
+          </div>
+        </div>
+      )}
+
       <GameBottomPanel
         view={view}
         selectedRegion={effectiveSelectedRegion}
@@ -1461,8 +1448,8 @@ export default function App() {
         setSettingsOpen={setSettingsOpen}
         dragMode={dragMode}
         setDragMode={setDragMode}
-        contourMode={contourMode}
-        setContourMode={setContourMode}
+        editorMode={editorMode}
+        setEditorMode={setEditorMode}
       />
 
       {selectedBuilding && (() => {
