@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import WorldMap from './components/WorldMap';
 import castleVideo from './assets/castle.mp4';
 import raceBg from './assets/race-bg.jpg';
@@ -8,9 +8,7 @@ import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
 import townhallImg from './assets/townhall.png';
 import cityBgHuman from './assets/bg-human.png';
-import castleWallImg from './assets/castle-wall.png';
 
-// === КАРТИНКИ-ИКОНКИ ЗДАНИЙ ===
 import iconSawmill from './assets/icon-sawmill.png';
 import iconQuarry from './assets/icon-quarry.png';
 import iconGoldmine from './assets/icon-goldmine.png';
@@ -47,12 +45,7 @@ type State = {
 
 type AdminPlayer = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number; created_at?: string };
 
-type WorldInfo = {
-  id: number;
-  name: string;
-  description: string;
-  is_active: boolean;
-};
+type WorldInfo = { id: number; name: string; description: string; is_active: boolean };
 
 const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonus2: string; desc: string }> = {
   human:     { name: 'Люди',     image: humanImg,     bonus1: 'Золото +20%',  bonus2: '', desc: 'Торговцы и строители' },
@@ -507,9 +500,6 @@ function MiniMap({ selectedRegion, ownRegion, onPick, cellSize = 30 }: { selecte
 function GameBottomPanel({
   view, selectedRegion, ownRegion, totalRegions,
   onNav, onLogout, onPickRegion,
-  cityOpen, setCityOpen,
-  settingsOpen, setSettingsOpen,
-  dragMode, setDragMode,
   editorMode, setEditorMode,
 }: {
   view: string;
@@ -519,12 +509,6 @@ function GameBottomPanel({
   onNav: (tab: NavTab) => void;
   onLogout: () => void;
   onPickRegion: (idx: number) => void;
-  cityOpen: boolean;
-  setCityOpen: (v: boolean) => void;
-  settingsOpen: boolean;
-  setSettingsOpen: (v: boolean) => void;
-  dragMode: boolean;
-  setDragMode: (v: boolean) => void;
   editorMode: boolean;
   setEditorMode: (v: boolean) => void;
 }) {
@@ -575,16 +559,12 @@ function GameBottomPanel({
 
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 8 }}>
         {smallBtn('Рейтинг', '🏆', () => onNav('ratings'))}
-        {smallBtn('Сетка', '▦', () => setCityOpen(!cityOpen), cityOpen)}
+        {smallBtn('Редактор', '✏️', () => setEditorMode(!editorMode), editorMode)}
 
-        {bigBtn('Двигать', '✉', () => setDragMode(!dragMode), dragMode)}
         {bigBtn('Миссии', '📜', () => onNav('missions'))}
         {bigBtn('Магазин', '🛒', () => onNav('shop'))}
         {bigBtn('Наука', '🔬', () => onNav('science'))}
         {bigBtn(view === 'city' ? 'На карту' : 'В город', view === 'city' ? '🗺' : '🏰', () => onNav(view === 'city' ? 'map' : 'city'))}
-
-        {smallBtn('Редактор', '✏️', () => setEditorMode(!editorMode), editorMode)}
-        {smallBtn('Настройки', '⚙', () => setSettingsOpen(!settingsOpen), settingsOpen)}
       </div>
 
       <button onClick={onLogout} title="Выйти" style={{ position: 'absolute', right: 14, bottom: 12, width: 46, height: 46, borderRadius: 10, border: '2px solid #ff8a7a', background: 'radial-gradient(circle at 30% 25%, #e06a5a, #7a2a20 75%)', color: '#fff', fontSize: 18, cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>🚪</button>
@@ -602,105 +582,12 @@ export default function App() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [selectedRegion, setSelectedRegion] = useState(0);
-  const [debugClick, setDebugClick] = useState<string>('');
 
   const [territory, setTerritory] = useState<any>(null);
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
 
-  // === РЕДАКТОР ===
   const [editorMode, setEditorMode] = useState(false);
-
-  // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ ===
-  const [cityOpen, setCityOpen] = useState(false);
-  const [gCX, setGCX] = useState(() => { try { const v = localStorage.getItem('gridCX'); return v ? Number(v) : 295; } catch { return 295; } });
-  const [gCY, setGCY] = useState(() => { try { const v = localStorage.getItem('gridCY'); return v ? Number(v) : 215; } catch { return 215; } });
-  const [gStepX, setGStepX] = useState(() => { try { const v = localStorage.getItem('gridStepX'); return v ? Number(v) : 48; } catch { return 48; } });
-  const [gStepY, setGStepY] = useState(() => { try { const v = localStorage.getItem('gridStepY'); return v ? Number(v) : 44; } catch { return 44; } });
-  const [gCell, setGCell] = useState(() => { try { const v = localStorage.getItem('gridCell'); return v ? Number(v) : 72; } catch { return 72; } });
-  const [gSkew, setGSkew] = useState(() => { try { const v = localStorage.getItem('gridSkew'); return v ? Number(v) : 0; } catch { return 0; } });
-  const [gTopShrink, setGTopShrink] = useState(() => { try { const v = localStorage.getItem('gridTopShrink'); return v ? Number(v) : 0; } catch { return 0; } });
-  const [gRot, setGRot] = useState(() => { try { const v = localStorage.getItem('gridRot'); return v ? Number(v) : 0; } catch { return 0; } });
-  const [showCoords, setShowCoords] = useState(false);
-
-  // === ПАНЕЛЬ ДВИЖЕНИЯ РАТУШИ ===
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [thCX, setThCX] = useState(() => { try { const v = localStorage.getItem('thCX'); return v ? Number(v) : 295; } catch { return 295; } });
-  const [thCY, setThCY] = useState(() => { try { const v = localStorage.getItem('thCY'); return v ? Number(v) : 215; } catch { return 215; } });
-  const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 150; } catch { return 150; } });
-
-  // === ПАНЕЛЬ ДВИЖЕНИЯ КРЕПОСТИ (СТЕН) ===
-  const [wallCX, setWallCX] = useState(() => { try { const v = localStorage.getItem('wallCX'); return v ? Number(v) : 0; } catch { return 0; } });
-  const [wallCY, setWallCY] = useState(() => { try { const v = localStorage.getItem('wallCY'); return v ? Number(v) : 0; } catch { return 0; } });
-  const [wallSize, setWallSize] = useState(() => { try { const v = localStorage.getItem('wallSize'); return v ? Number(v) : 72; } catch { return 72; } });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('gridCX', String(gCX));
-      localStorage.setItem('gridCY', String(gCY));
-      localStorage.setItem('gridStepX', String(gStepX));
-      localStorage.setItem('gridStepY', String(gStepY));
-      localStorage.setItem('gridCell', String(gCell));
-      localStorage.setItem('gridSkew', String(gSkew));
-      localStorage.setItem('gridTopShrink', String(gTopShrink));
-      localStorage.setItem('gridRot', String(gRot));
-      localStorage.setItem('thCX', String(thCX));
-      localStorage.setItem('thCY', String(thCY));
-      localStorage.setItem('thSize', String(thSize));
-      localStorage.setItem('wallCX', String(wallCX));
-      localStorage.setItem('wallCY', String(wallCY));
-      localStorage.setItem('wallSize', String(wallSize));
-    } catch {}
-  }, [gCX, gCY, gStepX, gStepY, gCell, gSkew, gTopShrink, gRot, thCX, thCY, thSize, wallCX, wallCY, wallSize]);
-
-  // === РЕЖИМ ПЕРЕТАСКИВАНИЯ ГЕКСОВ ===
-  const [dragMode, setDragMode] = useState(false);
-  const [hexPos, setHexPos] = useState<Record<number, { x: number; y: number }>>(() => {
-    try {
-      const raw = localStorage.getItem('hexPositions');
-      return raw ? JSON.parse(raw) : {};
-    } catch { return {}; }
-  });
-  const draggingRef = useRef<{ cellId: number; offsetX: number; offsetY: number } | null>(null);
-  const hexPosRef = useRef<Record<number, { x: number; y: number }>>(hexPos);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    hexPosRef.current = hexPos;
-    try { localStorage.setItem('hexPositions', JSON.stringify(hexPos)); } catch {}
-  }, [hexPos]);
-
-  useEffect(() => {
-    const onMove = (e: MouseEvent) => {
-      const d = draggingRef.current;
-      if (!d || !containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const x = e.clientX - rect.left - d.offsetX;
-      const y = e.clientY - rect.top - d.offsetY;
-      setHexPos(prev => ({ ...prev, [d.cellId]: { x, y } }));
-    };
-    const onUp = () => {
-      draggingRef.current = null;
-    };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-    };
-  }, []);
-
-  const startDrag = (cellId: number, e: React.MouseEvent, defaultX: number, defaultY: number) => {
-    if (!dragMode) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const cur = hexPosRef.current[cellId] || { x: defaultX, y: defaultY };
-    const offsetX = e.clientX - rect.left - cur.x;
-    const offsetY = e.clientY - rect.top - cur.y;
-    draggingRef.current = { cellId, offsetX, offsetY };
-  };
 
   const loadTerritory = async () => {
     try {
@@ -743,12 +630,6 @@ export default function App() {
     const interval = setInterval(load, 3000);
     return () => clearInterval(interval);
   }, [stage, token]);
-
-  useEffect(() => {
-    if (!debugClick) return;
-    const t = setTimeout(() => setDebugClick(''), 2500);
-    return () => clearTimeout(t);
-  }, [debugClick]);
 
   const handleLogin = (t: string) => { setToken(t); setStage('world'); };
   const handleRegister = (t: string) => { setToken(t); setStage('world'); };
@@ -850,12 +731,6 @@ export default function App() {
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
-      {debugClick && (
-        <div style={{ position: 'fixed', top: 50, left: '50%', transform: 'translateX(-50%)', zIndex: 500, background: 'rgba(0,0,0,0.85)', border: '2px solid #ffe07a', borderRadius: 8, padding: '6px 14px', color: '#ffe07a', fontFamily: 'Georgia, serif', fontSize: 13, fontWeight: 700, pointerEvents: 'none' }}>
-          {debugClick}
-        </div>
-      )}
-
       {view !== 'map' && (
         <div style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 12px', gap: 8, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderBottom: '2px solid #c9a227', boxShadow: '0 4px 16px rgba(0,0,0,0.6)', height: 44, boxSizing: 'border-box', overflow: 'hidden' }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'center', flex: 1 }}>
@@ -894,100 +769,6 @@ export default function App() {
         </div>
       )}
 
-      {view === 'city' && cityOpen && (
-        <div style={{ position: 'absolute', top: 52, right: 12, zIndex: 50, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 210 }}>
-          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Настройка сетки</div>
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => setGCX(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
-            <button onClick={() => setGCY(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↑</button>
-            <button onClick={() => setGCY(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↓</button>
-            <button onClick={() => setGCX(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>→</button>
-          </div>
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => setGStepX(v => Math.max(30, v - 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>уже</button>
-            <button onClick={() => setGStepX(v => Math.min(120, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>шире</button>
-          </div>
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => setGStepY(v => Math.max(30, v - 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>ниже</button>
-            <button onClick={() => setGStepY(v => Math.min(120, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>выше</button>
-          </div>
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => setGCell(v => Math.max(24, v - 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>мельче</button>
-            <button onClick={() => setGCell(v => Math.min(120, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>крупнее</button>
-          </div>
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => setGSkew(v => v - 2)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>наклон ←</button>
-            <button onClick={() => setGSkew(v => v + 2)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>наклон →</button>
-          </div>
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => setGTopShrink(v => v - 2)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>верх уже</button>
-            <button onClick={() => setGTopShrink(v => v + 2)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>верх шире</button>
-          </div>
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => setGRot(v => v - 5)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>поворот ←</button>
-            <button onClick={() => setGRot(v => v + 5)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>поворот →</button>
-          </div>
-          <button onClick={() => setShowCoords(!showCoords)} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Показать координаты</button>
-          {showCoords && (
-            <div style={{ background: '#0e1a14', borderRadius: 6, padding: 8, fontSize: 11, color: '#a8d8b8', userSelect: 'all', lineHeight: 1.6 }}>
-              CX = {gCX}, CY = {gCY}<br />
-              STEP_X = {gStepX}, STEP_Y = {gStepY}<br />
-              CELL_SIZE = {gCell}<br />
-              SKEW = {gSkew}, TOP_SHRINK = {gTopShrink}<br />
-              ROT = {gRot}
-            </div>
-          )}
-        </div>
-      )}
-
-      {view === 'city' && settingsOpen && (
-        <div style={{ position: 'absolute', top: 52, right: 12, zIndex: 50, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 230, maxHeight: '70vh', overflowY: 'auto' }}>
-          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Двигать ратушу</div>
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => setThCX(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
-            <button onClick={() => setThCY(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↑</button>
-            <button onClick={() => setThCY(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↓</button>
-            <button onClick={() => setThCX(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>→</button>
-          </div>
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => setThSize(v => Math.max(80, v - 10))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>меньше</button>
-            <button onClick={() => setThSize(v => Math.min(260, v + 10))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>больше</button>
-          </div>
-          <button onClick={() => { setThCX(295); setThCY(215); setThSize(150); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сброс ратуши</button>
-          <button onClick={() => { setHexPos({}); try { localStorage.removeItem('hexPositions'); } catch {} }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сбросить все гексы</button>
-          <div style={{ background: '#0e1a14', borderRadius: 6, padding: 8, fontSize: 11, color: '#a8d8b8', userSelect: 'all', lineHeight: 1.6 }}>
-            TH_CX = {thCX}, TH_CY = {thCY}<br />
-            TH_SIZE = {thSize}<br />
-            Сдвинуто гексов: {Object.keys(hexPos).length}
-          </div>
-
-          <hr style={{ border: 'none', borderTop: '1px solid #4a3a26', margin: '4px 0' }} />
-
-          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Двигать крепость (стены)</div>
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => setWallCX(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
-            <button onClick={() => setWallCY(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↑</button>
-            <button onClick={() => setWallCY(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↓</button>
-            <button onClick={() => setWallCX(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>→</button>
-          </div>
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => setWallSize(v => Math.max(40, v - 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>меньше</button>
-            <button onClick={() => setWallSize(v => Math.min(120, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>больше</button>
-          </div>
-          <button onClick={() => { setWallCX(0); setWallCY(0); setWallSize(72); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сброс крепости</button>
-          <div style={{ background: '#0e1a14', borderRadius: 6, padding: 8, fontSize: 11, color: '#a8d8b8', userSelect: 'all', lineHeight: 1.6 }}>
-            WALL_X = {wallCX}, WALL_Y = {wallCY}<br />
-            WALL_SIZE = {wallSize}%
-          </div>
-        </div>
-      )}
-
-      {dragMode && view === 'city' && (
-        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 50, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#7ec8e3', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(126,200,227,0.5)' }}>
-          ✋ Режим перетаскивания: бери гекс мышкой и двигай
-        </div>
-      )}
-
       {editorMode && view === 'city' && (
         <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
           ✏️ Редактор объектов
@@ -995,45 +776,30 @@ export default function App() {
       )}
 
       <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 44px)' : '100vh', display: 'flex' }}>
-        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }} ref={containerRef}>
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (() => {
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
-            const CX = gCX;
-            const CY = gCY;
             const COLS = 9;
-            const ROWS = 7;
-            const STEP_X = gStepX;
-            const STEP_Y = gStepY;
+            const ROWS = 6;
             const CENTER_COLS = [3, 4, 5];
-            const CENTER_ROWS = [2, 3, 4];
-            const ROT = gRot * Math.PI / 180;
+            const CENTER_ROWS = [2, 3];
+            const CELL_SIZE = 64;
+            const GAP = 6;
 
-            const TH_CX = thCX;
-            const TH_CY = thCY;
-            const TH_SIZE = thSize;
-
-            const slots: { x: number; y: number; dist: number }[] = [];
+            const grid: { x: number; y: number; col: number; row: number }[] = [];
             for (let row = 0; row < ROWS; row++) {
               for (let col = 0; col < COLS; col++) {
-                if (row === 0 || row === 1) {
-                  if (!((col === 0 || col === 1) || (col === 7 || col === 8))) continue;
-                }
-                const isCenter = CENTER_COLS.includes(col) && CENTER_ROWS.includes(row);
-                if (isCenter) continue;
-                const dx0 = (col - (COLS - 1) / 2) * STEP_X + (row - (ROWS - 1) / 2) * gSkew + (col - 4) * (row - 3) * gTopShrink * 0.01;
-                const dy0 = (row - (ROWS - 1) / 2) * STEP_Y;
-                const x = CX + dx0 * Math.cos(ROT) - dy0 * Math.sin(ROT);
-                const y = CY + dx0 * Math.sin(ROT) + dy0 * Math.cos(ROT);
-                const dc = Math.abs(col - 4);
-                const dr = Math.abs(row - 3);
-                const dist = dc * dc + dr * dr;
-                slots.push({ x, y, dist });
+                if (CENTER_COLS.includes(col) && CENTER_ROWS.includes(row)) continue;
+                const x = col * (CELL_SIZE + GAP);
+                const y = row * (CELL_SIZE + GAP);
+                grid.push({ x, y, col, row });
               }
             }
-            slots.sort((a, b) => a.dist - b.dist);
-            const positions = slots.slice(0, cityOrder.length);
+
+            const gridW = COLS * (CELL_SIZE + GAP) - GAP;
+            const gridH = ROWS * (CELL_SIZE + GAP) - GAP;
 
             const settlementsGroups = settlements.map((s, idx) => {
               const sCells = settlementCells
@@ -1049,110 +815,52 @@ export default function App() {
               { x: -1, y: 1 }, { x: 0, y: 1 }, { x: 1, y: 1 },
             ];
 
-            const settlementCorners = [
-              { left: 20, top: 20 },
-              { right: 20, top: 20 },
-              { left: 20, bottom: 20 },
-              { right: 20, bottom: 20 },
-            ];
-
-            const CELL_SIZE = gCell;
-
             return (
               <div style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box',
               }}>
-                {/* === СТЕНЫ КРЕПОСТИ (поверх фона, двигаются в Настройках) === */}
-                <img
-                  src={castleWallImg}
-                  alt="Стены крепости"
-                  draggable={false}
-                  style={{
-                    position: 'absolute',
-                    left: '50%',
-                    top: '50%',
-                    transform: `translate(calc(-50% + ${wallCX}px), calc(-50% + ${wallCY}px))`,
-                    width: `${wallSize}%`,
-                    height: `${wallSize}%`,
-                    objectFit: 'contain',
-                    pointerEvents: 'none',
-                    zIndex: 1,
-                  }}
-                />
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ position: 'relative', width: gridW, height: gridH }}>
 
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
-                  <div style={{ position: 'relative', width: 520, height: 500 }}>
                     {cityOrder.map((cell, i) => {
-                      const pos = positions[i];
-                      if (!pos) return null;
-                      const saved = hexPos[cell.id];
-                      const x = saved ? saved.x : pos.x;
-                      const y = saved ? saved.y : pos.y;
+                      const g = grid[i];
+                      if (!g) return null;
                       const hasBuilding = !!cell.building_id;
                       const bType = cell.building_type as BuildingKey | undefined;
-                      const hexStyle: React.CSSProperties = {
-                        position: 'absolute', left: x - CELL_SIZE / 2, top: y - CELL_SIZE / 2,
-                        width: CELL_SIZE, height: CELL_SIZE,
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        color: '#fff', fontSize: 12, fontWeight: 700,
-                        cursor: dragMode ? 'grab' : 'pointer',
-                        transition: 'all 0.15s ease', boxSizing: 'border-box',
-                        textShadow: '0 2px 4px rgba(0,0,0,0.9)',
-                        zIndex: dragMode ? 100 : 1,
-                        outline: dragMode ? '2px solid rgba(126,200,227,0.8)' : 'none',
-                      };
 
                       if (hasBuilding) {
                         return (
                           <div key={cell.id}
                             title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
-                            style={{ ...hexStyle, background: 'transparent', clipPath: 'none', overflow: 'visible' }}
-                            onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '50'; } }}
-                            onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
-                            onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, pos.x, pos.y); }}
-                            onClick={(e) => {
-                              if (dragMode) return;
-                              e.stopPropagation();
-                              setDebugClick(`Клик #${cell.cell_number} — ${bType || 'нет'}`);
+                            style={{
+                              position: 'absolute', left: g.x, top: g.y,
+                              width: CELL_SIZE, height: CELL_SIZE,
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              cursor: 'pointer',
+                              transition: 'all 0.15s ease',
+                              zIndex: 1,
+                              overflow: 'visible',
+                            }}
+                            onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
+                            onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                            onClick={() => {
                               if (bType) setSelectedBuilding(bType);
                             }}
                           >
                             <div style={{
-                              position: 'absolute',
-                              left: '50%',
-                              bottom: -CELL_SIZE * 0.05,
-                              transform: 'translateX(-50%)',
-                              width: CELL_SIZE * 0.7,
-                              height: CELL_SIZE * 0.2,
-                              borderRadius: '50%',
+                              position: 'absolute', left: '50%', bottom: -CELL_SIZE * 0.05, transform: 'translateX(-50%)',
+                              width: CELL_SIZE * 0.8, height: CELL_SIZE * 0.22, borderRadius: '50%',
                               background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 80%)',
-                              pointerEvents: 'none',
-                              zIndex: 0,
+                              pointerEvents: 'none', zIndex: 0,
                             }} />
-                            <div style={{
-                              position: 'relative',
-                              zIndex: 1,
-                              display: 'flex',
-                              flexDirection: 'column',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              lineHeight: 1,
-                            }}>
+                            <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>
                               {bType ? (<BuildingVisual type={bType} size={Math.round(CELL_SIZE * 0.95)} forHex />) : null}
                               <span style={{
-                                position: 'absolute',
-                                top: '50%',
-                                left: '50%',
-                                transform: 'translate(-50%, -50%)',
-                                fontSize: 11,
-                                color: '#ffffff',
-                                fontWeight: 700,
+                                position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
+                                fontSize: 12, color: '#fff', fontWeight: 700,
                                 textShadow: '0 1px 4px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8)',
-                                whiteSpace: 'nowrap',
-                                zIndex: 2,
-                                pointerEvents: 'none',
+                                whiteSpace: 'nowrap', zIndex: 2, pointerEvents: 'none',
                               }}>{cell.building_level ?? 1}</span>
                             </div>
                           </div>
@@ -1163,45 +871,38 @@ export default function App() {
                         <div key={cell.id}
                           title={`Ячейка #${cell.cell_number}`}
                           style={{
-                            ...hexStyle,
+                            position: 'absolute', left: g.x, top: g.y,
+                            width: CELL_SIZE, height: CELL_SIZE,
                             clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
                             background: 'rgba(10,8,4,0.55)',
                             boxShadow: 'inset 0 0 0 1px rgba(255,224,122,0.35)',
+                            cursor: 'pointer',
+                            transition: 'all 0.15s ease',
+                            zIndex: 1,
                           }}
-                          onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(255,224,122,0.55)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '50'; } }}
-                          onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(10,8,4,0.55)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
-                          onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, pos.x, pos.y); }}
-                          onClick={(e) => {
-                            if (dragMode) return;
-                            e.stopPropagation();
-                            setDebugClick(`Клик #${cell.cell_number} — пусто`);
+                          onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(255,224,122,0.55)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
+                          onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(10,8,4,0.55)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                          onClick={() => {
                             setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y });
                           }}
                         />
                       );
                     })}
 
-                    <div style={{
-                      position: 'absolute',
-                      left: TH_CX - TH_SIZE * 0.41,
-                      top: TH_CY + TH_SIZE * 0.28,
-                      width: TH_SIZE * 0.82,
-                      height: TH_SIZE * 0.14,
-                      borderRadius: '50%',
-                      background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 45%, rgba(0,0,0,0) 80%)',
-                      zIndex: 4,
-                      pointerEvents: 'none',
-                    }} />
-
                     <button
                       onClick={() => setSelectedBuilding('townhall')}
                       title="Ратуша"
                       style={{
-                        position: 'absolute', left: TH_CX - TH_SIZE / 2, top: TH_CY - TH_SIZE * 0.24,
-                        width: TH_SIZE, height: TH_SIZE, padding: 0, border: 'none', background: 'transparent',
+                        position: 'absolute',
+                        left: 3 * (CELL_SIZE + GAP) - GAP / 2,
+                        top: 2 * (CELL_SIZE + GAP) - GAP / 2,
+                        width: (3 * CELL_SIZE + 2 * GAP) + GAP,
+                        height: (2 * CELL_SIZE + GAP) + GAP,
+                        padding: 0, border: 'none', background: 'transparent',
                         cursor: 'pointer', transition: 'transform 0.15s ease, filter 0.15s ease', zIndex: 5,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
                       }}
-                      onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.06)'; e.currentTarget.style.filter = 'drop-shadow(0 0 16px rgba(255,224,122,0.9))'; }}
+                      onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.04)'; e.currentTarget.style.filter = 'drop-shadow(0 0 16px rgba(255,224,122,0.9))'; }}
                       onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.filter = 'none'; }}
                     >
                       <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
@@ -1211,18 +912,21 @@ export default function App() {
 
                 {settlementsGroups.map(({ settlement, cells, index }) => {
                   if (cells.length === 0) return null;
-                  const corner = settlementCorners[index % 4];
+                  const corners = [
+                    { left: 20, top: 60 },
+                    { right: 20, top: 60 },
+                    { left: 20, bottom: 100 },
+                    { right: 20, bottom: 100 },
+                  ];
+                  const corner = corners[index % 4];
                   const settlementCellSize = 64;
                   return (
-                    <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 360, height: 320, zIndex: 20 }}>
-                      <div style={{ position: 'relative', width: 360, height: 300 }}>
+                    <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 300, height: 260, zIndex: 20 }}>
+                      <div style={{ position: 'relative', width: 300, height: 240 }}>
                         {cells.slice(0, 8).map((cell, j) => {
                           const p = cluster8[j];
-                          const defaultX = 180 + p.x * (settlementCellSize * 0.86);
-                          const defaultY = 140 + p.y * (settlementCellSize * 0.9);
-                          const saved = hexPos[cell.id];
-                          const centerX = saved ? saved.x : defaultX;
-                          const centerY = saved ? saved.y : defaultY;
+                          const centerX = 150 + p.x * (settlementCellSize * 0.88);
+                          const centerY = 120 + p.y * (settlementCellSize * 0.9);
                           const hasBuilding = !!cell.building_id;
                           const bType = cell.building_type as BuildingKey | undefined;
 
@@ -1234,56 +938,28 @@ export default function App() {
                                   position: 'absolute', left: centerX - settlementCellSize / 2, top: centerY - settlementCellSize / 2,
                                   width: settlementCellSize, height: settlementCellSize,
                                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                  cursor: dragMode ? 'grab' : 'pointer',
-                                  transition: 'all 0.15s ease', boxSizing: 'border-box',
-                                  zIndex: dragMode ? 100 : 10,
-                                  outline: dragMode ? '2px solid rgba(126,200,227,0.8)' : 'none',
-                                  overflow: 'visible',
-                                  pointerEvents: 'auto',
+                                  cursor: 'pointer', transition: 'all 0.15s ease',
+                                  zIndex: 1, overflow: 'visible',
                                 }}
-                                onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '30'; } }}
-                                onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '10'; } }}
-                                onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, defaultX, defaultY); }}
-                                onClick={(e) => {
-                                  if (dragMode) return;
-                                  e.stopPropagation();
+                                onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
+                                onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                                onClick={() => {
                                   if (bType) setSelectedBuilding(bType);
                                 }}
                               >
                                 <div style={{
-                                  position: 'absolute',
-                                  left: '50%',
-                                  bottom: -settlementCellSize * 0.05,
-                                  transform: 'translateX(-50%)',
-                                  width: settlementCellSize * 0.9,
-                                  height: settlementCellSize * 0.25,
-                                  borderRadius: '50%',
+                                  position: 'absolute', left: '50%', bottom: -settlementCellSize * 0.05, transform: 'translateX(-50%)',
+                                  width: settlementCellSize * 0.9, height: settlementCellSize * 0.25, borderRadius: '50%',
                                   background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 80%)',
-                                  pointerEvents: 'none',
-                                  zIndex: 0,
+                                  pointerEvents: 'none', zIndex: 0,
                                 }} />
-                                <div style={{
-                                  position: 'relative',
-                                  zIndex: 1,
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  lineHeight: 1,
-                                }}>
+                                <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>
                                   {bType ? (<BuildingVisual type={bType} size={Math.round(settlementCellSize * 0.95)} forHex />) : null}
                                   <span style={{
-                                    position: 'absolute',
-                                    top: '50%',
-                                    left: '50%',
-                                    transform: 'translate(-50%, -50%)',
-                                    fontSize: 13,
-                                    color: '#ffffff',
-                                    fontWeight: 700,
+                                    position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
+                                    fontSize: 13, color: '#fff', fontWeight: 700,
                                     textShadow: '0 1px 4px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8)',
-                                    whiteSpace: 'nowrap',
-                                    zIndex: 2,
-                                    pointerEvents: 'none',
+                                    whiteSpace: 'nowrap', zIndex: 2, pointerEvents: 'none',
                                   }}>{cell.building_level ?? 1}</span>
                                 </div>
                               </div>
@@ -1299,17 +975,11 @@ export default function App() {
                                 clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
                                 background: 'rgba(10,8,4,0.55)',
                                 boxShadow: 'inset 0 0 0 1px rgba(255,224,122,0.35)',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                cursor: dragMode ? 'grab' : 'pointer',
-                                transition: 'all 0.15s ease', boxSizing: 'border-box',
-                                zIndex: dragMode ? 100 : 1,
-                                outline: dragMode ? '2px solid rgba(126,200,227,0.8)' : 'none',
+                                cursor: 'pointer', transition: 'all 0.15s ease', zIndex: 1,
                               }}
-                              onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(143,209,143,0.55)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
-                              onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(10,8,4,0.55)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
-                              onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, defaultX, defaultY); }}
+                              onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(143,209,143,0.55)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
+                              onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(10,8,4,0.55)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
                               onClick={() => {
-                                if (dragMode) return;
                                 setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y });
                               }}
                             />
@@ -1323,9 +993,7 @@ export default function App() {
             );
           })()}
 
-          {view === 'map' && (
-            <WorldMap />
-          )}
+          {view === 'map' && <WorldMap />}
 
           {view === 'army' && (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, gap: 16, overflowY: 'auto' }}>
@@ -1368,12 +1036,6 @@ export default function App() {
         }}
         onLogout={handleLogout}
         onPickRegion={(idx) => setSelectedRegion(Math.max(0, Math.min(totalRegions - 1, idx)))}
-        cityOpen={cityOpen}
-        setCityOpen={setCityOpen}
-        settingsOpen={settingsOpen}
-        setSettingsOpen={setSettingsOpen}
-        dragMode={dragMode}
-        setDragMode={setDragMode}
         editorMode={editorMode}
         setEditorMode={setEditorMode}
       />
@@ -1384,7 +1046,7 @@ export default function App() {
         if (!b) return null;
         const isTownhall = selectedBuilding === 'townhall';
         return (
-          <div onClick={() => setSelectedBuilding(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={() => setSelectedBuilding(null)} style={{ position: 'absolute', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(440px, 92vw)', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                 <div><BuildingVisual type={selectedBuilding} size={72} /></div>
@@ -1405,7 +1067,7 @@ export default function App() {
 
       {buildMenu && (() => {
         return (
-          <div onClick={() => setBuildMenu(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={() => setBuildMenu(null)} style={{ position: 'absolute', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(520px, 92vw)', maxHeight: '80vh', overflowY: 'auto', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
               <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center' }}>Что построить на ячейке #{buildMenu.cellNumber}?</div>
               {error && <div style={{ color: '#ffb0a0', fontSize: 12, marginBottom: 8, textAlign: 'center' }}>{error}</div>}
