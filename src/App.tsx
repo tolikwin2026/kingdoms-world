@@ -7,6 +7,7 @@ import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
 import townhallImg from './assets/townhall.png';
+import cityBgHuman from './assets/bg-human.png';
 
 // === КАРТИНКИ-ИКОНКИ ЗДАНИЙ ===
 import iconSawmill from './assets/icon-sawmill.png';
@@ -83,9 +84,6 @@ const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
 const RESOURCE_NAMES: Record<string, string> = {
   gold: 'Золото', wood: 'Дерево', stone: 'Камень', food: 'Еда', science: 'Наука', steel: 'Сталь',
 };
-
-const GATE_OPEN_MS = 5 * 60 * 1000;
-const GATE_CLOSED_MS = 6 * 60 * 60 * 1000;
 
 async function api(path: string, method = 'GET', body?: any, token?: string) {
   const headers: any = { 'Content-Type': 'application/json' };
@@ -600,64 +598,6 @@ function GameBottomPanel({
   );
 }
 
-// === ВОРОТА: SVG-компонент ===
-function Gate({ isOpen, onToggle, isBlocked, nextAvailableAt }: { isOpen: boolean; onToggle: () => void; isBlocked: boolean; nextAvailableAt: number | null }) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const i = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(i);
-  }, []);
-
-  const secLeft = nextAvailableAt ? Math.max(0, Math.ceil((nextAvailableAt - now) / 1000)) : 0;
-  const hh = Math.floor(secLeft / 3600);
-  const mm = Math.floor((secLeft % 3600) / 60);
-  const ss = secLeft % 60;
-  const timeText = secLeft > 0 ? `${hh > 0 ? hh + 'ч ' : ''}${mm}м ${ss}с` : '';
-
-  return (
-    <div style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', zIndex: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-      <button
-        onClick={onToggle}
-        title={isBlocked ? `Закрыто ещё ${timeText}` : (isOpen ? 'Закрыть ворота' : 'Открыть ворота (5 мин)')}
-        style={{
-          width: 130, height: 180, padding: 0, border: 'none', background: 'transparent',
-          cursor: isBlocked ? 'not-allowed' : 'pointer',
-          opacity: isBlocked ? 0.6 : 1,
-          filter: isBlocked ? 'grayscale(0.5)' : 'none',
-          transition: 'all 0.3s ease',
-        }}
-      >
-        <svg width="130" height="180" viewBox="0 0 130 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="4" y="30" width="122" height="150" fill="#6a6050" stroke="#2a1a0a" strokeWidth="4" />
-          <rect x="4" y="30" width="122" height="14" fill="#4a4030" stroke="#2a1a0a" strokeWidth="3" />
-          {[10, 32, 54, 76, 98].map(x => <rect key={x} x={x} y="16" width="14" height="16" fill="#6a6050" stroke="#2a1a0a" strokeWidth="3" />)}
-          <path d="M35 180 L35 90 Q65 60 95 90 L95 180 Z" fill="#1a0f08" stroke="#2a1a0a" strokeWidth="3" />
-          <g style={{ transform: isOpen ? 'translateX(-14px)' : 'translateX(0)', transition: 'transform 0.3s ease' }}>
-            <path d="M35 180 L35 90 Q50 78 65 78 L65 180 Z" fill="#7a5a2a" stroke="#2a1a0a" strokeWidth="2" />
-            <line x1="43" y1="95" x2="43" y2="175" stroke="#4a2a10" strokeWidth="2" />
-            <line x1="53" y1="95" x2="53" y2="175" stroke="#4a2a10" strokeWidth="2" />
-          </g>
-          <g style={{ transform: isOpen ? 'translateX(14px)' : 'translateX(0)', transition: 'transform 0.3s ease' }}>
-            <path d="M65 180 L65 78 Q80 78 95 90 L95 180 Z" fill="#7a5a2a" stroke="#2a1a0a" strokeWidth="2" />
-            <line x1="77" y1="95" x2="77" y2="175" stroke="#4a2a10" strokeWidth="2" />
-            <line x1="87" y1="95" x2="87" y2="175" stroke="#4a2a10" strokeWidth="2" />
-          </g>
-        </svg>
-      </button>
-      {isBlocked && timeText && (
-        <div style={{ background: 'rgba(0,0,0,0.75)', border: '1px solid #c9a227', borderRadius: 6, padding: '2px 6px', fontSize: 11, color: '#ffe07a', whiteSpace: 'nowrap' }}>
-          Закрыто: {timeText}
-        </div>
-      )}
-      {!isBlocked && (
-        <div style={{ background: 'rgba(0,0,0,0.75)', border: '1px solid #c9a227', borderRadius: 6, padding: '2px 6px', fontSize: 11, color: '#ffe07a', whiteSpace: 'nowrap' }}>
-          {isOpen ? 'Ворота открыты' : 'Нажми, чтобы открыть'}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [token, setToken] = useState<string | null>(null);
@@ -672,47 +612,6 @@ export default function App() {
   const [territory, setTerritory] = useState<any>(null);
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
-
-  // === ВОРОТА ===
-  const [gateState, setGateState] = useState<{ isOpen: boolean; nextAvailableAt: number | null }>(() => {
-    try {
-      const raw = localStorage.getItem('gateState');
-      if (raw) return JSON.parse(raw);
-    } catch {}
-    return { isOpen: false, nextAvailableAt: null };
-  });
-  useEffect(() => {
-    try { localStorage.setItem('gateState', JSON.stringify(gateState)); } catch {}
-  }, [gateState]);
-
-  useEffect(() => {
-    if (!gateState.isOpen) return;
-    const timer = setTimeout(() => {
-      const closedUntil = Date.now() + GATE_CLOSED_MS;
-      setGateState({ isOpen: false, nextAvailableAt: closedUntil });
-    }, GATE_OPEN_MS);
-    return () => clearTimeout(timer);
-  }, [gateState.isOpen]);
-
-  useEffect(() => {
-    if (!gateState.nextAvailableAt) return;
-    const t = setInterval(() => {
-      if (Date.now() >= (gateState.nextAvailableAt || 0)) {
-        setGateState({ isOpen: false, nextAvailableAt: null });
-      }
-    }, 1000);
-    return () => clearInterval(t);
-  }, [gateState.nextAvailableAt]);
-
-  const handleGateToggle = () => {
-    const now = Date.now();
-    if (gateState.isOpen) {
-      setGateState({ isOpen: false, nextAvailableAt: now + GATE_CLOSED_MS });
-    } else {
-      if (gateState.nextAvailableAt && now < gateState.nextAvailableAt) return;
-      setGateState({ isOpen: true, nextAvailableAt: null });
-    }
-  };
 
   // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ ===
   const [cityOpen, setCityOpen] = useState(false);
@@ -1105,46 +1004,9 @@ export default function App() {
             return (
               <div style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
-                background: 'radial-gradient(ellipse at 50% 45%, #6a8a4a 0%, #4a6a2a 45%, #2a3a1a 100%)',
+                backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box',
               }}>
-                <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(circle at 20% 30%, rgba(255,255,255,0.08), transparent 50%), radial-gradient(circle at 80% 70%, rgba(0,0,0,0.12), transparent 50%)', pointerEvents: 'none' }} />
-
-                <svg style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none', zIndex: 1 }} width="900" height="800" viewBox="0 0 900 800">
-                  <defs>
-                    <pattern id="wallStone" width="40" height="20" patternUnits="userSpaceOnUse">
-                      <rect width="40" height="20" fill="#8a8070" />
-                      <rect x="0" y="0" width="20" height="10" fill="#7a7060" stroke="#5a5040" strokeWidth="1" />
-                      <rect x="20" y="10" width="20" height="10" fill="#7a7060" stroke="#5a5040" strokeWidth="1" />
-                    </pattern>
-                  </defs>
-                  <path
-                    d="M 120 400 Q 120 100 450 100 Q 780 100 780 400 Q 780 700 450 700 Q 120 700 120 400 Z"
-                    fill="none" stroke="url(#wallStone)" strokeWidth="26" strokeLinejoin="round"
-                  />
-                  <path
-                    d="M 120 400 Q 120 100 450 100 Q 780 100 780 400 Q 780 700 450 700 Q 120 700 120 400 Z"
-                    fill="none" stroke="#2a1a0a" strokeWidth="3" strokeLinejoin="round"
-                  />
-                  {Array.from({ length: 30 }).map((_, i) => {
-                    const t = i / 30;
-                    const x = 120 + t * (780 - 120);
-                    return <rect key={'top' + i} x={x - 6} y={84} width="12" height="16" fill="#8a8070" stroke="#2a1a0a" strokeWidth="1.5" />;
-                  })}
-                  {Array.from({ length: 30 }).map((_, i) => {
-                    const t = i / 30;
-                    const x = 780 - t * (780 - 120);
-                    return <rect key={'bot' + i} x={x - 6} y={700} width="12" height="16" fill="#8a8070" stroke="#2a1a0a" strokeWidth="1.5" />;
-                  })}
-                </svg>
-
-                <Gate
-                  isOpen={gateState.isOpen}
-                  onToggle={handleGateToggle}
-                  isBlocked={!!gateState.nextAvailableAt && Date.now() < gateState.nextAvailableAt}
-                  nextAvailableAt={gateState.nextAvailableAt}
-                />
-
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <div style={{ position: 'relative', width: 520, height: 500 }}>
                     {cityOrder.map((cell, i) => {
