@@ -84,9 +84,8 @@ const RESOURCE_NAMES: Record<string, string> = {
   gold: 'Золото', wood: 'Дерево', stone: 'Камень', food: 'Еда', science: 'Наука', steel: 'Сталь',
 };
 
-// === ВОРОТА: константы времени ===
-const GATE_OPEN_MS = 5 * 60 * 1000;      // 5 минут открыты
-const GATE_CLOSED_MS = 6 * 60 * 60 * 1000; // 6 часов закрыты
+const GATE_OPEN_MS = 5 * 60 * 1000;
+const GATE_CLOSED_MS = 6 * 60 * 60 * 1000;
 
 async function api(path: string, method = 'GET', body?: any, token?: string) {
   const headers: any = { 'Content-Type': 'application/json' };
@@ -629,14 +628,10 @@ function Gate({ isOpen, onToggle, isBlocked, nextAvailableAt }: { isOpen: boolea
         }}
       >
         <svg width="130" height="180" viewBox="0 0 130 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-          {/* Башня / стена вокруг ворот */}
           <rect x="4" y="30" width="122" height="150" fill="#6a6050" stroke="#2a1a0a" strokeWidth="4" />
           <rect x="4" y="30" width="122" height="14" fill="#4a4030" stroke="#2a1a0a" strokeWidth="3" />
-          {/* Зубцы */}
           {[10, 32, 54, 76, 98].map(x => <rect key={x} x={x} y="16" width="14" height="16" fill="#6a6050" stroke="#2a1a0a" strokeWidth="3" />)}
-          {/* Отверстие ворот */}
           <path d="M35 180 L35 90 Q65 60 95 90 L95 180 Z" fill="#1a0f08" stroke="#2a1a0a" strokeWidth="3" />
-          {/* Две створки ворот */}
           <g style={{ transform: isOpen ? 'translateX(-14px)' : 'translateX(0)', transition: 'transform 0.3s ease' }}>
             <path d="M35 180 L35 90 Q50 78 65 78 L65 180 Z" fill="#7a5a2a" stroke="#2a1a0a" strokeWidth="2" />
             <line x1="43" y1="95" x2="43" y2="175" stroke="#4a2a10" strokeWidth="2" />
@@ -690,10 +685,8 @@ export default function App() {
     try { localStorage.setItem('gateState', JSON.stringify(gateState)); } catch {}
   }, [gateState]);
 
-  // Автоматическое закрытие через 5 минут
   useEffect(() => {
     if (!gateState.isOpen) return;
-    const openedAt = Date.now();
     const timer = setTimeout(() => {
       const closedUntil = Date.now() + GATE_CLOSED_MS;
       setGateState({ isOpen: false, nextAvailableAt: closedUntil });
@@ -701,7 +694,6 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [gateState.isOpen]);
 
-  // Если 6 часов прошло — сбрасываем блокировку
   useEffect(() => {
     if (!gateState.nextAvailableAt) return;
     const t = setInterval(() => {
@@ -715,16 +707,14 @@ export default function App() {
   const handleGateToggle = () => {
     const now = Date.now();
     if (gateState.isOpen) {
-      // Игрок сам закрыл — закрываем на 6 часов
       setGateState({ isOpen: false, nextAvailableAt: now + GATE_CLOSED_MS });
     } else {
-      // Открываем, если не заблокировано
       if (gateState.nextAvailableAt && now < gateState.nextAvailableAt) return;
       setGateState({ isOpen: true, nextAvailableAt: null });
     }
   };
 
-  // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ (с сохранением в localStorage) ===
+  // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ ===
   const [cityOpen, setCityOpen] = useState(false);
   const [gCX, setGCX] = useState(() => { try { const v = localStorage.getItem('gridCX'); return v ? Number(v) : 295; } catch { return 295; } });
   const [gCY, setGCY] = useState(() => { try { const v = localStorage.getItem('gridCY'); return v ? Number(v) : 215; } catch { return 215; } });
@@ -736,7 +726,7 @@ export default function App() {
   const [gRot, setGRot] = useState(() => { try { const v = localStorage.getItem('gridRot'); return v ? Number(v) : 0; } catch { return 0; } });
   const [showCoords, setShowCoords] = useState(false);
 
-  // === ПАНЕЛЬ ДВИЖЕНИЯ РАТУШИ (с сохранением в localStorage) ===
+  // === ПАНЕЛЬ ДВИЖЕНИЯ РАТУШИ ===
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [thCX, setThCX] = useState(() => { try { const v = localStorage.getItem('thCX'); return v ? Number(v) : 295; } catch { return 295; } });
   const [thCY, setThCY] = useState(() => { try { const v = localStorage.getItem('thCY'); return v ? Number(v) : 215; } catch { return 215; } });
@@ -1112,22 +1102,14 @@ export default function App() {
 
             const CELL_SIZE = gCell;
 
-            // Центр города (для стены и ворот)
-            const CITY_CENTER_X = 260;
-            const CITY_CENTER_Y = 250;
-            const WALL_RADIUS_X = 330;
-            const WALL_RADIUS_Y = 320;
-
             return (
               <div style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 background: 'radial-gradient(ellipse at 50% 45%, #6a8a4a 0%, #4a6a2a 45%, #2a3a1a 100%)',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box',
               }}>
-                {/* Полоса травы/земли (лёгкий шум) */}
                 <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(circle at 20% 30%, rgba(255,255,255,0.08), transparent 50%), radial-gradient(circle at 80% 70%, rgba(0,0,0,0.12), transparent 50%)', pointerEvents: 'none' }} />
 
-                {/* Стена по периметру города (SVG) */}
                 <svg style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none', zIndex: 1 }} width="900" height="800" viewBox="0 0 900 800">
                   <defs>
                     <pattern id="wallStone" width="40" height="20" patternUnits="userSpaceOnUse">
@@ -1136,7 +1118,6 @@ export default function App() {
                       <rect x="20" y="10" width="20" height="10" fill="#7a7060" stroke="#5a5040" strokeWidth="1" />
                     </pattern>
                   </defs>
-                  {/* Внешняя стена (низкая) */}
                   <path
                     d="M 120 400 Q 120 100 450 100 Q 780 100 780 400 Q 780 700 450 700 Q 120 700 120 400 Z"
                     fill="none" stroke="url(#wallStone)" strokeWidth="26" strokeLinejoin="round"
@@ -1145,23 +1126,18 @@ export default function App() {
                     d="M 120 400 Q 120 100 450 100 Q 780 100 780 400 Q 780 700 450 700 Q 120 700 120 400 Z"
                     fill="none" stroke="#2a1a0a" strokeWidth="3" strokeLinejoin="round"
                   />
-                  {/* Зубцы по верхнему краю */}
                   {Array.from({ length: 30 }).map((_, i) => {
                     const t = i / 30;
-                    // верхняя дуга
                     const x = 120 + t * (780 - 120);
-                    const y = 100;
-                    return <rect key={'top' + i} x={x - 6} y={y - 16} width="12" height="16" fill="#8a8070" stroke="#2a1a0a" strokeWidth="1.5" />;
+                    return <rect key={'top' + i} x={x - 6} y={84} width="12" height="16" fill="#8a8070" stroke="#2a1a0a" strokeWidth="1.5" />;
                   })}
                   {Array.from({ length: 30 }).map((_, i) => {
                     const t = i / 30;
                     const x = 780 - t * (780 - 120);
-                    const y = 700;
-                    return <rect key={'bot' + i} x={x - 6} y={y} width="12" height="16" fill="#8a8070" stroke="#2a1a0a" strokeWidth="1.5" />;
+                    return <rect key={'bot' + i} x={x - 6} y={700} width="12" height="16" fill="#8a8070" stroke="#2a1a0a" strokeWidth="1.5" />;
                   })}
                 </svg>
 
-                {/* Ворота справа */}
                 <Gate
                   isOpen={gateState.isOpen}
                   onToggle={handleGateToggle}
