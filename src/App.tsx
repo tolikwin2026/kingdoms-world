@@ -24,7 +24,12 @@ import iconSpy from './assets/icon-spy.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
-// Размер крепости (в процентах от экрана). Меняй это число, если нужно крупнее/мельче.
+// ============================================================
+//  РАЗМЕР КРЕПОСТИ (стен)
+//  Меняй это число, чтобы стены стали крупнее/мельче.
+//  Например: '60%' — меньше, '85%' — больше.
+//  Это стартовое значение, потом можно двигать в Настройках (⚙).
+// ============================================================
 const CASTLE_WALL_SIZE = '72%';
 
 type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy';
@@ -631,6 +636,11 @@ export default function App() {
   const [thCY, setThCY] = useState(() => { try { const v = localStorage.getItem('thCY'); return v ? Number(v) : 215; } catch { return 215; } });
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 150; } catch { return 150; } });
 
+  // === ПАНЕЛЬ ДВИЖЕНИЯ КРЕПОСТИ (СТЕН) ===
+  const [wallCX, setWallCX] = useState(() => { try { const v = localStorage.getItem('wallCX'); return v ? Number(v) : 0; } catch { return 0; } });
+  const [wallCY, setWallCY] = useState(() => { try { const v = localStorage.getItem('wallCY'); return v ? Number(v) : 0; } catch { return 0; } });
+  const [wallSize, setWallSize] = useState(() => { try { const v = localStorage.getItem('wallSize'); return v ? Number(v) : 72; } catch { return 72; } });
+
   useEffect(() => {
     try {
       localStorage.setItem('gridCX', String(gCX));
@@ -644,8 +654,11 @@ export default function App() {
       localStorage.setItem('thCX', String(thCX));
       localStorage.setItem('thCY', String(thCY));
       localStorage.setItem('thSize', String(thSize));
+      localStorage.setItem('wallCX', String(wallCX));
+      localStorage.setItem('wallCY', String(wallCY));
+      localStorage.setItem('wallSize', String(wallSize));
     } catch {}
-  }, [gCX, gCY, gStepX, gStepY, gCell, gSkew, gTopShrink, gRot, thCX, thCY, thSize]);
+  }, [gCX, gCY, gStepX, gStepY, gCell, gSkew, gTopShrink, gRot, thCX, thCY, thSize, wallCX, wallCY, wallSize]);
 
   // === РЕЖИМ ПЕРЕТАСКИВАНИЯ ГЕКСОВ ===
   const [dragMode, setDragMode] = useState(false);
@@ -909,8 +922,8 @@ export default function App() {
       )}
 
       {view === 'city' && settingsOpen && (
-        <div style={{ position: 'absolute', top: 52, right: 12, zIndex: 50, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 210 }}>
-          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Двигать здания</div>
+        <div style={{ position: 'absolute', top: 52, right: 12, zIndex: 50, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 230, maxHeight: '70vh', overflowY: 'auto' }}>
+          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Двигать ратушу</div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
             <button onClick={() => setThCX(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
             <button onClick={() => setThCY(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↑</button>
@@ -927,6 +940,25 @@ export default function App() {
             TH_CX = {thCX}, TH_CY = {thCY}<br />
             TH_SIZE = {thSize}<br />
             Сдвинуто гексов: {Object.keys(hexPos).length}
+          </div>
+
+          <hr style={{ border: 'none', borderTop: '1px solid #4a3a26', margin: '4px 0' }} />
+
+          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Двигать крепость (стены)</div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setWallCX(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
+            <button onClick={() => setWallCY(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↑</button>
+            <button onClick={() => setWallCY(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↓</button>
+            <button onClick={() => setWallCX(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>→</button>
+          </div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setWallSize(v => Math.max(40, v - 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>меньше</button>
+            <button onClick={() => setWallSize(v => Math.min(120, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>больше</button>
+          </div>
+          <button onClick={() => { setWallCX(0); setWallCY(0); setWallSize(72); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сброс крепости</button>
+          <div style={{ background: '#0e1a14', borderRadius: 6, padding: 8, fontSize: 11, color: '#a8d8b8', userSelect: 'all', lineHeight: 1.6 }}>
+            WALL_X = {wallCX}, WALL_Y = {wallCY}<br />
+            WALL_SIZE = {wallSize}%
           </div>
         </div>
       )}
@@ -1013,7 +1045,7 @@ export default function App() {
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box',
               }}>
-                {/* === СТЕНЫ КРЕПОСТИ (поверх фона) === */}
+                {/* === СТЕНЫ КРЕПОСТИ (поверх фона, двигаются в Настройках) === */}
                 <img
                   src={castleWallImg}
                   alt="Стены крепости"
@@ -1022,9 +1054,9 @@ export default function App() {
                     position: 'absolute',
                     left: '50%',
                     top: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    width: CASTLE_WALL_SIZE,
-                    height: CASTLE_WALL_SIZE,
+                    transform: `translate(calc(-50% + ${wallCX}px), calc(-50% + ${wallCY}px))`,
+                    width: `${wallSize}%`,
+                    height: `${wallSize}%`,
                     objectFit: 'contain',
                     pointerEvents: 'none',
                     zIndex: 1,
