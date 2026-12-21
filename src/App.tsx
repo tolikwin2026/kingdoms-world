@@ -9,10 +9,10 @@ import orcImg from './assets/orc.png';
 import townhallImg from './assets/townhall.png';
 import cityBgHuman from './assets/bg-human.png';
 
-// === СТЕНА ===
-import wallStraight from './assets/wall-straight.png';
-import wallCorner from './assets/wall-corner.png';
-import wallGate from './assets/wall-gate.png';
+// === СТЕНА (изометрическая) ===
+import wallStraight from './assets/wall-straight-iso.png';
+import wallCorner from './assets/wall-corner-iso.png';
+import wallGate from './assets/wall-gate-iso.png';
 
 // === КАРТИНКИ-ИКОНКИ ЗДАНИЙ ===
 import iconSawmill from './assets/icon-sawmill.png';
@@ -596,7 +596,6 @@ function GameBottomPanel({
   );
 }
 
-// === ТИП ОБЪЕКТА СТЕНЫ ===
 type WallObjType = 'straight' | 'corner' | 'gate';
 type WallObj = { id: number; type: WallObjType; x: number; y: number; angle: number; size: number; flipped: boolean };
 
@@ -659,7 +658,7 @@ export default function App() {
       x: window.innerWidth / 2,
       y: window.innerHeight / 2,
       angle: 0,
-      size: type === 'straight' ? 200 : 96,
+      size: type === 'straight' ? 200 : 72,
       flipped: false,
     };
     setNextObjId(n => n + 1);
@@ -1019,13 +1018,14 @@ export default function App() {
         </div>
       )}
 
-      {/* === ОБЪЕКТЫ СТЕНЫ (стена, угол, ворота) === */}
+      {/* === ОБЪЕКТЫ СТЕНЫ === */}
       {view === 'city' && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
           {wallObjects.map(obj => {
             const src = obj.type === 'straight' ? wallStraight : obj.type === 'corner' ? wallCorner : wallGate;
-            const w = obj.type === 'straight' ? obj.size : obj.size;
-            const h = obj.type === 'straight' ? 32 : obj.size;
+            const isStraight = obj.type === 'straight';
+            const w = obj.size;
+            const h = isStraight ? 32 : obj.size;
             const isSelected = selectedObjId === obj.id;
             return (
               <img
