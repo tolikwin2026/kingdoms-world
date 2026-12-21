@@ -172,16 +172,6 @@ function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey
   );
 }
 
-function toggleFullscreen() {
-  try {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      document.exitFullscreen().catch(() => {});
-    }
-  } catch (e) {}
-}
-
 function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void; onRegister: (token: string) => void }) {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -589,7 +579,6 @@ function GameBottomPanel({
         {bigBtn('Наука', '🔬', () => onNav('science'))}
         {bigBtn(view === 'city' ? 'На карту' : 'В город', view === 'city' ? '🗺' : '🏰', () => onNav(view === 'city' ? 'map' : 'city'))}
 
-        {smallBtn('Экран', '⛶', () => onNav('fullscreen'))}
         {smallBtn('Настройки', '⚙', () => setSettingsOpen(!settingsOpen), settingsOpen)}
       </div>
 
@@ -1132,14 +1121,15 @@ export default function App() {
                 {settlementsGroups.map(({ settlement, cells, index }) => {
                   if (cells.length === 0) return null;
                   const corner = settlementCorners[index % 4];
+                  // Увеличенный размер гекса в посёлках
+                  const settlementCellSize = 64;
                   return (
-                    <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 260, height: 240 }}>
-                      <div style={{ position: 'relative', width: 260, height: 220 }}>
+                    <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 360, height: 320 }}>
+                      <div style={{ position: 'relative', width: 360, height: 300 }}>
                         {cells.map((cell, j) => {
                           const p = cluster8[j];
-                          const cellSize = 46;
-                          const defaultX = 130 + p.x * (cellSize * 0.86);
-                          const defaultY = 100 + p.y * (cellSize * 0.9);
+                          const defaultX = 180 + p.x * (settlementCellSize * 0.86);
+                          const defaultY = 140 + p.y * (settlementCellSize * 0.9);
                           const saved = hexPos[cell.id];
                           const centerX = saved ? saved.x : defaultX;
                           const centerY = saved ? saved.y : defaultY;
@@ -1151,8 +1141,8 @@ export default function App() {
                               <div key={cell.id}
                                 title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
                                 style={{
-                                  position: 'absolute', left: centerX - cellSize / 2, top: centerY - cellSize / 2,
-                                  width: cellSize, height: cellSize,
+                                  position: 'absolute', left: centerX - settlementCellSize / 2, top: centerY - settlementCellSize / 2,
+                                  width: settlementCellSize, height: settlementCellSize,
                                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                                   cursor: dragMode ? 'grab' : 'pointer',
                                   transition: 'all 0.15s ease', boxSizing: 'border-box',
@@ -1171,10 +1161,10 @@ export default function App() {
                                 <div style={{
                                   position: 'absolute',
                                   left: '50%',
-                                  bottom: -cellSize * 0.05,
+                                  bottom: -settlementCellSize * 0.05,
                                   transform: 'translateX(-50%)',
-                                  width: cellSize * 0.7,
-                                  height: cellSize * 0.2,
+                                  width: settlementCellSize * 0.7,
+                                  height: settlementCellSize * 0.2,
                                   borderRadius: '50%',
                                   background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 80%)',
                                   pointerEvents: 'none',
@@ -1189,13 +1179,13 @@ export default function App() {
                                   justifyContent: 'center',
                                   lineHeight: 1,
                                 }}>
-                                  {bType ? (<BuildingVisual type={bType} size={Math.round(cellSize * 0.7)} forHex />) : null}
+                                  {bType ? (<BuildingVisual type={bType} size={Math.round(settlementCellSize * 0.7)} forHex />) : null}
                                   <span style={{
                                     position: 'absolute',
                                     top: '50%',
                                     left: '50%',
                                     transform: 'translate(-50%, -50%)',
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     color: '#ffffff',
                                     fontWeight: 700,
                                     textShadow: '0 1px 4px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8)',
@@ -1212,8 +1202,8 @@ export default function App() {
                             <div key={cell.id}
                               title={`Ячейка #${cell.cell_number}`}
                               style={{
-                                position: 'absolute', left: centerX - cellSize / 2, top: centerY - cellSize / 2,
-                                width: cellSize, height: cellSize,
+                                position: 'absolute', left: centerX - settlementCellSize / 2, top: centerY - settlementCellSize / 2,
+                                width: settlementCellSize, height: settlementCellSize,
                                 clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
                                 background: 'rgba(20,40,20,0.30)',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1281,7 +1271,6 @@ export default function App() {
           else if (tab === 'map') setView('map');
           else if (tab === 'army') setView('army');
           else if (tab === 'ratings') { if (isAdmin) setView('admin'); else alert('Рейтинги в разработке'); }
-          else if (tab === 'fullscreen') toggleFullscreen();
           else alert('В разработке: ' + tab);
         }}
         onLogout={handleLogout}
