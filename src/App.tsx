@@ -619,7 +619,7 @@ export default function App() {
   const [gCY, setGCY] = useState(() => { try { const v = localStorage.getItem('gridCY'); return v ? Number(v) : 215; } catch { return 215; } });
   const [gStepX, setGStepX] = useState(() => { try { const v = localStorage.getItem('gridStepX'); return v ? Number(v) : 48; } catch { return 48; } });
   const [gStepY, setGStepY] = useState(() => { try { const v = localStorage.getItem('gridStepY'); return v ? Number(v) : 44; } catch { return 44; } });
-  const [gCell, setGCell] = useState(() => { try { const v = localStorage.getItem('gridCell'); return v ? Number(v) : 44; } catch { return 44; } });
+  const [gCell, setGCell] = useState(() => { try { const v = localStorage.getItem('gridCell'); return v ? Number(v) : 72; } catch { return 72; } });
   const [gSkew, setGSkew] = useState(() => { try { const v = localStorage.getItem('gridSkew'); return v ? Number(v) : 0; } catch { return 0; } });
   const [gTopShrink, setGTopShrink] = useState(() => { try { const v = localStorage.getItem('gridTopShrink'); return v ? Number(v) : 0; } catch { return 0; } });
   const [gRot, setGRot] = useState(() => { try { const v = localStorage.getItem('gridRot'); return v ? Number(v) : 0; } catch { return 0; } });
@@ -873,15 +873,15 @@ export default function App() {
           </div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
             <button onClick={() => setGStepX(v => Math.max(30, v - 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>уже</button>
-            <button onClick={() => setGStepX(v => Math.min(80, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>шире</button>
+            <button onClick={() => setGStepX(v => Math.min(120, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>шире</button>
           </div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
             <button onClick={() => setGStepY(v => Math.max(30, v - 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>ниже</button>
-            <button onClick={() => setGStepY(v => Math.min(80, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>выше</button>
+            <button onClick={() => setGStepY(v => Math.min(120, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>выше</button>
           </div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
             <button onClick={() => setGCell(v => Math.max(24, v - 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>мельче</button>
-            <button onClick={() => setGCell(v => Math.min(64, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>крупнее</button>
+            <button onClick={() => setGCell(v => Math.min(120, v + 2))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>крупнее</button>
           </div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
             <button onClick={() => setGSkew(v => v - 2)} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>наклон ←</button>
@@ -1047,8 +1047,8 @@ export default function App() {
                               left: '50%',
                               bottom: -CELL_SIZE * 0.05,
                               transform: 'translateX(-50%)',
-                              width: CELL_SIZE * 0.95,
-                              height: CELL_SIZE * 0.28,
+                              width: CELL_SIZE * 0.7,
+                              height: CELL_SIZE * 0.2,
                               borderRadius: '50%',
                               background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 80%)',
                               pointerEvents: 'none',
@@ -1060,25 +1060,24 @@ export default function App() {
                               display: 'flex',
                               flexDirection: 'column',
                               alignItems: 'center',
-                              justifyContent: 'flex-end',
+                              justifyContent: 'center',
                               lineHeight: 1,
-                              transform: `translateY(${CELL_SIZE * 0.05}px)`,
                             }}>
-                              {bType ? (<BuildingVisual type={bType} size={Math.round(CELL_SIZE * 1.15)} forHex />) : null}
+                              {bType ? (<BuildingVisual type={bType} size={Math.round(CELL_SIZE * 0.7)} forHex />) : null}
+                              <span style={{
+                                position: 'absolute',
+                                top: '50%',
+                                left: '50%',
+                                transform: 'translate(-50%, -50%)',
+                                fontSize: 11,
+                                color: '#ffffff',
+                                fontWeight: 700,
+                                textShadow: '0 1px 4px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8)',
+                                whiteSpace: 'nowrap',
+                                zIndex: 2,
+                                pointerEvents: 'none',
+                              }}>{cell.building_level ?? 1}</span>
                             </div>
-                            <span style={{
-                              position: 'absolute',
-                              bottom: -CELL_SIZE * 0.32,
-                              left: '50%',
-                              transform: 'translateX(-50%)',
-                              fontSize: 8,
-                              color: '#ffe07a',
-                              fontWeight: 700,
-                              textShadow: '0 1px 3px rgba(0,0,0,0.95)',
-                              whiteSpace: 'nowrap',
-                              zIndex: 2,
-                              pointerEvents: 'none',
-                            }}>ур.{cell.building_level ?? 1}</span>
                           </div>
                         );
                       }
@@ -1174,8 +1173,8 @@ export default function App() {
                                   left: '50%',
                                   bottom: -cellSize * 0.05,
                                   transform: 'translateX(-50%)',
-                                  width: cellSize * 0.95,
-                                  height: cellSize * 0.28,
+                                  width: cellSize * 0.7,
+                                  height: cellSize * 0.2,
                                   borderRadius: '50%',
                                   background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 80%)',
                                   pointerEvents: 'none',
@@ -1187,25 +1186,24 @@ export default function App() {
                                   display: 'flex',
                                   flexDirection: 'column',
                                   alignItems: 'center',
-                                  justifyContent: 'flex-end',
+                                  justifyContent: 'center',
                                   lineHeight: 1,
-                                  transform: `translateY(${cellSize * 0.05}px)`,
                                 }}>
-                                  {bType ? (<BuildingVisual type={bType} size={Math.round(cellSize * 1.15)} forHex />) : null}
+                                  {bType ? (<BuildingVisual type={bType} size={Math.round(cellSize * 0.7)} forHex />) : null}
+                                  <span style={{
+                                    position: 'absolute',
+                                    top: '50%',
+                                    left: '50%',
+                                    transform: 'translate(-50%, -50%)',
+                                    fontSize: 11,
+                                    color: '#ffffff',
+                                    fontWeight: 700,
+                                    textShadow: '0 1px 4px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8)',
+                                    whiteSpace: 'nowrap',
+                                    zIndex: 2,
+                                    pointerEvents: 'none',
+                                  }}>{cell.building_level ?? 1}</span>
                                 </div>
-                                <span style={{
-                                  position: 'absolute',
-                                  bottom: -cellSize * 0.32,
-                                  left: '50%',
-                                  transform: 'translateX(-50%)',
-                                  fontSize: 8,
-                                  color: '#ffe07a',
-                                  fontWeight: 700,
-                                  textShadow: '0 1px 3px rgba(0,0,0,0.95)',
-                                  whiteSpace: 'nowrap',
-                                  zIndex: 2,
-                                  pointerEvents: 'none',
-                                }}>ур.{cell.building_level ?? 1}</span>
                               </div>
                             );
                           }
