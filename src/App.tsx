@@ -509,6 +509,7 @@ function GameBottomPanel({
   cityOpen, setCityOpen,
   settingsOpen, setSettingsOpen,
   dragMode, setDragMode,
+  contourMode, setContourMode,
 }: {
   view: string;
   selectedRegion: number;
@@ -523,6 +524,8 @@ function GameBottomPanel({
   setSettingsOpen: (v: boolean) => void;
   dragMode: boolean;
   setDragMode: (v: boolean) => void;
+  contourMode: boolean;
+  setContourMode: (v: boolean) => void;
 }) {
   const smallBtn = (label: string, icon: string, onClick: () => void, active = false) => (
     <button onClick={onClick} title={label} style={{ width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 18, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</button>
@@ -579,6 +582,7 @@ function GameBottomPanel({
         {bigBtn('Наука', '🔬', () => onNav('science'))}
         {bigBtn(view === 'city' ? 'На карту' : 'В город', view === 'city' ? '🗺' : '🏰', () => onNav(view === 'city' ? 'map' : 'city'))}
 
+        {smallBtn('Контур', '🔲', () => setContourMode(!contourMode), contourMode)}
         {smallBtn('Настройки', '⚙', () => setSettingsOpen(!settingsOpen), settingsOpen)}
       </div>
 
@@ -601,6 +605,50 @@ export default function App() {
   const [territory, setTerritory] = useState<any>(null);
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
+
+  // === КОНТУР СТЕНЫ ===
+  const [contourMode, setContourMode] = useState(false);
+  const [contourPoints, setContourPoints] = useState<{ x: number; y: number }[]>(() => {
+    try {
+      const raw = localStorage.getItem('wallContour');
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length === 18) return arr;
+      }
+    } catch {}
+    // Начальные 18 точек по кругу (пользователь передвинет)
+    const pts: { x: number; y: number }[] = [];
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const cx = W / 2;
+    const cy = H / 2;
+    const rx = W * 0.33;
+    const ry = H * 0.33;
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 - Math.PI / 2;
+      pts.push({ x: Math.round(cx + Math.cos(a) * rx), y: Math.round(cy + Math.sin(a) * ry) });
+    }
+    return pts;
+  });
+  const [draggingPoint, setDraggingPoint] = useState<number | null>(null);
+
+  useEffect(() => {
+    try { localStorage.setItem('wallContour', JSON.stringify(contourPoints)); } catch {}
+  }, [contourPoints]);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (draggingPoint === null) return;
+      setContourPoints(prev => prev.map((p, i) => i === draggingPoint ? { x: e.clientX, y: e.clientY } : p));
+    };
+    const onUp = () => setDraggingPoint(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [draggingPoint]);
 
   // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ ===
   const [cityOpen, setCityOpen] = useState(false);
@@ -926,6 +974,70 @@ export default function App() {
         </div>
       )}
 
+      {contourMode && view === 'city' && (
+        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
+          🔲 Режим контура стены: тащи точки по дороге. Нажми «Контур» ещё раз, чтобы закончить.
+        </div>
+      )}
+
+      {/* === ТОЧКИ КОНТУРА (перетаскиваемые) === */}
+      {contourMode && view === 'city' && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 70, pointerEvents: 'none' }}>
+          {contourPoints.map((p, i) => (
+            <div
+              key={i}
+              onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); setDraggingPoint(i); }}
+              style={{
+                position: 'absolute',
+                left: p.x - 10,
+                top: p.y - 10,
+                width: 20,
+                height: 20,
+                borderRadius: '50%',
+                background: draggingPoint === i ? '#ffe07a' : '#c9a227',
+                border: '2px solid #1a0f08',
+                boxShadow: '0 0 8px rgba(255,224,122,0.9)',
+                cursor: 'grab',
+                pointerEvents: 'auto',
+                zIndex: 71,
+              }}
+              title={`Точка ${i + 1}`}
+            />
+          ))}
+          {/* Линия между точками (для наглядности) */}
+          <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 69 }}>
+            <polyline
+              points={contourPoints.map(p => `${p.x},${p.y}`).join(' ')}
+              fill="none"
+              stroke="#ffe07a"
+              strokeWidth="2"
+              strokeDasharray="6 6"
+              opacity="0.7"
+            />
+          </svg>
+        </div>
+      )}
+
+      {/* === СТЕНА ПО КОНТУРУ (когда контур не редактируется) === */}
+      {!contourMode && view === 'city' && (
+        <svg style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 3 }}>
+          <polyline
+            points={contourPoints.map(p => `${p.x},${p.y}`).join(' ')}
+            fill="none"
+            stroke="#8a8070"
+            strokeWidth="20"
+            strokeLinejoin="round"
+          />
+          <polyline
+            points={contourPoints.map(p => `${p.x},${p.y}`).join(' ')}
+            fill="none"
+            stroke="#2a1a0a"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+
       <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 44px)' : '100vh', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }} ref={containerRef}>
 
@@ -996,40 +1108,6 @@ export default function App() {
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box',
               }}>
-                {/* Декоративная стена по кругу (SVG) */}
-                <svg
-                  style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none', zIndex: 1, opacity: 0.9 }}
-                  width="1200" height="900" viewBox="0 0 1200 900"
-                >
-                  <defs>
-                    <pattern id="wallStone" width="40" height="20" patternUnits="userSpaceOnUse">
-                      <rect width="40" height="20" fill="#8a8070" />
-                      <rect x="0" y="0" width="20" height="10" fill="#7a7060" stroke="#5a5040" strokeWidth="1" />
-                      <rect x="20" y="10" width="20" height="10" fill="#7a7060" stroke="#5a5040" strokeWidth="1" />
-                    </pattern>
-                  </defs>
-                  {/* Замкнутый контур стены с проёмом справа (проём = ворота) */}
-                  <path
-                    d="M 180 450 Q 180 120 600 120 Q 1020 120 1020 450 Q 1020 780 600 780 Q 180 780 180 450 Z"
-                    fill="none" stroke="url(#wallStone)" strokeWidth="30" strokeLinejoin="round"
-                  />
-                  <path
-                    d="M 180 450 Q 180 120 600 120 Q 1020 120 1020 450 Q 1020 780 600 780 Q 180 780 180 450 Z"
-                    fill="none" stroke="#2a1a0a" strokeWidth="3" strokeLinejoin="round"
-                  />
-                  {/* Зубцы сверху и снизу */}
-                  {Array.from({ length: 36 }).map((_, i) => {
-                    const t = i / 36;
-                    const x = 180 + t * (1020 - 180);
-                    return <rect key={'top' + i} x={x - 7} y={103} width="14" height="18" fill="#8a8070" stroke="#2a1a0a" strokeWidth="1.5" />;
-                  })}
-                  {Array.from({ length: 36 }).map((_, i) => {
-                    const t = i / 36;
-                    const x = 1020 - t * (1020 - 180);
-                    return <rect key={'bot' + i} x={x - 7} y={780} width="14" height="18" fill="#8a8070" stroke="#2a1a0a" strokeWidth="1.5" />;
-                  })}
-                </svg>
-
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <div style={{ position: 'relative', width: 520, height: 500 }}>
                     {cityOrder.map((cell, i) => {
@@ -1314,6 +1392,8 @@ export default function App() {
         setSettingsOpen={setSettingsOpen}
         dragMode={dragMode}
         setDragMode={setDragMode}
+        contourMode={contourMode}
+        setContourMode={setContourMode}
       />
 
       {selectedBuilding && (() => {
