@@ -607,8 +607,6 @@ function GameBottomPanel({
 type WallObjType = 'straight' | 'corner' | 'gate';
 type WallObj = { id: number; type: WallObjType; x: number; y: number; angle: number; size: number; gateState?: 'closed' | 'opening' | 'open' | 'closing'; gateTimer?: number | null };
 
-const WALL_OBJ_SIZE = 64;
-
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [token, setToken] = useState<string | null>(null);
@@ -630,9 +628,7 @@ export default function App() {
   const [wallObjects, setWallObjects] = useState<WallObj[]>(() => {
     try {
       const raw = localStorage.getItem('wallObjects');
-      const arr = raw ? JSON.parse(raw) : [];
-      // Автомиграция: всем старым объектам ставим единый размер 64
-      return arr.map((o: any) => ({ ...o, size: WALL_OBJ_SIZE }));
+      return raw ? JSON.parse(raw) : [];
     } catch { return []; }
   });
   const [deletedStack, setDeletedStack] = useState<WallObj[]>([]);
@@ -685,7 +681,7 @@ export default function App() {
       x: window.innerWidth / 2,
       y: window.innerHeight / 2,
       angle: 0,
-      size: WALL_OBJ_SIZE,
+      size: type === 'straight' ? 50 : type === 'corner' ? 56 : 64,
       gateState: type === 'gate' ? 'closed' : undefined,
       gateTimer: null,
     };
@@ -1063,25 +1059,20 @@ export default function App() {
             let src = '';
             let w = obj.size;
             let h = obj.size;
-            let scale = 1;
 
             if (obj.type === 'straight') {
               const a = ((obj.angle % 360) + 360) % 360;
               const isVertical = (a >= 45 && a < 135) || (a >= 225 && a < 315);
               src = isVertical ? wallStraightV : wallStraightH;
-              // ЕДИНЫЙ РАЗМЕР 64×64 (без сжатия до 32px!)
-              w = obj.size;
-              h = obj.size;
+              w = isVertical ? 32 : obj.size;
+              h = isVertical ? obj.size : 32;
             } else if (obj.type === 'corner') {
               const a = ((obj.angle % 360) + 360) % 360;
               if (a < 45 || a >= 315) src = wallCorner1;
               else if (a < 135) src = wallCorner2;
               else if (a < 225) src = wallCorner3;
               else src = wallCorner4;
-              w = obj.size;
-              h = obj.size;
-              // УГОЛ: уменьшаем картинку в 3 раза, чтобы плечи не торчали
-              scale = 0.35;
+              w = obj.size; h = obj.size;
             } else if (obj.type === 'gate') {
               const showOpen = obj.gateState === 'open' || obj.gateState === 'closing';
               src = showOpen ? wallGateV : wallGateH;
@@ -1115,8 +1106,7 @@ export default function App() {
                   width: w,
                   height: h,
                   objectFit: 'contain',
-                  transform: scale !== 1 ? `scale(${scale})` : 'rotate(0deg)',
-                  transformOrigin: 'center center',
+                  transform: `rotate(0deg)`,
                   pointerEvents: editorMode ? 'auto' : (obj.type === 'gate' ? 'auto' : 'none'),
                   cursor: editorMode ? 'grab' : (obj.type === 'gate' ? 'pointer' : 'default'),
                   outline: isSelected ? '3px solid #ffe07a' : 'none',
