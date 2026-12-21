@@ -1197,7 +1197,7 @@ export default function App() {
                   const corner = settlementCorners[index % 4];
                   const settlementCellSize = 64;
                   return (
-                    <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 360, height: 320, zIndex: 2 }}>
+                    <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 360, height: 320, zIndex: 20 }}>
                       <div style={{ position: 'relative', width: 360, height: 300 }}>
                         {cells.slice(0, 8).map((cell, j) => {
                           const p = cluster8[j];
@@ -1219,15 +1219,17 @@ export default function App() {
                                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                                   cursor: dragMode ? 'grab' : 'pointer',
                                   transition: 'all 0.15s ease', boxSizing: 'border-box',
-                                  zIndex: dragMode ? 100 : 1,
+                                  zIndex: dragMode ? 100 : 10,
                                   outline: dragMode ? '2px solid rgba(126,200,227,0.8)' : 'none',
                                   overflow: 'visible',
+                                  pointerEvents: 'auto',
                                 }}
-                                onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
-                                onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
+                                onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '30'; } }}
+                                onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '10'; } }}
                                 onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, defaultX, defaultY); }}
-                                onClick={() => {
+                                onClick={(e) => {
                                   if (dragMode) return;
+                                  e.stopPropagation();
                                   if (bType) setSelectedBuilding(bType);
                                 }}
                               >
