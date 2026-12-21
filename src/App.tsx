@@ -666,7 +666,6 @@ export default function App() {
         if (o.type !== 'gate') return o;
         if (!o.gateTimer) return o;
         if (Date.now() < o.gateTimer) return o;
-        // Таймер истёк — переключаем состояние
         if (o.gateState === 'opening') return { ...o, gateState: 'open', gateTimer: null };
         if (o.gateState === 'closing') return { ...o, gateState: 'closed', gateTimer: null };
         return o;
@@ -717,10 +716,8 @@ export default function App() {
     if (obj.type !== 'gate') return;
     const now = Date.now();
     if (obj.gateState === 'closed' || !obj.gateState) {
-      // Начинаем открытие
       setWallObjects(prev => prev.map(o => o.id === obj.id ? { ...o, gateState: 'opening', gateTimer: now + GATE_OPEN_MS } : o));
     } else if (obj.gateState === 'open') {
-      // Начинаем закрытие
       setWallObjects(prev => prev.map(o => o.id === obj.id ? { ...o, gateState: 'closing', gateTimer: now + GATE_CLOSED_MS } : o));
     }
   };
@@ -1064,7 +1061,6 @@ export default function App() {
             let h = obj.size;
 
             if (obj.type === 'straight') {
-              // Горизонтальная / вертикальная по углу (0/180 → H, 90/270 → V)
               const a = ((obj.angle % 360) + 360) % 360;
               const isVertical = (a >= 45 && a < 135) || (a >= 225 && a < 315);
               src = isVertical ? wallStraightV : wallStraightH;
@@ -1078,8 +1074,6 @@ export default function App() {
               else src = wallCorner4;
               w = obj.size; h = obj.size;
             } else if (obj.type === 'gate') {
-              const isOpen = obj.gateState === 'open' || obj.gateState === 'opening' && false;
-              // Логика: показываем открытую, если state = 'open' (или 'closing' — пока идёт закрытие, но уже открыто)
               const showOpen = obj.gateState === 'open' || obj.gateState === 'closing';
               src = showOpen ? wallGateV : wallGateH;
               w = obj.size * 1.4; h = obj.size;
