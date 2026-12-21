@@ -658,7 +658,7 @@ export default function App() {
       x: window.innerWidth / 2,
       y: window.innerHeight / 2,
       angle: 0,
-      size: type === 'straight' ? 200 : 72,
+      size: type === 'straight' ? 70 : 56, // уменьшено: стена 70 (было 200), угол/ворота 56
       flipped: false,
     };
     setNextObjId(n => n + 1);
@@ -1024,8 +1024,13 @@ export default function App() {
           {wallObjects.map(obj => {
             const src = obj.type === 'straight' ? wallStraight : obj.type === 'corner' ? wallCorner : wallGate;
             const isStraight = obj.type === 'straight';
-            const w = obj.size;
+            // Угол 0/180 — горизонтально; 90/270 — вертикально (без поворота картинки, но меняем местами W/H)
+            const a = ((obj.angle % 360) + 360) % 360;
+            const isVertical = (a >= 45 && a < 135) || (a >= 225 && a < 315);
+            const w = isStraight ? obj.size : obj.size;
             const h = isStraight ? 32 : obj.size;
+            const finalW = isVertical ? h : w;
+            const finalH = isVertical ? w : h;
             const isSelected = selectedObjId === obj.id;
             return (
               <img
@@ -1043,12 +1048,12 @@ export default function App() {
                 }}
                 style={{
                   position: 'absolute',
-                  left: obj.x - w / 2,
-                  top: obj.y - h / 2,
-                  width: w,
-                  height: h,
+                  left: obj.x - finalW / 2,
+                  top: obj.y - finalH / 2,
+                  width: finalW,
+                  height: finalH,
                   objectFit: 'fill',
-                  transform: `rotate(${obj.angle}deg)`,
+                  transform: isVertical ? 'rotate(0deg)' : `rotate(0deg)`,
                   transformOrigin: 'center center',
                   pointerEvents: editorMode ? 'auto' : 'none',
                   cursor: editorMode ? 'grab' : 'default',
