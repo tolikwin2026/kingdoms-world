@@ -996,6 +996,40 @@ export default function App() {
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box',
               }}>
+                {/* Декоративная стена по кругу (SVG) */}
+                <svg
+                  style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none', zIndex: 1, opacity: 0.9 }}
+                  width="1200" height="900" viewBox="0 0 1200 900"
+                >
+                  <defs>
+                    <pattern id="wallStone" width="40" height="20" patternUnits="userSpaceOnUse">
+                      <rect width="40" height="20" fill="#8a8070" />
+                      <rect x="0" y="0" width="20" height="10" fill="#7a7060" stroke="#5a5040" strokeWidth="1" />
+                      <rect x="20" y="10" width="20" height="10" fill="#7a7060" stroke="#5a5040" strokeWidth="1" />
+                    </pattern>
+                  </defs>
+                  {/* Замкнутый контур стены с проёмом справа (проём = ворота) */}
+                  <path
+                    d="M 180 450 Q 180 120 600 120 Q 1020 120 1020 450 Q 1020 780 600 780 Q 180 780 180 450 Z"
+                    fill="none" stroke="url(#wallStone)" strokeWidth="30" strokeLinejoin="round"
+                  />
+                  <path
+                    d="M 180 450 Q 180 120 600 120 Q 1020 120 1020 450 Q 1020 780 600 780 Q 180 780 180 450 Z"
+                    fill="none" stroke="#2a1a0a" strokeWidth="3" strokeLinejoin="round"
+                  />
+                  {/* Зубцы сверху и снизу */}
+                  {Array.from({ length: 36 }).map((_, i) => {
+                    const t = i / 36;
+                    const x = 180 + t * (1020 - 180);
+                    return <rect key={'top' + i} x={x - 7} y={103} width="14" height="18" fill="#8a8070" stroke="#2a1a0a" strokeWidth="1.5" />;
+                  })}
+                  {Array.from({ length: 36 }).map((_, i) => {
+                    const t = i / 36;
+                    const x = 1020 - t * (1020 - 180);
+                    return <rect key={'bot' + i} x={x - 7} y={780} width="14" height="18" fill="#8a8070" stroke="#2a1a0a" strokeWidth="1.5" />;
+                  })}
+                </svg>
+
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <div style={{ position: 'relative', width: 520, height: 500 }}>
                     {cityOrder.map((cell, i) => {
@@ -1121,12 +1155,11 @@ export default function App() {
                 {settlementsGroups.map(({ settlement, cells, index }) => {
                   if (cells.length === 0) return null;
                   const corner = settlementCorners[index % 4];
-                  // Увеличенный размер гекса в посёлках
                   const settlementCellSize = 64;
                   return (
                     <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 360, height: 320 }}>
                       <div style={{ position: 'relative', width: 360, height: 300 }}>
-                        {cells.map((cell, j) => {
+                        {cells.slice(0, 8).map((cell, j) => {
                           const p = cluster8[j];
                           const defaultX = 180 + p.x * (settlementCellSize * 0.86);
                           const defaultY = 140 + p.y * (settlementCellSize * 0.9);
@@ -1163,8 +1196,8 @@ export default function App() {
                                   left: '50%',
                                   bottom: -settlementCellSize * 0.05,
                                   transform: 'translateX(-50%)',
-                                  width: settlementCellSize * 0.7,
-                                  height: settlementCellSize * 0.2,
+                                  width: settlementCellSize * 0.9,
+                                  height: settlementCellSize * 0.25,
                                   borderRadius: '50%',
                                   background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 80%)',
                                   pointerEvents: 'none',
@@ -1179,13 +1212,13 @@ export default function App() {
                                   justifyContent: 'center',
                                   lineHeight: 1,
                                 }}>
-                                  {bType ? (<BuildingVisual type={bType} size={Math.round(settlementCellSize * 0.7)} forHex />) : null}
+                                  {bType ? (<BuildingVisual type={bType} size={Math.round(settlementCellSize * 0.95)} forHex />) : null}
                                   <span style={{
                                     position: 'absolute',
                                     top: '50%',
                                     left: '50%',
                                     transform: 'translate(-50%, -50%)',
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     color: '#ffffff',
                                     fontWeight: 700,
                                     textShadow: '0 1px 4px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8)',
