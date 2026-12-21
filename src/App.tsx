@@ -9,10 +9,15 @@ import orcImg from './assets/orc.png';
 import townhallImg from './assets/townhall.png';
 import cityBgHuman from './assets/bg-human.png';
 
-// === СТЕНА (изометрическая) ===
-import wallStraight from './assets/wall-straight-iso.png';
-import wallCorner from './assets/wall-corner-iso.png';
-import wallGate from './assets/wall-gate-iso.png';
+// === СТЕНА (8 картинок) ===
+import wallStraightH from './assets/wall-straight-h.png';
+import wallStraightV from './assets/wall-straight-v.png';
+import wallCorner1 from './assets/wall-corner-1.png';
+import wallCorner2 from './assets/wall-corner-2.png';
+import wallCorner3 from './assets/wall-corner-3.png';
+import wallCorner4 from './assets/wall-corner-4.png';
+import wallGateH from './assets/wall-gate-h.png';
+import wallGateV from './assets/wall-gate-v.png';
 
 // === КАРТИНКИ-ИКОНКИ ЗДАНИЙ ===
 import iconSawmill from './assets/icon-sawmill.png';
@@ -89,6 +94,9 @@ const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
 const RESOURCE_NAMES: Record<string, string> = {
   gold: 'Золото', wood: 'Дерево', stone: 'Камень', food: 'Еда', science: 'Наука', steel: 'Сталь',
 };
+
+const GATE_OPEN_MS = 5 * 60 * 1000;
+const GATE_CLOSED_MS = 6 * 60 * 60 * 1000;
 
 async function api(path: string, method = 'GET', body?: any, token?: string) {
   const headers: any = { 'Content-Type': 'application/json' };
@@ -597,7 +605,7 @@ function GameBottomPanel({
 }
 
 type WallObjType = 'straight' | 'corner' | 'gate';
-type WallObj = { id: number; type: WallObjType; x: number; y: number; angle: number; size: number; flipped: boolean };
+type WallObj = { id: number; type: WallObjType; x: number; y: number; angle: number; size: number; gateState?: 'closed' | 'opening' | 'open' | 'closing'; gateTimer?: number | null };
 
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
@@ -651,6 +659,22 @@ export default function App() {
     };
   }, [draggingObj]);
 
+  // === ТАЙМЕР ВОРОТ ===
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setWallObjects(prev => prev.map(o => {
+        if (o.type !== 'gate') return o;
+        if (!o.gateTimer) return o;
+        if (Date.now() < o.gateTimer) return o;
+        // Таймер истёк — переключаем состояние
+        if (o.gateState === 'opening') return { ...o, gateState: 'open', gateTimer: null };
+        if (o.gateState === 'closing') return { ...o, gateState: 'closed', gateTimer: null };
+        return o;
+      }));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   const addWallObject = (type: WallObjType) => {
     const obj: WallObj = {
       id: nextObjId,
@@ -658,8 +682,9 @@ export default function App() {
       x: window.innerWidth / 2,
       y: window.innerHeight / 2,
       angle: 0,
-      size: type === 'straight' ? 70 : 56, // уменьшено: стена 70 (было 200), угол/ворота 56
-      flipped: false,
+      size: type === 'straight' ? 50 : type === 'corner' ? 56 : 64,
+      gateState: type === 'gate' ? 'closed' : undefined,
+      gateTimer: null,
     };
     setNextObjId(n => n + 1);
     setWallObjects(prev => [...prev, obj]);
@@ -686,6 +711,18 @@ export default function App() {
     const last = deletedStack[deletedStack.length - 1];
     setDeletedStack(prev => prev.slice(0, -1));
     setWallObjects(prev => [...prev, last]);
+  };
+
+  const handleGateClick = (obj: WallObj) => {
+    if (obj.type !== 'gate') return;
+    const now = Date.now();
+    if (obj.gateState === 'closed' || !obj.gateState) {
+      // Начинаем открытие
+      setWallObjects(prev => prev.map(o => o.id === obj.id ? { ...o, gateState: 'opening', gateTimer: now + GATE_OPEN_MS } : o));
+    } else if (obj.gateState === 'open') {
+      // Начинаем закрытие
+      setWallObjects(prev => prev.map(o => o.id === obj.id ? { ...o, gateState: 'closing', gateTimer: now + GATE_CLOSED_MS } : o));
+    }
   };
 
   // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ ===
@@ -1014,7 +1051,7 @@ export default function App() {
 
       {editorMode && view === 'city' && (
         <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
-          ✏️ Редактор объектов: кликни по объекту (стена/угол/ворота), чтобы выделить. Тащи мышкой — двигать.
+          ✏️ Редактор объектов: кликни по объекту, чтобы выделить. Тащи мышкой — двигать.
         </div>
       )}
 
@@ -1022,16 +1059,34 @@ export default function App() {
       {view === 'city' && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
           {wallObjects.map(obj => {
-            const src = obj.type === 'straight' ? wallStraight : obj.type === 'corner' ? wallCorner : wallGate;
-            const isStraight = obj.type === 'straight';
-            // Угол 0/180 — горизонтально; 90/270 — вертикально (без поворота картинки, но меняем местами W/H)
-            const a = ((obj.angle % 360) + 360) % 360;
-            const isVertical = (a >= 45 && a < 135) || (a >= 225 && a < 315);
-            const w = isStraight ? obj.size : obj.size;
-            const h = isStraight ? 32 : obj.size;
-            const finalW = isVertical ? h : w;
-            const finalH = isVertical ? w : h;
+            let src = '';
+            let w = obj.size;
+            let h = obj.size;
+
+            if (obj.type === 'straight') {
+              // Горизонтальная / вертикальная по углу (0/180 → H, 90/270 → V)
+              const a = ((obj.angle % 360) + 360) % 360;
+              const isVertical = (a >= 45 && a < 135) || (a >= 225 && a < 315);
+              src = isVertical ? wallStraightV : wallStraightH;
+              w = isVertical ? 32 : obj.size;
+              h = isVertical ? obj.size : 32;
+            } else if (obj.type === 'corner') {
+              const a = ((obj.angle % 360) + 360) % 360;
+              if (a < 45 || a >= 315) src = wallCorner1;
+              else if (a < 135) src = wallCorner2;
+              else if (a < 225) src = wallCorner3;
+              else src = wallCorner4;
+              w = obj.size; h = obj.size;
+            } else if (obj.type === 'gate') {
+              const isOpen = obj.gateState === 'open' || obj.gateState === 'opening' && false;
+              // Логика: показываем открытую, если state = 'open' (или 'closing' — пока идёт закрытие, но уже открыто)
+              const showOpen = obj.gateState === 'open' || obj.gateState === 'closing';
+              src = showOpen ? wallGateV : wallGateH;
+              w = obj.size * 1.4; h = obj.size;
+            }
+
             const isSelected = selectedObjId === obj.id;
+
             return (
               <img
                 key={obj.id}
@@ -1046,17 +1101,20 @@ export default function App() {
                   setSelectedObjId(obj.id);
                   setDraggingObj({ id: obj.id, offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top });
                 }}
+                onClick={(e) => {
+                  if (editorMode) return;
+                  if (obj.type === 'gate') { e.stopPropagation(); handleGateClick(obj); }
+                }}
                 style={{
                   position: 'absolute',
-                  left: obj.x - finalW / 2,
-                  top: obj.y - finalH / 2,
-                  width: finalW,
-                  height: finalH,
-                  objectFit: 'fill',
-                  transform: isVertical ? 'rotate(0deg)' : `rotate(0deg)`,
-                  transformOrigin: 'center center',
-                  pointerEvents: editorMode ? 'auto' : 'none',
-                  cursor: editorMode ? 'grab' : 'default',
+                  left: obj.x - w / 2,
+                  top: obj.y - h / 2,
+                  width: w,
+                  height: h,
+                  objectFit: 'contain',
+                  transform: `rotate(0deg)`,
+                  pointerEvents: editorMode ? 'auto' : (obj.type === 'gate' ? 'auto' : 'none'),
+                  cursor: editorMode ? 'grab' : (obj.type === 'gate' ? 'pointer' : 'default'),
                   outline: isSelected ? '3px solid #ffe07a' : 'none',
                   outlineOffset: 2,
                   zIndex: isSelected ? 10 : 1,
