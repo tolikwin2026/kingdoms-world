@@ -607,6 +607,8 @@ function GameBottomPanel({
 type WallObjType = 'straight' | 'corner' | 'gate';
 type WallObj = { id: number; type: WallObjType; x: number; y: number; angle: number; size: number; gateState?: 'closed' | 'opening' | 'open' | 'closing'; gateTimer?: number | null };
 
+const WALL_OBJ_SIZE = 64;
+
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [token, setToken] = useState<string | null>(null);
@@ -681,7 +683,7 @@ export default function App() {
       x: window.innerWidth / 2,
       y: window.innerHeight / 2,
       angle: 0,
-      size: type === 'straight' ? 50 : type === 'corner' ? 56 : 64,
+      size: WALL_OBJ_SIZE,
       gateState: type === 'gate' ? 'closed' : undefined,
       gateTimer: null,
     };
