@@ -9,16 +9,6 @@ import orcImg from './assets/orc.png';
 import townhallImg from './assets/townhall.png';
 import cityBgHuman from './assets/bg-human.png';
 
-// === СТЕНА (8 картинок) ===
-import wallStraightH from './assets/wall-straight-h.png';
-import wallStraightV from './assets/wall-straight-v.png';
-import wallCorner1 from './assets/wall-corner-1.png';
-import wallCorner2 from './assets/wall-corner-2.png';
-import wallCorner3 from './assets/wall-corner-3.png';
-import wallCorner4 from './assets/wall-corner-4.png';
-import wallGateH from './assets/wall-gate-h.png';
-import wallGateV from './assets/wall-gate-v.png';
-
 // === КАРТИНКИ-ИКОНКИ ЗДАНИЙ ===
 import iconSawmill from './assets/icon-sawmill.png';
 import iconQuarry from './assets/icon-quarry.png';
@@ -94,9 +84,6 @@ const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
 const RESOURCE_NAMES: Record<string, string> = {
   gold: 'Золото', wood: 'Дерево', stone: 'Камень', food: 'Еда', science: 'Наука', steel: 'Сталь',
 };
-
-const GATE_OPEN_MS = 5 * 60 * 1000;
-const GATE_CLOSED_MS = 6 * 60 * 60 * 1000;
 
 async function api(path: string, method = 'GET', body?: any, token?: string) {
   const headers: any = { 'Content-Type': 'application/json' };
@@ -604,9 +591,6 @@ function GameBottomPanel({
   );
 }
 
-type WallObjType = 'straight' | 'corner' | 'gate';
-type WallObj = { id: number; type: WallObjType; x: number; y: number; angle: number; size: number; gateState?: 'closed' | 'opening' | 'open' | 'closing'; gateTimer?: number | null };
-
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [token, setToken] = useState<string | null>(null);
@@ -622,105 +606,8 @@ export default function App() {
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
 
-  // === РЕДАКТОР ОБЪЕКТОВ ===
+  // === РЕДАКТОР (оставлен, без старых стен) ===
   const [editorMode, setEditorMode] = useState(false);
-  const [selectedObjId, setSelectedObjId] = useState<number | null>(null);
-  const [wallObjects, setWallObjects] = useState<WallObj[]>(() => {
-    try {
-      const raw = localStorage.getItem('wallObjects');
-      return raw ? JSON.parse(raw) : [];
-    } catch { return []; }
-  });
-  const [deletedStack, setDeletedStack] = useState<WallObj[]>([]);
-  const [draggingObj, setDraggingObj] = useState<{ id: number; offsetX: number; offsetY: number } | null>(null);
-  const [nextObjId, setNextObjId] = useState(() => {
-    try {
-      const raw = localStorage.getItem('wallObjects');
-      const arr = raw ? JSON.parse(raw) : [];
-      return arr.length ? Math.max(...arr.map((o: any) => o.id)) + 1 : 1;
-    } catch { return 1; }
-  });
-
-  useEffect(() => {
-    try { localStorage.setItem('wallObjects', JSON.stringify(wallObjects)); } catch {}
-  }, [wallObjects]);
-
-  useEffect(() => {
-    const onMove = (e: MouseEvent) => {
-      if (!draggingObj) return;
-      setWallObjects(prev => prev.map(o => o.id === draggingObj.id ? { ...o, x: e.clientX - draggingObj.offsetX, y: e.clientY - draggingObj.offsetY } : o));
-    };
-    const onUp = () => setDraggingObj(null);
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-    };
-  }, [draggingObj]);
-
-  // === ТАЙМЕР ВОРОТ ===
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setWallObjects(prev => prev.map(o => {
-        if (o.type !== 'gate') return o;
-        if (!o.gateTimer) return o;
-        if (Date.now() < o.gateTimer) return o;
-        if (o.gateState === 'opening') return { ...o, gateState: 'open', gateTimer: null };
-        if (o.gateState === 'closing') return { ...o, gateState: 'closed', gateTimer: null };
-        return o;
-      }));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const addWallObject = (type: WallObjType) => {
-    const obj: WallObj = {
-      id: nextObjId,
-      type,
-      x: window.innerWidth / 2,
-      y: window.innerHeight / 2,
-      angle: 0,
-      size: type === 'straight' ? 50 : type === 'corner' ? 56 : 64,
-      gateState: type === 'gate' ? 'closed' : undefined,
-      gateTimer: null,
-    };
-    setNextObjId(n => n + 1);
-    setWallObjects(prev => [...prev, obj]);
-    setSelectedObjId(obj.id);
-  };
-
-  const rotateObj = (id: number, delta: number) => {
-    setWallObjects(prev => prev.map(o => o.id === id ? { ...o, angle: o.angle + delta } : o));
-  };
-
-  const flipObj = (id: number) => {
-    setWallObjects(prev => prev.map(o => o.id === id ? { ...o, angle: o.angle + 180 } : o));
-  };
-
-  const deleteObj = (id: number) => {
-    const obj = wallObjects.find(o => o.id === id);
-    if (obj) setDeletedStack(prev => [...prev, obj]);
-    setWallObjects(prev => prev.filter(o => o.id !== id));
-    if (selectedObjId === id) setSelectedObjId(null);
-  };
-
-  const undoDelete = () => {
-    if (deletedStack.length === 0) return;
-    const last = deletedStack[deletedStack.length - 1];
-    setDeletedStack(prev => prev.slice(0, -1));
-    setWallObjects(prev => [...prev, last]);
-  };
-
-  const handleGateClick = (obj: WallObj) => {
-    if (obj.type !== 'gate') return;
-    const now = Date.now();
-    if (obj.gateState === 'closed' || !obj.gateState) {
-      setWallObjects(prev => prev.map(o => o.id === obj.id ? { ...o, gateState: 'opening', gateTimer: now + GATE_OPEN_MS } : o));
-    } else if (obj.gateState === 'open') {
-      setWallObjects(prev => prev.map(o => o.id === obj.id ? { ...o, gateState: 'closing', gateTimer: now + GATE_CLOSED_MS } : o));
-    }
-  };
 
   // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ ===
   const [cityOpen, setCityOpen] = useState(false);
@@ -1048,74 +935,7 @@ export default function App() {
 
       {editorMode && view === 'city' && (
         <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
-          ✏️ Редактор объектов: кликни по объекту, чтобы выделить. Тащи мышкой — двигать.
-        </div>
-      )}
-
-      {/* === ОБЪЕКТЫ СТЕНЫ === */}
-      {view === 'city' && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
-          {wallObjects.map(obj => {
-            let src = '';
-            let w = obj.size;
-            let h = obj.size;
-
-            if (obj.type === 'straight') {
-              const a = ((obj.angle % 360) + 360) % 360;
-              const isVertical = (a >= 45 && a < 135) || (a >= 225 && a < 315);
-              src = isVertical ? wallStraightV : wallStraightH;
-              w = isVertical ? 32 : obj.size;
-              h = isVertical ? obj.size : 32;
-            } else if (obj.type === 'corner') {
-              const a = ((obj.angle % 360) + 360) % 360;
-              if (a < 45 || a >= 315) src = wallCorner1;
-              else if (a < 135) src = wallCorner2;
-              else if (a < 225) src = wallCorner3;
-              else src = wallCorner4;
-              w = obj.size; h = obj.size;
-            } else if (obj.type === 'gate') {
-              const showOpen = obj.gateState === 'open' || obj.gateState === 'closing';
-              src = showOpen ? wallGateV : wallGateH;
-              w = obj.size * 1.4; h = obj.size;
-            }
-
-            const isSelected = selectedObjId === obj.id;
-
-            return (
-              <img
-                key={obj.id}
-                src={src}
-                alt={obj.type}
-                draggable={false}
-                onMouseDown={(e) => {
-                  if (!editorMode) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  const rect = (e.currentTarget as HTMLImageElement).getBoundingClientRect();
-                  setSelectedObjId(obj.id);
-                  setDraggingObj({ id: obj.id, offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top });
-                }}
-                onClick={(e) => {
-                  if (editorMode) return;
-                  if (obj.type === 'gate') { e.stopPropagation(); handleGateClick(obj); }
-                }}
-                style={{
-                  position: 'absolute',
-                  left: obj.x - w / 2,
-                  top: obj.y - h / 2,
-                  width: w,
-                  height: h,
-                  objectFit: 'contain',
-                  transform: `rotate(0deg)`,
-                  pointerEvents: editorMode ? 'auto' : (obj.type === 'gate' ? 'auto' : 'none'),
-                  cursor: editorMode ? 'grab' : (obj.type === 'gate' ? 'pointer' : 'default'),
-                  outline: isSelected ? '3px solid #ffe07a' : 'none',
-                  outlineOffset: 2,
-                  zIndex: isSelected ? 10 : 1,
-                }}
-              />
-            );
-          })}
+          ✏️ Редактор объектов
         </div>
       )}
 
@@ -1452,38 +1272,6 @@ export default function App() {
           {view === 'admin' && isAdmin && token && (<AdminPanel token={token} />)}
         </div>
       </div>
-
-      {/* === ПАНЕЛЬ УПРАВЛЕНИЯ ВЫБРАННЫМ ОБЪЕКТОМ === */}
-      {editorMode && selectedObjId !== null && (() => {
-        const obj = wallObjects.find(o => o.id === selectedObjId);
-        if (!obj) return null;
-        return (
-          <div style={{ position: 'fixed', bottom: 110, left: '50%', transform: 'translateX(-50%)', zIndex: 200, background: 'rgba(20,14,8,0.95)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 0 20px rgba(255,224,122,0.5)', fontFamily: 'Georgia, serif', color: '#ffe07a' }}>
-            <span style={{ fontSize: 12, marginRight: 4 }}>Объект:</span>
-            <button onClick={() => rotateObj(obj.id, -15)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть влево">↺</button>
-            <button onClick={() => rotateObj(obj.id, 15)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть вправо">↻</button>
-            <button onClick={() => flipObj(obj.id)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Перевернуть (180°)">⇅</button>
-            <button onClick={() => deleteObj(obj.id)} style={{ width: 36, height: 36, background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Удалить">🗑</button>
-            <button onClick={() => setSelectedObjId(null)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Снять выделение">✕</button>
-          </div>
-        );
-      })()}
-
-      {/* === ПАНЕЛЬ ДОБАВЛЕНИЯ ОБЪЕКТОВ === */}
-      {editorMode && view === 'city' && (
-        <div style={{ position: 'fixed', top: 52, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 180 }}>
-          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Добавить объект</div>
-          <button onClick={() => addWallObject('straight')} style={{ padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Стена</button>
-          <button onClick={() => addWallObject('corner')} style={{ padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Угол</button>
-          <button onClick={() => addWallObject('gate')} style={{ padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Ворота</button>
-          {deletedStack.length > 0 && (
-            <button onClick={undoDelete} style={{ padding: '6px 0', background: 'rgba(74,127,184,0.5)', color: '#e8f6ff', border: '1px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>↶ Вернуть ({deletedStack.length})</button>
-          )}
-          <div style={{ background: '#0e1a14', borderRadius: 6, padding: 8, fontSize: 11, color: '#a8d8b8', lineHeight: 1.6 }}>
-            Объектов: {wallObjects.length}
-          </div>
-        </div>
-      )}
 
       <GameBottomPanel
         view={view}
