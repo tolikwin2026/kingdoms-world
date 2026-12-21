@@ -602,6 +602,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [selectedRegion, setSelectedRegion] = useState(0);
+  const [debugClick, setDebugClick] = useState<string>('');
 
   const [territory, setTerritory] = useState<any>(null);
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
@@ -743,6 +744,12 @@ export default function App() {
     return () => clearInterval(interval);
   }, [stage, token]);
 
+  useEffect(() => {
+    if (!debugClick) return;
+    const t = setTimeout(() => setDebugClick(''), 2500);
+    return () => clearTimeout(t);
+  }, [debugClick]);
+
   const handleLogin = (t: string) => { setToken(t); setStage('world'); };
   const handleRegister = (t: string) => { setToken(t); setStage('world'); };
 
@@ -842,6 +849,12 @@ export default function App() {
 
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
+
+      {debugClick && (
+        <div style={{ position: 'fixed', top: 50, left: '50%', transform: 'translateX(-50%)', zIndex: 500, background: 'rgba(0,0,0,0.85)', border: '2px solid #ffe07a', borderRadius: 8, padding: '6px 14px', color: '#ffe07a', fontFamily: 'Georgia, serif', fontSize: 13, fontWeight: 700, pointerEvents: 'none' }}>
+          {debugClick}
+        </div>
+      )}
 
       {view !== 'map' && (
         <div style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 12px', gap: 8, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderBottom: '2px solid #c9a227', boxShadow: '0 4px 16px rgba(0,0,0,0.6)', height: 44, boxSizing: 'border-box', overflow: 'hidden' }}>
@@ -1096,11 +1109,13 @@ export default function App() {
                           <div key={cell.id}
                             title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
                             style={{ ...hexStyle, background: 'transparent', clipPath: 'none', overflow: 'visible' }}
-                            onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
+                            onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '50'; } }}
                             onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
                             onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, pos.x, pos.y); }}
-                            onClick={() => {
+                            onClick={(e) => {
                               if (dragMode) return;
+                              e.stopPropagation();
+                              setDebugClick(`Клик #${cell.cell_number} — ${bType || 'нет'}`);
                               if (bType) setSelectedBuilding(bType);
                             }}
                           >
@@ -1153,11 +1168,13 @@ export default function App() {
                             background: 'rgba(10,8,4,0.55)',
                             boxShadow: 'inset 0 0 0 1px rgba(255,224,122,0.35)',
                           }}
-                          onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(255,224,122,0.55)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
+                          onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(255,224,122,0.55)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '50'; } }}
                           onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(10,8,4,0.55)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
                           onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, pos.x, pos.y); }}
-                          onClick={() => {
+                          onClick={(e) => {
                             if (dragMode) return;
+                            e.stopPropagation();
+                            setDebugClick(`Клик #${cell.cell_number} — пусто`);
                             setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y });
                           }}
                         />
