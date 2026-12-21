@@ -768,6 +768,20 @@ export default function App() {
     setLoading(false);
   };
 
+  const handleDemolish = async (type: BuildingKey) => {
+    if (!token) return;
+    if (!confirm(`Снести «${BUILDING_NAMES[type].name}»? Это действие нельзя отменить.`)) return;
+    setLoading(true);
+    try {
+      await api('/api/demolish', 'POST', { type }, token);
+      const data = await api('/api/state', 'GET', undefined, token);
+      setState(data);
+      setSelectedBuilding(null);
+      loadTerritory();
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
   const handleBuild = async (type: BuildingKey, gridX: number, gridY: number) => {
     if (!token) return;
     setLoading(true); setError('');
@@ -1111,7 +1125,7 @@ export default function App() {
                               justifyContent: 'center',
                               lineHeight: 1,
                             }}>
-                              {bType ? (<BuildingVisual type={bType} size={Math.round(CELL_SIZE * 0.7)} forHex />) : null}
+                              {bType ? (<BuildingVisual type={bType} size={Math.round(CELL_SIZE * 0.95)} forHex />) : null}
                               <span style={{
                                 position: 'absolute',
                                 top: '50%',
@@ -1136,10 +1150,11 @@ export default function App() {
                           style={{
                             ...hexStyle,
                             clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                            background: 'rgba(20,14,8,0.18)',
+                            background: 'rgba(10,8,4,0.55)',
+                            boxShadow: 'inset 0 0 0 1px rgba(255,224,122,0.35)',
                           }}
-                          onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(255,224,122,0.40)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
-                          onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(20,14,8,0.18)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
+                          onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(255,224,122,0.55)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
+                          onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(10,8,4,0.55)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
                           onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, pos.x, pos.y); }}
                           onClick={() => {
                             if (dragMode) return;
@@ -1263,15 +1278,16 @@ export default function App() {
                                 position: 'absolute', left: centerX - settlementCellSize / 2, top: centerY - settlementCellSize / 2,
                                 width: settlementCellSize, height: settlementCellSize,
                                 clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                                background: 'rgba(20,40,20,0.30)',
+                                background: 'rgba(10,8,4,0.55)',
+                                boxShadow: 'inset 0 0 0 1px rgba(255,224,122,0.35)',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 cursor: dragMode ? 'grab' : 'pointer',
                                 transition: 'all 0.15s ease', boxSizing: 'border-box',
                                 zIndex: dragMode ? 100 : 1,
                                 outline: dragMode ? '2px solid rgba(126,200,227,0.8)' : 'none',
                               }}
-                              onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(143,209,143,0.45)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
-                              onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(20,40,20,0.30)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
+                              onMouseEnter={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(143,209,143,0.55)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; } }}
+                              onMouseLeave={(e) => { if (!dragMode) { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(10,8,4,0.55)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; } }}
                               onMouseDown={(e) => { if (dragMode) startDrag(cell.id, e, defaultX, defaultY); }}
                               onClick={() => {
                                 if (dragMode) return;
@@ -1347,6 +1363,7 @@ export default function App() {
         const b = buildings.find(x => x.type === selectedBuilding);
         const info = BUILDING_NAMES[selectedBuilding];
         if (!b) return null;
+        const isTownhall = selectedBuilding === 'townhall';
         return (
           <div onClick={() => setSelectedBuilding(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(440px, 92vw)', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
@@ -1358,6 +1375,9 @@ export default function App() {
               <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 12 }}>{info.desc}</div>
               {error && <div style={{ color: '#ffb0a0', fontSize: 12, marginBottom: 8 }}>{error}</div>}
               <button onClick={() => { handleUpgrade(selectedBuilding); }} disabled={loading} style={{ width: '100%', padding: '10px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 14, marginBottom: 8 }}>УЛУЧШИТЬ</button>
+              {!isTownhall && (
+                <button onClick={() => { handleDemolish(selectedBuilding); }} disabled={loading} style={{ width: '100%', padding: '10px 0', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 14, marginBottom: 8 }}>СНЕСТИ</button>
+              )}
               <button onClick={() => setSelectedBuilding(null)} style={{ width: '100%', padding: '8px 0', background: 'transparent', color: '#a89878', border: '1px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>Закрыть</button>
             </div>
           </div>
