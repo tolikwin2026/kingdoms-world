@@ -8,6 +8,7 @@ import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
 import townhallImg from './assets/townhall.png';
 import cityBgHuman from './assets/bg-human.png';
+import castleWallImg from './assets/castle-wall.png';
 
 // === КАРТИНКИ-ИКОНКИ ЗДАНИЙ ===
 import iconSawmill from './assets/icon-sawmill.png';
@@ -606,7 +607,7 @@ export default function App() {
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
 
-  // === РЕДАКТОР (оставлен, без старых стен) ===
+  // === РЕДАКТОР ===
   const [editorMode, setEditorMode] = useState(false);
 
   // === ПАНЕЛЬ НАСТРОЙКИ СЕТКИ ===
@@ -1009,7 +1010,26 @@ export default function App() {
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', boxSizing: 'border-box',
               }}>
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {/* === СТЕНЫ КРЕПОСТИ (поверх фона) === */}
+                <img
+                  src={castleWallImg}
+                  alt="Стены крепости"
+                  draggable={false}
+                  style={{
+                    position: 'absolute',
+                    left: '50%',
+                    top: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'contain',
+                    pointerEvents: 'none',
+                    zIndex: 1,
+                    filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.55))',
+                  }}
+                />
+
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
                   <div style={{ position: 'relative', width: 520, height: 500 }}>
                     {cityOrder.map((cell, i) => {
                       const pos = positions[i];
@@ -1136,7 +1156,7 @@ export default function App() {
                   const corner = settlementCorners[index % 4];
                   const settlementCellSize = 64;
                   return (
-                    <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 360, height: 320 }}>
+                    <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 360, height: 320, zIndex: 2 }}>
                       <div style={{ position: 'relative', width: 360, height: 300 }}>
                         {cells.slice(0, 8).map((cell, j) => {
                           const p = cluster8[j];
