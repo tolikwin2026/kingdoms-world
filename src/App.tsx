@@ -577,7 +577,6 @@ export default function App() {
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
-  const [buildMenu, setBuildMenu] = useState<{ cellNumber: number; localX: number; localY: number } | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -670,19 +669,6 @@ export default function App() {
     setLoading(false);
   };
 
-  const handleBuild = async (type: BuildingKey, gridX: number, gridY: number) => {
-    if (!token) return;
-    setLoading(true); setError('');
-    try {
-      await api('/api/build', 'POST', { type, gridX, gridY }, token);
-      const data = await api('/api/state', 'GET', undefined, token);
-      setState(data);
-      setBuildMenu(null);
-      loadTerritory();
-    } catch (err: any) { setError(err.message); }
-    setLoading(false);
-  };
-
   const handleRecruit = async (unitType: UnitKey) => {
     if (!token) return;
     setLoading(true);
@@ -717,7 +703,6 @@ export default function App() {
   const { player, city, buildings, army } = state;
   const isAdmin = player.role === 'admin';
 
-  const cityCells = territoryCells.filter(c => c.cell_type === 'city');
   const settlementCells = territoryCells.filter(c => c.cell_type === 'settlement');
 
   const myRegionIndex = territory
@@ -769,38 +754,10 @@ export default function App() {
         </div>
       )}
 
-      {editorMode && view === 'city' && (
-        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
-          ✏️ Редактор объектов
-        </div>
-      )}
-
       <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 44px)' : '100vh', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (() => {
-            const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
-
-            const COLS = 9;
-            const ROWS = 6;
-            const CENTER_COLS = [3, 4, 5];
-            const CENTER_ROWS = [2, 3];
-            const CELL_SIZE = 64;
-            const GAP = 6;
-
-            const grid: { x: number; y: number; col: number; row: number }[] = [];
-            for (let row = 0; row < ROWS; row++) {
-              for (let col = 0; col < COLS; col++) {
-                if (CENTER_COLS.includes(col) && CENTER_ROWS.includes(row)) continue;
-                const x = col * (CELL_SIZE + GAP);
-                const y = row * (CELL_SIZE + GAP);
-                grid.push({ x, y, col, row });
-              }
-            }
-
-            const gridW = COLS * (CELL_SIZE + GAP) - GAP;
-            const gridH = ROWS * (CELL_SIZE + GAP) - GAP;
-
             const settlementsGroups = settlements.map((s, idx) => {
               const sCells = settlementCells
                 .filter(c => c.settlement_id === s.id)
@@ -820,96 +777,26 @@ export default function App() {
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div style={{ position: 'relative', width: gridW, height: gridH }}>
-
-                    {cityOrder.map((cell, i) => {
-                      const g = grid[i];
-                      if (!g) return null;
-                      const hasBuilding = !!cell.building_id;
-                      const bType = cell.building_type as BuildingKey | undefined;
-
-                      if (hasBuilding) {
-                        return (
-                          <div key={cell.id}
-                            title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
-                            style={{
-                              position: 'absolute', left: g.x, top: g.y,
-                              width: CELL_SIZE, height: CELL_SIZE,
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              cursor: 'pointer',
-                              transition: 'all 0.15s ease',
-                              zIndex: 1,
-                              overflow: 'visible',
-                            }}
-                            onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
-                            onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
-                            onClick={() => {
-                              if (bType) setSelectedBuilding(bType);
-                            }}
-                          >
-                            <div style={{
-                              position: 'absolute', left: '50%', bottom: -CELL_SIZE * 0.05, transform: 'translateX(-50%)',
-                              width: CELL_SIZE * 0.8, height: CELL_SIZE * 0.22, borderRadius: '50%',
-                              background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0) 80%)',
-                              pointerEvents: 'none', zIndex: 0,
-                            }} />
-                            <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>
-                              {bType ? (<BuildingVisual type={bType} size={Math.round(CELL_SIZE * 0.95)} forHex />) : null}
-                              <span style={{
-                                position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-                                fontSize: 12, color: '#fff', fontWeight: 700,
-                                textShadow: '0 1px 4px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8)',
-                                whiteSpace: 'nowrap', zIndex: 2, pointerEvents: 'none',
-                              }}>{cell.building_level ?? 1}</span>
-                            </div>
-                          </div>
-                        );
-                      }
-
-                      return (
-                        <div key={cell.id}
-                          title={`Ячейка #${cell.cell_number}`}
-                          style={{
-                            position: 'absolute', left: g.x, top: g.y,
-                            width: CELL_SIZE, height: CELL_SIZE,
-                            clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                            background: 'rgba(10,8,4,0.55)',
-                            boxShadow: 'inset 0 0 0 1px rgba(255,224,122,0.35)',
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease',
-                            zIndex: 1,
-                          }}
-                          onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(255,224,122,0.55)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
-                          onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(10,8,4,0.55)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
-                          onClick={() => {
-                            setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y });
-                          }}
-                        />
-                      );
-                    })}
-
-                    <button
-                      onClick={() => setSelectedBuilding('townhall')}
-                      title="Ратуша"
-                      style={{
-                        position: 'absolute',
-                        left: 3 * (CELL_SIZE + GAP) - GAP / 2,
-                        top: 2 * (CELL_SIZE + GAP) - GAP / 2,
-                        width: (3 * CELL_SIZE + 2 * GAP) + GAP,
-                        height: (2 * CELL_SIZE + GAP) + GAP,
-                        padding: 0, border: 'none', background: 'transparent',
-                        cursor: 'pointer', transition: 'transform 0.15s ease, filter 0.15s ease', zIndex: 5,
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.04)'; e.currentTarget.style.filter = 'drop-shadow(0 0 16px rgba(255,224,122,0.9))'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.filter = 'none'; }}
-                    >
-                      <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
-                    </button>
-                  </div>
+                {/* Ратуша по центру */}
+                <div style={{
+                  position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)',
+                  width: 280, height: 280, zIndex: 5,
+                }}>
+                  <button
+                    onClick={() => setSelectedBuilding('townhall')}
+                    title="Ратуша"
+                    style={{
+                      width: '100%', height: '100%', padding: 0, border: 'none', background: 'transparent',
+                      cursor: 'pointer', transition: 'transform 0.15s ease, filter 0.15s ease',
+                    }}
+                    onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.06)'; e.currentTarget.style.filter = 'drop-shadow(0 0 16px rgba(255,224,122,0.9))'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.filter = 'none'; }}
+                  >
+                    <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
+                  </button>
                 </div>
 
+                {/* Поселения по углам */}
                 {settlementsGroups.map(({ settlement, cells, index }) => {
                   if (cells.length === 0) return null;
                   const corners = [
@@ -979,9 +866,6 @@ export default function App() {
                               }}
                               onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(143,209,143,0.55)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
                               onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(10,8,4,0.55)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
-                              onClick={() => {
-                                setBuildMenu({ cellNumber: cell.cell_number, localX: cell.local_x, localY: cell.local_y });
-                              }}
                             />
                           );
                         })}
@@ -1060,33 +944,6 @@ export default function App() {
                 <button onClick={() => { handleDemolish(selectedBuilding); }} disabled={loading} style={{ width: '100%', padding: '10px 0', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 14, marginBottom: 8 }}>СНЕСТИ</button>
               )}
               <button onClick={() => setSelectedBuilding(null)} style={{ width: '100%', padding: '8px 0', background: 'transparent', color: '#a89878', border: '1px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>Закрыть</button>
-            </div>
-          </div>
-        );
-      })()}
-
-      {buildMenu && (() => {
-        return (
-          <div onClick={() => setBuildMenu(null)} style={{ position: 'absolute', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div onClick={e => e.stopPropagation()} style={{ width: 'min(520px, 92vw)', maxHeight: '80vh', overflowY: 'auto', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
-              <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center' }}>Что построить на ячейке #{buildMenu.cellNumber}?</div>
-              {error && <div style={{ color: '#ffb0a0', fontSize: 12, marginBottom: 8, textAlign: 'center' }}>{error}</div>}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {(Object.keys(BUILDING_NAMES) as BuildingKey[]).filter(k => k !== 'townhall' && k !== 'barracks').map(k => {
-                  const info = BUILDING_NAMES[k];
-                  return (
-                    <button key={k} disabled={loading} onClick={() => handleBuild(k, buildMenu.localX, buildMenu.localY)} style={{ padding: '10px 14px', background: 'rgba(30,22,16,0.9)', border: '2px solid #c9a227', borderRadius: 10, color: '#f0e6d2', fontFamily: 'Georgia, serif', textAlign: 'left', cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div style={{ flexShrink: 0 }}><BuildingVisual type={k} size={56} /></div>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: '#e8c547' }}>{info.name}</div>
-                        <div style={{ fontSize: 11, color: '#a89878' }}>{info.desc}</div>
-                        <div style={{ fontSize: 11, color: '#7ec8e3', marginTop: 2 }}>Цена: {Object.entries(info.cost).map(([r, v]) => `${RESOURCE_NAMES[r] || r} ${v}`).join(', ')}</div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-              <button onClick={() => setBuildMenu(null)} style={{ marginTop: 12, width: '100%', padding: '8px 0', background: 'transparent', color: '#a89878', border: '1px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>Отмена</button>
             </div>
           </div>
         );
