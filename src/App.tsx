@@ -24,6 +24,9 @@ import iconSpy from './assets/icon-spy.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
+// Размер крепости (в процентах от экрана). Меняй это число, если нужно крупнее/мельче.
+const CASTLE_WALL_SIZE = '72%';
+
 type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy';
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
@@ -1020,12 +1023,11 @@ export default function App() {
                     left: '50%',
                     top: '50%',
                     transform: 'translate(-50%, -50%)',
-                    width: '100%',
-                    height: '100%',
+                    width: CASTLE_WALL_SIZE,
+                    height: CASTLE_WALL_SIZE,
                     objectFit: 'contain',
                     pointerEvents: 'none',
                     zIndex: 1,
-                    filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.55))',
                   }}
                 />
 
