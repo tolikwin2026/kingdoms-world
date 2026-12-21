@@ -9,6 +9,11 @@ import orcImg from './assets/orc.png';
 import townhallImg from './assets/townhall.png';
 import cityBgHuman from './assets/bg-human.png';
 
+// === СТЕНА ===
+import wallStraight from './assets/wall-straight.png';
+import wallCorner from './assets/wall-corner.png';
+import wallGate from './assets/wall-gate.png';
+
 // === КАРТИНКИ-ИКОНКИ ЗДАНИЙ ===
 import iconSawmill from './assets/icon-sawmill.png';
 import iconQuarry from './assets/icon-quarry.png';
@@ -616,7 +621,6 @@ export default function App() {
         if (Array.isArray(arr) && arr.length === 18) return arr;
       }
     } catch {}
-    // Начальные 18 точек по кругу (пользователь передвинет)
     const pts: { x: number; y: number }[] = [];
     const W = window.innerWidth;
     const H = window.innerHeight;
@@ -858,6 +862,25 @@ export default function App() {
   const ownRegion = myRegionIndex >= 0 ? myRegionIndex : 0;
   const effectiveSelectedRegion = selectedRegion >= 0 ? selectedRegion : ownRegion;
 
+  // === РАСЧЁТ СТЕНЫ ПО КОНТУРУ ===
+  // Для каждого отрезка между точками:
+  //  - вычисляем длину и угол
+  //  - ставим wall-straight (растягиваем, поворачиваем)
+  //  - в точках поворота ставим wall-corner
+  //  - ворота — между точками 4 и 5 (справа)
+  const GATE_SEGMENT = 4; // индекс отрезка (между точкой 4 и 5)
+  const wallSegments = contourPoints.map((p, i) => {
+    const a = p;
+    const b = contourPoints[(i + 1) % contourPoints.length];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.sqrt(dx * dx + dy * dy);
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    const midX = (a.x + b.x) / 2;
+    const midY = (a.y + b.y) / 2;
+    return { a, b, dx, dy, len, angle, midX, midY, i };
+  });
+
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
@@ -1004,7 +1027,6 @@ export default function App() {
               title={`Точка ${i + 1}`}
             />
           ))}
-          {/* Линия между точками (для наглядности) */}
           <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 69 }}>
             <polyline
               points={contourPoints.map(p => `${p.x},${p.y}`).join(' ')}
@@ -1018,24 +1040,71 @@ export default function App() {
         </div>
       )}
 
-      {/* === СТЕНА ПО КОНТУРУ (когда контур не редактируется) === */}
+      {/* === СТЕНА ПО КОНТУРУ (картинки) === */}
       {!contourMode && view === 'city' && (
-        <svg style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 3 }}>
-          <polyline
-            points={contourPoints.map(p => `${p.x},${p.y}`).join(' ')}
-            fill="none"
-            stroke="#8a8070"
-            strokeWidth="20"
-            strokeLinejoin="round"
-          />
-          <polyline
-            points={contourPoints.map(p => `${p.x},${p.y}`).join(' ')}
-            fill="none"
-            stroke="#2a1a0a"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
+          {wallSegments.map(seg => {
+            // Ворота — на отрезке GATE_SEGMENT
+            if (seg.i === GATE_SEGMENT) {
+              return (
+                <img
+                  key={'gate-' + seg.i}
+                  src={wallGate}
+                  alt="gate"
+                  draggable={false}
+                  style={{
+                    position: 'absolute',
+                    left: seg.midX - 64,
+                    top: seg.midY - 64,
+                    width: 128,
+                    height: 128,
+                    objectFit: 'contain',
+                    transform: `rotate(${seg.angle}deg)`,
+                    transformOrigin: 'center center',
+                    pointerEvents: 'none',
+                  }}
+                />
+              );
+            }
+            return (
+              <img
+                key={'wall-' + seg.i}
+                src={wallStraight}
+                alt="wall"
+                draggable={false}
+                style={{
+                  position: 'absolute',
+                  left: seg.midX - seg.len / 2,
+                  top: seg.midY - 32,
+                  width: seg.len,
+                  height: 64,
+                  objectFit: 'fill',
+                  transform: `rotate(${seg.angle}deg)`,
+                  transformOrigin: 'center center',
+                  pointerEvents: 'none',
+                }}
+              />
+            );
+          })}
+          {/* Угловые элементы в точках */}
+          {contourPoints.map((p, i) => (
+            <img
+              key={'corner-' + i}
+              src={wallCorner}
+              alt="corner"
+              draggable={false}
+              style={{
+                position: 'absolute',
+                left: p.x - 48,
+                top: p.y - 48,
+                width: 96,
+                height: 96,
+                objectFit: 'contain',
+                pointerEvents: 'none',
+              }}
+            />
+          ))}
+        </div>
       )}
 
       <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 44px)' : '100vh', display: 'flex' }}>
