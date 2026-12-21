@@ -24,14 +24,6 @@ import iconSpy from './assets/icon-spy.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
-// ============================================================
-//  РАЗМЕР КРЕПОСТИ (стен)
-//  Меняй это число, чтобы стены стали крупнее/мельче.
-//  Например: '60%' — меньше, '85%' — больше.
-//  Это стартовое значение, потом можно двигать в Настройках (⚙).
-// ============================================================
-const CASTLE_WALL_SIZE = '72%';
-
 type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy';
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
