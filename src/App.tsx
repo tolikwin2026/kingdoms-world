@@ -48,6 +48,15 @@ import iconEnter from './assets/icon-enter.png';
 import iconDemolish from './assets/icon-demolish.png';
 import iconClose from './assets/icon-close.png';
 
+// === ИКОНКИ КНОПОК НИЖНЕЙ ПАНЕЛИ ===
+import iconBtnExit from './assets/icon-btn-exit.png';
+import iconBtnMap from './assets/icon-btn-map.png';
+import iconBtnCity from './assets/icon-btn-city.png';
+import iconBtnScience from './assets/icon-btn-science.png';
+import iconBtnShop from './assets/icon-btn-shop.png';
+import iconBtnMissions from './assets/icon-btn-missions.png';
+import iconBtnAdmin from './assets/icon-btn-admin.png';
+
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
 type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy';
@@ -557,6 +566,7 @@ function GameBottomPanel({
   onNav, onLogout, onPickRegion,
   thEditorMode, setThEditorMode,
   gridEditorMode, setGridEditorMode,
+  isAdmin,
 }: {
   view: string;
   selectedRegion: number;
@@ -569,20 +579,25 @@ function GameBottomPanel({
   setThEditorMode: (v: boolean) => void;
   gridEditorMode: boolean;
   setGridEditorMode: (v: boolean) => void;
+  isAdmin: boolean;
 }) {
   const smallBtn = (label: string, icon: string, onClick: () => void, active = false) => (
     <button onClick={onClick} title={label} style={{ width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 18, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</button>
   );
 
-  const bigBtn = (label: string, icon: string, onClick: () => void, active = false) => (
-    <button onClick={onClick} title={label} style={{ width: 84, height: 56, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #4a3a22, #2a1e10)', color: active ? '#1a1410' : '#ffe07a', fontSize: 20, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.55)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-      <span>{icon}</span>
+  const bigBtn = (label: string, icon: React.ReactNode, onClick: () => void, active = false) => (
+    <button onClick={onClick} title={label} style={{ width: 84, height: 56, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 20, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.55)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+      <div style={{ width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</div>
       <span style={{ fontSize: 9, letterSpacing: 0.4 }}>{label}</span>
     </button>
   );
 
+  const imgIcon = (src: string, alt: string, size = 26) => (
+    <img src={src} alt={alt} draggable={false} style={{ width: size, height: size, objectFit: 'contain', display: 'block', pointerEvents: 'none' }} />
+  );
+
   return (
-    <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 300, background: 'linear-gradient(180deg, rgba(28,18,10,0.96), rgba(12,8,4,0.98))', borderTop: '3px solid #c9a227', boxShadow: '0 -8px 30px rgba(0,0,0,0.7)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '8px 16px 10px 16px' }}>
+    <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 300, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderTop: '2px solid #c9a227', boxShadow: '0 -8px 30px rgba(0,0,0,0.7)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '8px 16px 10px 16px' }}>
       {view === 'map' && (
         <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end', justifyContent: 'center', width: '100%', maxWidth: 900 }}>
           <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end' }}>
@@ -615,22 +630,31 @@ function GameBottomPanel({
       )}
 
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 8 }}>
-        {smallBtn('Рейтинг', '🏆', () => onNav('ratings'))}
         {smallBtn('Редактор ратуши', '🏰', () => { setThEditorMode(!thEditorMode); setGridEditorMode(false); }, thEditorMode)}
         {smallBtn('Редактор сетки', '▦', () => { setGridEditorMode(!gridEditorMode); setThEditorMode(false); }, gridEditorMode)}
 
-        {bigBtn('Миссии', '📜', () => onNav('missions'))}
-        {bigBtn('Магазин', '🛒', () => onNav('shop'))}
-        {bigBtn('Наука', '🔬', () => onNav('science'))}
-        {bigBtn(view === 'city' ? 'На карту' : 'В город', view === 'city' ? '🗺' : '🏰', () => onNav(view === 'city' ? 'map' : 'city'))}
+        {bigBtn('Миссии', imgIcon(iconBtnMissions, 'Миссии'), () => onNav('missions'))}
+        {bigBtn('Магазин', imgIcon(iconBtnShop, 'Магазин'), () => onNav('shop'))}
+        {bigBtn('Наука', imgIcon(iconBtnScience, 'Наука'), () => onNav('science'))}
+        {bigBtn(view === 'city' ? 'На карту' : 'В город', imgIcon(view === 'city' ? iconBtnMap : iconBtnCity, 'Карта'), () => onNav(view === 'city' ? 'map' : 'city'))}
       </div>
 
-      <button onClick={onLogout} title="Выйти" style={{ position: 'absolute', right: 14, bottom: 12, width: 46, height: 46, borderRadius: 10, border: '2px solid #ff8a7a', background: 'radial-gradient(circle at 30% 25%, #e06a5a, #7a2a20 75%)', color: '#fff', fontSize: 18, cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>🚪</button>
+      {/* Кнопка Админ (левый нижний угол, только для админа) */}
+      {isAdmin && (
+        <button onClick={() => onNav('ratings')} title="Админ" style={{ position: 'absolute', left: 14, bottom: 12, width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: 'linear-gradient(180deg, #3a2a18, #1f1408)', cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+          {imgIcon(iconBtnAdmin, 'Админ', 32)}
+        </button>
+      )}
+
+      {/* Кнопка Выход (правый нижний угол) */}
+      <button onClick={onLogout} title="Выйти" style={{ position: 'absolute', right: 14, bottom: 12, width: 46, height: 46, borderRadius: 10, border: '2px solid #ff8a7a', background: 'radial-gradient(circle at 30% 25%, #e06a5a, #7a2a20 75%)', cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+        {imgIcon(iconBtnExit, 'Выход', 28)}
+      </button>
     </div>
   );
 }
 
-// === КРУГОВОЕ МЕНЮ ЗДАНИЯ С ВИТОЙ РАМОЙ (УМЕНЬШЕНО В 2 РАЗА) ===
+// === КРУГОВОЕ МЕНЮ ЗДАНИЯ С ВИТОЙ РАМОЙ ===
 function BuildingRadialMenu({
   type, level, x, y, onEnter, onUpgrade, onDemolish, onClose,
 }: {
@@ -720,7 +744,6 @@ function BuildingRadialMenu({
         justifyContent: 'center',
       }}
     >
-      {/* ВИТАЯ ЗОЛОТАЯ РАМА (SVG, масштабируется под 180x180) */}
       <svg
         width="180"
         height="180"
@@ -759,29 +782,24 @@ function BuildingRadialMenu({
         </g>
       </svg>
 
-      {/* ЦЕНТР — ВОЙТИ */}
       <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', zIndex: 3 }}>
         {roundBtn(iconEnter, 'Войти', onEnter, { size: 52, title: 'Войти в здание' })}
       </div>
 
-      {/* СВЕРХУ — УЛУЧШИТЬ */}
       <div style={{ position: 'absolute', left: '50%', top: 4, transform: 'translateX(-50%)', zIndex: 3 }}>
         {roundBtn(iconUpgrade, 'Улучшить', onUpgrade, { size: 40, title: 'Улучшить здание' })}
       </div>
 
-      {/* СНИЗУ СЛЕВА — СНЕСТИ (кроме ратуши) */}
       {!isTownhall && (
         <div style={{ position: 'absolute', left: 6, bottom: 10, zIndex: 3 }}>
           {roundBtn(iconDemolish, 'Снести', onDemolish, { size: 40, danger: true, title: 'Снести здание' })}
         </div>
       )}
 
-      {/* СНИЗУ СПРАВА — ЗАКРЫТЬ */}
       <div style={{ position: 'absolute', right: 6, bottom: 10, zIndex: 3 }}>
         {roundBtn(iconClose, 'Закрыть', onClose, { size: 40, title: 'Закрыть меню' })}
       </div>
 
-      {/* Название здания и уровень */}
       <div
         style={{
           position: 'absolute',
@@ -821,12 +839,10 @@ export default function App() {
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
 
-  // === КРУГОВОЕ МЕНЮ / ОКНА ЗДАНИЯ ===
   const [radialBuilding, setRadialBuilding] = useState<{ type: BuildingKey; level: number; x: number; y: number } | null>(null);
   const [upgradeModalType, setUpgradeModalType] = useState<BuildingKey | null>(null);
   const [enterModalType, setEnterModalType] = useState<BuildingKey | null>(null);
 
-  // Закрытие кругового меню по клику мимо
   useEffect(() => {
     if (!radialBuilding) return;
     const onDocDown = (e: PointerEvent) => {
@@ -840,13 +856,11 @@ export default function App() {
     return () => document.removeEventListener('pointerdown', onDocDown);
   }, [radialBuilding]);
 
-  // === СОБРАННЫЕ СТЕНЫ ===
   const [wallObjects] = useState<WallObj[]>(() => {
     try { const raw = localStorage.getItem('wallObjects'); return raw ? JSON.parse(raw) : []; }
     catch { return []; }
   });
 
-  // === ВОРОТА ===
   const [gateState, setGateState] = useState<GateState>(() => {
     try { const v = localStorage.getItem('gateState'); return (v === 'closing' || v === 'closed' || v === 'opening') ? v : 'open'; }
     catch { return 'open'; }
@@ -902,7 +916,6 @@ export default function App() {
     setGateModal(false);
   };
 
-  // === РЕДАКТОР РАТУШИ ===
   const [thEditorMode, setThEditorMode] = useState(false);
   const [thX, setThX] = useState(() => { try { const v = localStorage.getItem('thX'); return v ? Number(v) : 0; } catch { return 0; } });
   const [thY, setThY] = useState(() => { try { const v = localStorage.getItem('thY'); return v ? Number(v) : 0; } catch { return 0; } });
@@ -932,7 +945,6 @@ export default function App() {
     };
   }, [draggingTh]);
 
-  // === РЕДАКТОР СЕТКИ ===
   const [gridEditorMode, setGridEditorMode] = useState(false);
   const [selectedHexKey, setSelectedHexKey] = useState<string | null>(null);
   const [hoveredHexKey, setHoveredHexKey] = useState<string | null>(null);
@@ -990,7 +1002,6 @@ export default function App() {
     });
   };
 
-  // === МОДАЛКА ПУСТОГО ГЕКСА ===
   const [modalHex, setModalHex] = useState<{ cell: any; area: 'city' | 'settlement'; index: number } | null>(null);
   const [buildLoading, setBuildLoading] = useState(false);
 
@@ -1206,7 +1217,7 @@ export default function App() {
           </div>
           <div title={`Кристаллы: ${player.crystals}`} style={{ position: 'absolute', right: 10, display: 'flex', alignItems: 'center', gap: 3, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 5, padding: '1px 5px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
             <img src={iconCrystal} alt="Кристаллы" draggable={false} style={{ width: 12, height: 12, objectFit: 'contain', display: 'block' }} />
-            <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: '#ffe07a', textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
+            <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: '#ffffff', textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
           </div>
         </div>
       )}
@@ -1214,7 +1225,7 @@ export default function App() {
       {view === 'map' && (
         <div title={`Кристаллы: ${player.crystals}`} style={{ position: 'absolute', top: 12, right: 12, zIndex: 20, display: 'flex', alignItems: 'center', gap: 3, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 5, padding: '1px 5px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
           <img src={iconCrystal} alt="Кристаллы" draggable={false} style={{ width: 12, height: 12, objectFit: 'contain', display: 'block' }} />
-          <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: '#ffe07a', textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
+          <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: '#ffffff', textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
         </div>
       )}
 
@@ -1230,7 +1241,6 @@ export default function App() {
         </div>
       )}
 
-      {/* === СОБРАННЫЕ СТЕНЫ === */}
       {view === 'city' && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
           {wallObjects.map(obj => {
@@ -1438,7 +1448,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Поселения */}
                 {settlementsGroups.map(({ settlement, cells, index }) => {
                   const corner = corners[index % 4];
                   const innerId = `settlement-inner-${settlement.id}`;
@@ -1599,7 +1608,7 @@ export default function App() {
           if (tab === 'city') setView('city');
           else if (tab === 'map') setView('map');
           else if (tab === 'army') setView('army');
-          else if (tab === 'ratings') { if (isAdmin) setView('admin'); else alert('Рейтинги в разработке'); }
+          else if (tab === 'ratings') { if (isAdmin) setView('admin'); }
           else alert('В разработке: ' + tab);
         }}
         onLogout={handleLogout}
@@ -1608,9 +1617,9 @@ export default function App() {
         setThEditorMode={setThEditorMode}
         gridEditorMode={gridEditorMode}
         setGridEditorMode={setGridEditorMode}
+        isAdmin={isAdmin}
       />
 
-      {/* === ПАНЕЛЬ РЕДАКТОРА РАТУШИ === */}
       {thEditorMode && view === 'city' && (
         <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 170 }}>
           <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Ратуша</div>
@@ -1632,7 +1641,6 @@ export default function App() {
         </div>
       )}
 
-      {/* === ПАНЕЛЬ РЕДАКТОРА СЕТКИ === */}
       {gridEditorMode && view === 'city' && (
         <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#7ec8e3', fontFamily: 'Georgia, serif', minWidth: 170 }}>
           <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Размер всех гексов</div>
@@ -1662,7 +1670,6 @@ export default function App() {
         );
       })()}
 
-      {/* === МОДАЛКА ВОРОТ === */}
       {gateModal && (() => {
         const isCounting = gateState === 'closing' || gateState === 'opening';
         const timeStr = formatTime(Math.max(0, (gateEndTime || 0) - now));
@@ -1691,7 +1698,6 @@ export default function App() {
         );
       })()}
 
-      {/* === МОДАЛКА ПУСТОГО ГЕКСА (ВЫБОР ЗДАНИЯ) === */}
       {modalHex && (() => {
         const cell = modalHex.cell;
         return (
@@ -1727,7 +1733,6 @@ export default function App() {
         );
       })()}
 
-      {/* === КРУГОВОЕ МЕНЮ ЗДАНИЯ === */}
       {radialBuilding && (
         <BuildingRadialMenu
           type={radialBuilding.type}
@@ -1753,7 +1758,6 @@ export default function App() {
         />
       )}
 
-      {/* === ОКНО УЛУЧШЕНИЯ === */}
       {upgradeModalType && (() => {
         const type = upgradeModalType;
         const info = BUILDING_NAMES[type];
@@ -1885,7 +1889,6 @@ export default function App() {
         );
       })()}
 
-      {/* === ОКНО ВХОДА В ЗДАНИЕ === */}
       {enterModalType && (() => {
         const type = enterModalType;
         const info = BUILDING_NAMES[type];
