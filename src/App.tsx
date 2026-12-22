@@ -33,6 +33,15 @@ import iconMarket from './assets/icon-market.png';
 import iconTower from './assets/icon-tower.png';
 import iconSpy from './assets/icon-spy.png';
 
+// === НОВЫЕ ИКОНКИ (Муниципальные) ===
+import iconHouse from './assets/icon-house.png';
+import iconDiplomacy from './assets/icon-diplomacy.png';
+import iconTemple from './assets/icon-temple.png';
+import iconClan from './assets/icon-clan.png';
+import iconVault from './assets/icon-vault.png';
+import iconTavern from './assets/icon-tavern.png';
+import iconDungeon from './assets/icon-dungeon.png';
+
 // === ИКОНКИ РЕСУРСОВ (верхняя панель) ===
 import iconGold from './assets/icon-gold.png';
 import iconWood from './assets/icon-wood.png';
@@ -59,7 +68,10 @@ import iconBtnAdmin from './assets/icon-btn-admin.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
-type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy';
+type BuildingKey =
+  | 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy'
+  | 'house' | 'diplomacy' | 'temple' | 'clan' | 'vault' | 'tavern' | 'dungeon';
+
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
 type NavTab = 'city' | 'map' | 'army' | 'ratings' | 'messages' | 'missions' | 'shop' | 'science' | 'settings' | 'fullscreen';
@@ -104,11 +116,20 @@ const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Re
   market:    { name: 'Рынок',         desc: 'Торговля: обмен ресурсами, доход с торговли', cost: { wood: 120, stone: 80, gold: 100 } },
   tower:     { name: 'Башня',         desc: 'Защита города: увеличивает оборону', cost: { wood: 80,  stone: 120, gold: 60 } },
   spy:       { name: 'Разведка',      desc: 'Шпионаж: разведка и тайные операции', cost: { wood: 90,  stone: 60, gold: 120 } },
+
+  // === Муниципальные (временные цены/описания) ===
+  house:     { name: 'Жилище',        desc: 'Увеличивает население', cost: { wood: 100, stone: 60, gold: 40 } },
+  diplomacy: { name: 'Дипкорпус',     desc: 'Дипломатические связи', cost: { wood: 120, stone: 100, gold: 100 } },
+  temple:    { name: 'Храм',          desc: 'Духовный центр города', cost: { wood: 150, stone: 150, gold: 100 } },
+  clan:      { name: 'Владения клана', desc: 'Клановые владения', cost: { wood: 140, stone: 120, gold: 120 } },
+  vault:     { name: 'Хранилище ценностей', desc: 'Хранилище ценностей', cost: { wood: 120, stone: 140, gold: 80 } },
+  tavern:    { name: 'Трактир',       desc: 'Отдых и слухи', cost: { wood: 100, stone: 80, gold: 60 } },
+  dungeon:   { name: 'Казематы',      desc: 'Темница для пленников', cost: { wood: 90, stone: 150, gold: 50 } },
 };
 
 const BUILD_TABS: { key: string; label: string; items: BuildingKey[] }[] = [
   { key: 'dobyvayushchie', label: 'Добывающие', items: ['alchemist', 'sawmill', 'quarry', 'goldmine', 'farm', 'steelmine'] },
-  { key: 'municipalnye', label: 'Муниципальные', items: [] },
+  { key: 'municipalnye', label: 'Муниципальные', items: ['house', 'market', 'warehouse', 'diplomacy', 'temple', 'clan', 'vault', 'tavern', 'dungeon'] },
   { key: 'boevye', label: 'Боевые', items: [] },
   { key: 'specialnye', label: 'Специальные', items: [] },
   { key: 'zashchitnye', label: 'Защитные', items: [] },
@@ -152,6 +173,13 @@ function getBuildingOutputText(type: BuildingKey, level: number): string {
     case 'tower':     return 'Оборона';
     case 'market':    return 'Торговля';
     case 'spy':       return 'Разведка';
+    case 'house':     return `+${10 * lvl} чел.`;
+    case 'diplomacy': return 'Дипломатия';
+    case 'temple':    return 'Духовность';
+    case 'clan':      return 'Клан';
+    case 'vault':     return 'Хранилище';
+    case 'tavern':    return 'Трактир';
+    case 'dungeon':   return 'Казематы';
     default:          return '—';
   }
 }
@@ -167,6 +195,13 @@ const BUILDING_IMAGE: Partial<Record<BuildingKey, string>> = {
   market: iconMarket,
   tower: iconTower,
   spy: iconSpy,
+  house: iconHouse,
+  diplomacy: iconDiplomacy,
+  temple: iconTemple,
+  clan: iconClan,
+  vault: iconVault,
+  tavern: iconTavern,
+  dungeon: iconDungeon,
 };
 
 function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey; size?: number; forHex?: boolean }) {
@@ -868,7 +903,6 @@ export default function App() {
     return () => document.removeEventListener('pointerdown', onDocDown);
   }, [radialBuilding]);
 
-  // Сброс выбора при открытии нового гекса
   useEffect(() => {
     if (modalHex) {
       setBuildModalTab('dobyvayushchie');
