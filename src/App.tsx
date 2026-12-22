@@ -9,7 +9,7 @@ import orcImg from './assets/orc.png';
 import townhallImg from './assets/townhall.png';
 import cityBgHuman from './assets/bg-human.png';
 
-// === СТЕНЫ (10 картинок) ===
+// === СТЕНЫ ===
 import wallH from './assets/wall-h.png';
 import wallV from './assets/wall-v.png';
 import wallDL from './assets/wall-dl.png';
@@ -21,7 +21,7 @@ import wallCorner4 from './assets/wall-corner-4.png';
 import wallGateClosed from './assets/wall-gate-closed.png';
 import wallGateOpen from './assets/wall-gate-open.png';
 
-// === КАРТИНКИ-ИКОНКИ ЗДАНИЙ ===
+// === ИКОНКИ ЗДАНИЙ ===
 import iconSawmill from './assets/icon-sawmill.png';
 import iconQuarry from './assets/icon-quarry.png';
 import iconGoldmine from './assets/icon-goldmine.png';
@@ -42,15 +42,19 @@ import iconVault from './assets/icon-vault.png';
 import iconTavern from './assets/icon-tavern.png';
 import iconDungeon from './assets/icon-dungeon.png';
 
-// === БОЕВЫЕ ===
+// === СПЕЦИАЛЬНЫЕ ===
 import iconServants from './assets/icon-servants.png';
 import iconSwordAcademy from './assets/icon-sword-academy.png';
 import iconCavalryBarracks from './assets/icon-cavalry-barracks.png';
 import iconSkyAcademy from './assets/icon-sky-academy.png';
 import iconMonastery from './assets/icon-monastery.png';
 import iconConstructionAcademy from './assets/icon-construction-academy.png';
+import iconMerchantSchool from './assets/icon-merchant-school.png';
+import iconScoutHouse from './assets/icon-scout-house.png';
+import iconWatchYard from './assets/icon-watch-yard.png';
+import iconDiscoveryAcademy from './assets/icon-discovery-academy.png';
 
-// === ИКОНКИ РЕСУРСОВ ===
+// === РЕСУРСЫ ===
 import iconGold from './assets/icon-gold.png';
 import iconWood from './assets/icon-wood.png';
 import iconStone from './assets/icon-stone.png';
@@ -59,13 +63,13 @@ import iconSteel from './assets/icon-steel.png';
 import iconPopulation from './assets/icon-population.png';
 import iconCrystal from './assets/icon-crystal.png';
 
-// === ИКОНКИ ДЕЙСТВИЙ ЗДАНИЯ ===
+// === ДЕЙСТВИЯ ЗДАНИЯ ===
 import iconUpgrade from './assets/icon-upgrade.png';
 import iconEnter from './assets/icon-enter.png';
 import iconDemolish from './assets/icon-demolish.png';
 import iconClose from './assets/icon-close.png';
 
-// === ИКОНКИ КНОПОК НИЖНЕЙ ПАНЕЛИ ===
+// === КНОПКИ НИЖНЕЙ ПАНЕЛИ ===
 import iconBtnExit from './assets/icon-btn-exit.png';
 import iconBtnMap from './assets/icon-btn-map.png';
 import iconBtnCity from './assets/icon-btn-city.png';
@@ -79,7 +83,8 @@ const API_URL = 'https://kingdoms-world-server.onrender.com';
 type BuildingKey =
   | 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy'
   | 'house' | 'diplomacy' | 'temple' | 'clan' | 'vault' | 'tavern' | 'dungeon'
-  | 'servants' | 'sword_academy' | 'cavalry_barracks' | 'sky_academy' | 'monastery' | 'construction_academy';
+  | 'servants' | 'sword_academy' | 'cavalry_barracks' | 'sky_academy' | 'monastery'
+  | 'construction_academy' | 'merchant_school' | 'scout_house' | 'watch_yard' | 'discovery_academy';
 
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
@@ -126,7 +131,6 @@ const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Re
   tower:     { name: 'Башня',         desc: 'Защита города: увеличивает оборону', cost: { wood: 80,  stone: 120, gold: 60 } },
   spy:       { name: 'Разведка',      desc: 'Шпионаж: разведка и тайные операции', cost: { wood: 90,  stone: 60, gold: 120 } },
 
-  // === Муниципальные ===
   house:     { name: 'Жилище',        desc: 'Увеличивает население', cost: { wood: 100, stone: 60, gold: 40 } },
   diplomacy: { name: 'Дипкорпус',     desc: 'Дипломатические связи', cost: { wood: 120, stone: 100, gold: 100 } },
   temple:    { name: 'Храм',          desc: 'Духовный центр города', cost: { wood: 150, stone: 150, gold: 100 } },
@@ -135,21 +139,25 @@ const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Re
   tavern:    { name: 'Трактир',       desc: 'Отдых и слухи', cost: { wood: 100, stone: 80, gold: 60 } },
   dungeon:   { name: 'Казематы',      desc: 'Темница для пленников', cost: { wood: 90, stone: 150, gold: 50 } },
 
-  // === Боевые ===
   servants:             { name: 'Училище служителей',  desc: 'Обучение служителей', cost: { wood: 150, stone: 120, gold: 100 } },
   sword_academy:        { name: 'Академия меча',       desc: 'Обучение воинов', cost: { wood: 180, stone: 150, gold: 150 } },
   cavalry_barracks:     { name: 'Кавалерийские казармы', desc: 'Обучение кавалерии', cost: { wood: 200, stone: 180, gold: 160 } },
   sky_academy:          { name: 'Академия небес',      desc: 'Элитное обучение', cost: { wood: 220, stone: 200, gold: 200 } },
   monastery:            { name: 'Монастырь',           desc: 'Духовная и боевая подготовка', cost: { wood: 160, stone: 200, gold: 120 } },
+
+  merchant_school:      { name: 'Купеческое училище',  desc: 'Обучение купцов', cost: { wood: 150, stone: 120, gold: 100 } },
+  scout_house:          { name: 'Дом разведчиков',     desc: 'Подготовка разведчиков', cost: { wood: 160, stone: 130, gold: 120 } },
+  watch_yard:           { name: 'Двор дозорных',       desc: 'Подготовка дозорных', cost: { wood: 140, stone: 140, gold: 110 } },
+  discovery_academy:    { name: 'Академия открытий',   desc: 'Исследования и открытия', cost: { wood: 200, stone: 180, gold: 170 } },
   construction_academy: { name: 'Строительная академия', desc: 'Обучение строителей', cost: { wood: 180, stone: 160, gold: 130 } },
 };
 
 const BUILD_TABS: { key: string; label: string; items: BuildingKey[] }[] = [
   { key: 'dobyvayushchie', label: 'Добывающие', items: ['alchemist', 'sawmill', 'quarry', 'goldmine', 'farm', 'steelmine'] },
   { key: 'municipalnye', label: 'Муниципальные', items: ['house', 'market', 'warehouse', 'diplomacy', 'temple', 'clan', 'vault', 'tavern', 'dungeon'] },
-  { key: 'boevye', label: 'Боевые', items: ['servants', 'sword_academy', 'cavalry_barracks', 'sky_academy', 'monastery', 'construction_academy'] },
-  { key: 'specialnye', label: 'Специальные', items: [] },
-  { key: 'zashchitnye', label: 'Защитные', items: [] },
+  { key: 'boevye', label: 'Боевые', items: ['servants', 'sword_academy', 'cavalry_barracks', 'sky_academy', 'monastery'] },
+  { key: 'specialnye', label: 'Специальные', items: ['merchant_school', 'scout_house', 'watch_yard', 'discovery_academy', 'construction_academy'] },
+  { key: 'zashchitnye', label: 'Защитные', items: ['tower'] },
 ];
 
 const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
@@ -202,6 +210,10 @@ function getBuildingOutputText(type: BuildingKey, level: number): string {
     case 'cavalry_barracks':     return 'Кавалерия';
     case 'sky_academy':          return 'Элита';
     case 'monastery':            return 'Монастырь';
+    case 'merchant_school':      return 'Купцы';
+    case 'scout_house':          return 'Разведчики';
+    case 'watch_yard':           return 'Дозорные';
+    case 'discovery_academy':    return 'Открытия';
     case 'construction_academy': return 'Строители';
     default:          return '—';
   }
@@ -230,6 +242,10 @@ const BUILDING_IMAGE: Partial<Record<BuildingKey, string>> = {
   cavalry_barracks: iconCavalryBarracks,
   sky_academy: iconSkyAcademy,
   monastery: iconMonastery,
+  merchant_school: iconMerchantSchool,
+  scout_house: iconScoutHouse,
+  watch_yard: iconWatchYard,
+  discovery_academy: iconDiscoveryAcademy,
   construction_academy: iconConstructionAcademy,
 };
 
@@ -723,7 +739,7 @@ function GameBottomPanel({
   );
 }
 
-// === КРУГОВОЕ МЕНЮ ЗДАНИЯ С ВИТОЙ РАМОЙ ===
+// === КРУГОВОЕ МЕНЮ ЗДАНИЯ ===
 function BuildingRadialMenu({
   type, level, x, y, onEnter, onUpgrade, onDemolish, onClose,
 }: {
@@ -912,7 +928,6 @@ export default function App() {
   const [upgradeModalType, setUpgradeModalType] = useState<BuildingKey | null>(null);
   const [enterModalType, setEnterModalType] = useState<BuildingKey | null>(null);
 
-  // === ОКНО ПОСТРОЙКИ (вкладки) ===
   const [buildModalTab, setBuildModalTab] = useState<string>('dobyvayushchie');
   const [buildSelected, setBuildSelected] = useState<BuildingKey | null>(null);
   const [buildHover, setBuildHover] = useState<BuildingKey | null>(null);
