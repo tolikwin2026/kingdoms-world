@@ -509,7 +509,7 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
   );
 }
 
-function AdminPanel({ token }: { token: string }) {
+function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => void }) {
   const [players, setPlayers] = useState<AdminPlayer[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
@@ -532,6 +532,7 @@ function AdminPanel({ token }: { token: string }) {
       await api('/api/admin/resources', 'POST', { playerId: resPlayerId, resource: resType, amount: Number(resAmount) }, token);
       setMessage(`Выдано ${resAmount} ${RESOURCE_NAMES[resType]} игроку #${resPlayerId}`);
       await loadPlayers();
+      if (onRefresh) onRefresh();
     } catch (err: any) { setError(err.message); }
     setLoading(false);
   };
@@ -543,6 +544,7 @@ function AdminPanel({ token }: { token: string }) {
       await api('/api/admin/crystals', 'POST', { playerId: cryPlayerId, amount: Number(cryAmount) }, token);
       setMessage(`Выдано ${cryAmount} кристаллов игроку #${cryPlayerId}`);
       await loadPlayers();
+      if (onRefresh) onRefresh();
     } catch (err: any) { setError(err.message); }
     setLoading(false);
   };
@@ -554,6 +556,17 @@ function AdminPanel({ token }: { token: string }) {
       await api('/api/admin/reset-race', 'POST', { playerId }, token);
       setMessage(`Раса игрока ${username} сброшена`);
       await loadPlayers();
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
+  const clearBuildings = async () => {
+    if (!confirm('Удалить ВСЕ здания (кроме ратуши) у вашего города и освободить все клетки? Это действие нельзя отменить.')) return;
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      await api('/api/admin/clear-buildings', 'POST', {}, token);
+      setMessage('Все здания (кроме ратуши) удалены, клетки освобождены.');
+      if (onRefresh) onRefresh();
     } catch (err: any) { setError(err.message); }
     setLoading(false);
   };
@@ -590,6 +603,11 @@ function AdminPanel({ token }: { token: string }) {
           <input type="number" value={cryAmount} onChange={e => setCryAmount(Number(e.target.value))} style={{ padding: 8, width: 100, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }} />
           <button onClick={giveCrystals} disabled={loading} style={{ padding: '8px 16px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Выдать</button>
         </div>
+      </div>
+
+      <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #b84a3a', borderRadius: 12, padding: 14 }}>
+        <div style={{ fontSize: 15, color: '#ffb0a0', fontWeight: 700, marginBottom: 10 }}>🧹 Обслуживание</div>
+        <button onClick={clearBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Очистить все здания (кроме ратуши)</button>
       </div>
 
       <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
@@ -739,7 +757,6 @@ function GameBottomPanel({
   );
 }
 
-// === КРУГОВОЕ МЕНЮ ЗДАНИЯ ===
 function BuildingRadialMenu({
   type, level, x, y, onEnter, onUpgrade, onDemolish, onClose,
 }: {
@@ -924,9 +941,11 @@ export default function App() {
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
 
-  const [radialBuilding, setRadialBuilding] = useState<{ type: BuildingKey; level: number; x: number; y: number } | null>(null);
+  const [radialBuilding, setRadialBuilding] = useState<{ type: BuildingKey; level: number; x: number; y: number; buildingId: number } | null>(null);
   const [upgradeModalType, setUpgradeModalType] = useState<BuildingKey | null>(null);
+  const [upgradeModalBuildingId, setUpgradeModalBuildingId] = useState<number | null>(null);
   const [enterModalType, setEnterModalType] = useState<BuildingKey | null>(null);
+  const [enterModalBuildingId, setEnterModalBuildingId] = useState<number | null>(null);
 
   const [buildModalTab, setBuildModalTab] = useState<string>('dobyvayushchie');
   const [buildSelected, setBuildSelected] = useState<BuildingKey | null>(null);
@@ -1157,13 +1176,14 @@ export default function App() {
 
   const handleRaceSelect = (_race: RaceKey) => { setStage('game'); };
 
-  const handleUpgrade = async (type: BuildingKey) => {
+  const handleUpgrade = async (type: BuildingKey, buildingId?: number) => {
     if (!token) return;
-    if (!state?.buildings?.find(b => b.type === type)) {
+    if (!state?.buildings?.find(b => (buildingId ? b.id === buildingId : b.type === type))) {
       setError('');
       setSelectedBuilding(null);
       setModalHex(null);
       setUpgradeModalType(null);
+      setUpgradeModalBuildingId(null);
       try {
         const data = await api('/api/state', 'GET', undefined, token);
         setState(data);
@@ -1173,7 +1193,7 @@ export default function App() {
     }
     setLoading(true); setError('');
     try {
-      await api('/api/upgrade', 'POST', { type }, token);
+      await api('/api/upgrade', 'POST', { type, buildingId }, token);
       const data = await api('/api/state', 'GET', undefined, token);
       setState(data);
       loadTerritory();
@@ -1188,9 +1208,9 @@ export default function App() {
     setLoading(false);
   };
 
-  const handleDemolish = async (type: BuildingKey) => {
+  const handleDemolish = async (type: BuildingKey, buildingId?: number) => {
     if (!token) return;
-    if (!state?.buildings?.find(b => b.type === type)) {
+    if (!state?.buildings?.find(b => (buildingId ? b.id === buildingId : b.type === type))) {
       setError('');
       setSelectedBuilding(null);
       setModalHex(null);
@@ -1204,7 +1224,7 @@ export default function App() {
     if (!confirm(`Снести «${BUILDING_NAMES[type].name}»? Это действие нельзя отменить.`)) return;
     setLoading(true); setError('');
     try {
-      await api('/api/demolish', 'POST', { type }, token);
+      await api('/api/demolish', 'POST', { type, buildingId }, token);
       const data = await api('/api/state', 'GET', undefined, token);
       setState(data);
       setSelectedBuilding(null);
@@ -1223,11 +1243,11 @@ export default function App() {
     setLoading(false);
   };
 
-  const handleBuild = async (type: BuildingKey, gridX: number, gridY: number) => {
+  const handleBuild = async (type: BuildingKey, cellId: number, gridX: number, gridY: number) => {
     if (!token) return;
     setBuildLoading(true); setError('');
     try {
-      await api('/api/build', 'POST', { type, gridX, gridY }, token);
+      await api('/api/build', 'POST', { type, cellId, gridX, gridY }, token);
       const data = await api('/api/state', 'GET', undefined, token);
       setState(data);
       setModalHex(null);
@@ -1484,7 +1504,7 @@ export default function App() {
                             if (hasBuilding && bType && cityBuilding) {
                               const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                               const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
-                              setRadialBuilding({ type: bType, level: cityBuilding.level ?? 1, x: pos.x, y: pos.y });
+                              setRadialBuilding({ type: bType, level: cityBuilding.level ?? 1, x: pos.x, y: pos.y, buildingId: cityBuilding.id });
                             } else {
                               setRadialBuilding(null);
                               setModalHex({ cell, area: 'city', index: i });
@@ -1522,7 +1542,7 @@ export default function App() {
                         const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                         const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
                         const th = buildings.find(x => x.type === 'townhall');
-                        setRadialBuilding({ type: 'townhall', level: th?.level ?? 1, x: pos.x, y: pos.y });
+                        setRadialBuilding({ type: 'townhall', level: th?.level ?? 1, x: pos.x, y: pos.y, buildingId: th?.id ?? 0 });
                       }}
                       title="Ратуша"
                       style={{
@@ -1610,7 +1630,7 @@ export default function App() {
                                 if (hasBuilding && bType && buildingFromState) {
                                   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                                   const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
-                                  setRadialBuilding({ type: bType, level: buildingFromState.level ?? 1, x: pos.x, y: pos.y });
+                                  setRadialBuilding({ type: bType, level: buildingFromState.level ?? 1, x: pos.x, y: pos.y, buildingId: buildingFromState.id });
                                 } else {
                                   setRadialBuilding(null);
                                   setModalHex({ cell, area: 'settlement', index: index * 8 + j });
@@ -1694,7 +1714,15 @@ export default function App() {
             </div>
           )}
 
-          {view === 'admin' && isAdmin && token && (<AdminPanel token={token} />)}
+          {view === 'admin' && isAdmin && token && (
+            <AdminPanel token={token} onRefresh={async () => {
+              try {
+                const data = await api('/api/state', 'GET', undefined, token);
+                setState(data);
+                loadTerritory();
+              } catch {}
+            }} />
+          )}
         </div>
       </div>
 
@@ -1913,7 +1941,7 @@ export default function App() {
                       <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
                         <button
                           disabled={!canAfford || buildLoading}
-                          onClick={() => { if (cell && buildSelected) handleBuild(buildSelected, cell.local_x, cell.local_y); }}
+                          onClick={() => { if (cell && buildSelected) handleBuild(buildSelected, cell.id, cell.local_x, cell.local_y); }}
                           style={{
                             padding: '8px 22px',
                             background: canAfford ? 'linear-gradient(180deg, #f3e7b8, #c9a227)' : '#b8b0a0',
@@ -1983,18 +2011,23 @@ export default function App() {
           onClose={() => setRadialBuilding(null)}
           onUpgrade={() => {
             const t = radialBuilding.type;
+            const bid = radialBuilding.buildingId;
             setRadialBuilding(null);
             setUpgradeModalType(t);
+            setUpgradeModalBuildingId(bid);
           }}
           onEnter={() => {
             const t = radialBuilding.type;
+            const bid = radialBuilding.buildingId;
             setRadialBuilding(null);
             setEnterModalType(t);
+            setEnterModalBuildingId(bid);
           }}
           onDemolish={() => {
             const t = radialBuilding.type;
+            const bid = radialBuilding.buildingId;
             setRadialBuilding(null);
-            handleDemolish(t);
+            handleDemolish(t, bid);
           }}
         />
       )}
@@ -2002,7 +2035,7 @@ export default function App() {
       {upgradeModalType && (() => {
         const type = upgradeModalType;
         const info = BUILDING_NAMES[type];
-        const b = buildings.find(x => x.type === type);
+        const b = upgradeModalBuildingId ? buildings.find(x => x.id === upgradeModalBuildingId) : buildings.find(x => x.type === type);
         const level = b?.level ?? 1;
         const nextLevel = level + 1;
         const mult = level === 0 ? 1 : level * 0.8;
@@ -2014,7 +2047,7 @@ export default function App() {
         const buildTimeStr = formatTime(buildTimeSec * 1000);
 
         return (
-          <div onClick={() => { setUpgradeModalType(null); setError(''); }} style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={() => { setUpgradeModalType(null); setUpgradeModalBuildingId(null); setError(''); }} style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(560px, 94vw)', background: '#d8cfc0', border: '6px solid #a8894a', borderRadius: 6, boxShadow: 'inset 0 0 0 2px #6b5426, 0 20px 60px rgba(0,0,0,0.9)', padding: '18px 22px', color: '#2a2010', fontFamily: 'Georgia, "Times New Roman", serif' }}>
               <div style={{ fontSize: 20, fontWeight: 700, textAlign: 'center', marginBottom: 8 }}>
                 {info.name} [{level} ур]
@@ -2079,7 +2112,7 @@ export default function App() {
               <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
                 <button
                   disabled={loading || !canAfford}
-                  onClick={async () => { await handleUpgrade(type); setUpgradeModalType(null); }}
+                  onClick={async () => { await handleUpgrade(type, upgradeModalBuildingId ?? undefined); setUpgradeModalType(null); setUpgradeModalBuildingId(null); }}
                   style={{
                     padding: '9px 22px',
                     background: canAfford ? 'linear-gradient(180deg, #f3e7b8, #c9a227)' : '#b8b0a0',
@@ -2095,7 +2128,7 @@ export default function App() {
                 >Улучшить</button>
                 <button
                   disabled={loading || !canAfford}
-                  onClick={async () => { await handleUpgrade(type); setUpgradeModalType(null); }}
+                  onClick={async () => { await handleUpgrade(type, upgradeModalBuildingId ?? undefined); setUpgradeModalType(null); setUpgradeModalBuildingId(null); }}
                   style={{
                     padding: '9px 22px',
                     background: 'linear-gradient(180deg, #f3e7b8, #c9a227)',
@@ -2110,7 +2143,7 @@ export default function App() {
                   }}
                 >В очередь</button>
                 <button
-                  onClick={() => { setUpgradeModalType(null); setError(''); }}
+                  onClick={() => { setUpgradeModalType(null); setUpgradeModalBuildingId(null); setError(''); }}
                   style={{
                     padding: '9px 22px',
                     background: 'linear-gradient(180deg, #f3e7b8, #c9a227)',
@@ -2133,16 +2166,16 @@ export default function App() {
       {enterModalType && (() => {
         const type = enterModalType;
         const info = BUILDING_NAMES[type];
-        const b = buildings.find(x => x.type === type);
+        const b = enterModalBuildingId ? buildings.find(x => x.id === enterModalBuildingId) : buildings.find(x => x.type === type);
         const level = b?.level ?? 1;
 
         return (
-          <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={() => { setEnterModalType(null); setEnterModalBuildingId(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(640px, 95vw)', maxHeight: '92vh', overflowY: 'auto', background: '#ded6c6', border: '6px solid #a8894a', borderRadius: 6, boxShadow: 'inset 0 0 0 2px #6b5426, 0 20px 60px rgba(0,0,0,0.9)', padding: '14px 18px', color: '#2a2010', fontFamily: 'Georgia, "Times New Roman", serif', position: 'relative' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', marginBottom: 6 }}>
                 <div style={{ fontSize: 19, fontWeight: 700 }}>{info.name} [{level} ур]</div>
                 <button
-                  onClick={() => setEnterModalType(null)}
+                  onClick={() => { setEnterModalType(null); setEnterModalBuildingId(null); }}
                   style={{ position: 'absolute', right: 0, top: 0, width: 28, height: 28, borderRadius: '50%', border: '2px solid #c9a227', background: 'radial-gradient(circle at 35% 30%, #3a2e1a, #120c05)', color: '#ffe07a', fontWeight: 700, cursor: 'pointer', fontSize: 14 }}
                 >✕</button>
               </div>
@@ -2222,7 +2255,7 @@ export default function App() {
 
               <div style={{ textAlign: 'center' }}>
                 <button
-                  onClick={() => setEnterModalType(null)}
+                  onClick={() => { setEnterModalType(null); setEnterModalBuildingId(null); }}
                   style={{
                     padding: '9px 36px',
                     background: 'linear-gradient(180deg, #f3e7b8, #c9a227)',
@@ -2257,9 +2290,9 @@ export default function App() {
               <div style={{ fontSize: 13, color: '#a89878', marginBottom: 12 }}>Уровень {b.level}</div>
               <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 12 }}>{info.desc}</div>
               {error && <div style={{ color: '#ffb0a0', fontSize: 12, marginBottom: 8 }}>{error}</div>}
-              <button onClick={() => { handleUpgrade(selectedBuilding); }} disabled={loading} style={{ width: '100%', padding: '10px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 14, marginBottom: 8 }}>УЛУЧШИТЬ</button>
+              <button onClick={() => { handleUpgrade(selectedBuilding, b.id); }} disabled={loading} style={{ width: '100%', padding: '10px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 14, marginBottom: 8 }}>УЛУЧШИТЬ</button>
               {!isTownhall && (
-                <button onClick={() => { handleDemolish(selectedBuilding); }} disabled={loading} style={{ width: '100%', padding: '10px 0', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 14, marginBottom: 8 }}>СНЕСТИ</button>
+                <button onClick={() => { handleDemolish(selectedBuilding, b.id); }} disabled={loading} style={{ width: '100%', padding: '10px 0', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 14, marginBottom: 8 }}>СНЕСТИ</button>
               )}
               <button onClick={() => setSelectedBuilding(null)} style={{ width: '100%', padding: '8px 0', background: 'transparent', color: '#a89878', border: '1px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>Закрыть</button>
             </div>
