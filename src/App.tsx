@@ -859,15 +859,15 @@ export default function App() {
           {view === 'city' && (() => {
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
-            // Гексы — расширенная сетка 11x11 вокруг ратуши
+            // Гексы — ВОЗВРАЩЕНА СТАРАЯ СЕТКА 9x7
             const CX = gCX;
             const CY = gCY;
-            const COLS = 11;
-            const ROWS = 11;
+            const COLS = 9;
+            const ROWS = 7;
             const STEP_X = gStepX;
             const STEP_Y = gStepY;
-            const CENTER_COLS = [4, 5, 6];
-            const CENTER_ROWS = [4, 5, 6];
+            const CENTER_COLS = [3, 4, 5];
+            const CENTER_ROWS = [2, 3, 4];
             const ROT = gRot * Math.PI / 180;
 
             // Ратуша — настраиваемые координаты
@@ -878,14 +878,18 @@ export default function App() {
             const slots: { x: number; y: number; dist: number }[] = [];
             for (let row = 0; row < ROWS; row++) {
               for (let col = 0; col < COLS; col++) {
+                // ВОЗВРАЩЕНО ОГРАНИЧЕНИЕ ВЕРХНИХ ДВУХ РЯДОВ (4 слева + 4 справа)
+                if (row === 0 || row === 1) {
+                  if (!((col === 0 || col === 1) || (col === 7 || col === 8))) continue;
+                }
                 const isCenter = CENTER_COLS.includes(col) && CENTER_ROWS.includes(row);
                 if (isCenter) continue;
-                const dx0 = (col - (COLS - 1) / 2) * STEP_X + (row - (ROWS - 1) / 2) * gSkew + (col - 5) * (row - 5) * gTopShrink * 0.01;
+                const dx0 = (col - (COLS - 1) / 2) * STEP_X + (row - (ROWS - 1) / 2) * gSkew + (col - 4) * (row - 3) * gTopShrink * 0.01;
                 const dy0 = (row - (ROWS - 1) / 2) * STEP_Y;
                 const x = CX + dx0 * Math.cos(ROT) - dy0 * Math.sin(ROT);
                 const y = CY + dx0 * Math.sin(ROT) + dy0 * Math.cos(ROT);
-                const dc = Math.abs(col - 5);
-                const dr = Math.abs(row - 5);
+                const dc = Math.abs(col - 4);
+                const dr = Math.abs(row - 3);
                 const dist = dc * dc + dr * dr;
                 slots.push({ x, y, dist });
               }
