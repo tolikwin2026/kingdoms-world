@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useId } from 'react';
 import WorldMap from './components/WorldMap';
 import castleVideo from './assets/castle.mp4';
 import raceBg from './assets/race-bg.jpg';
@@ -151,6 +151,90 @@ function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
       <rect x="12" y="28" width="40" height="28" fill="#8a8070" stroke="#2a1a0a" strokeWidth="2" />
       <path d="M8 28 L32 10 L56 28 Z" fill="#8a2a1a" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+// === SVG-ПЛИТКА ДЛЯ ПУСТОГО ГЕКСА (КАМЕННАЯ БРУСЧАТКА) ===
+function HexTile({ size, showBuildHint }: { size: number; showBuildHint: boolean }) {
+  const rawId = useId();
+  const uid = rawId.replace(/[^a-zA-Z0-9]/g, '');
+  const clipId = `hexclip-${uid}`;
+  const patternId = `cobble-${uid}`;
+  const gradId = `hexgrad-${uid}`;
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      style={{
+        display: 'block',
+        width: '100%',
+        height: '100%',
+        pointerEvents: 'none',
+        filter: showBuildHint ? 'brightness(1.12)' : 'none',
+        transition: 'filter 0.15s ease',
+      }}
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <polygon points="50,3 95,26.5 95,73.5 50,97 5,73.5 5,26.5" />
+        </clipPath>
+        <pattern id={patternId} width="24" height="16" patternUnits="userSpaceOnUse">
+          <rect width="24" height="16" fill="#423a2c" />
+          <rect x="1" y="1" width="10" height="6" rx="1.8" fill="#9c9078" stroke="#3a3226" strokeWidth="0.7" />
+          <rect x="13" y="1" width="10" height="6" rx="1.8" fill="#8e826a" stroke="#3a3226" strokeWidth="0.7" />
+          <rect x="-5" y="9" width="10" height="6" rx="1.8" fill="#a49880" stroke="#3a3226" strokeWidth="0.7" />
+          <rect x="7" y="9" width="10" height="6" rx="1.8" fill="#948870" stroke="#3a3226" strokeWidth="0.7" />
+          <rect x="19" y="9" width="10" height="6" rx="1.8" fill="#a49880" stroke="#3a3226" strokeWidth="0.7" />
+        </pattern>
+        <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fff3d1" stopOpacity="0.22" />
+          <stop offset="45%" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="100%" stopColor="#120c05" stopOpacity="0.35" />
+        </linearGradient>
+      </defs>
+
+      <g clipPath={`url(#${clipId})`}>
+        <rect x="0" y="0" width="100" height="100" fill={`url(#${patternId})`} />
+        <rect x="0" y="0" width="100" height="100" fill={`url(#${gradId})`} />
+      </g>
+
+      <polygon
+        points="50,3 95,26.5 95,73.5 50,97 5,73.5 5,26.5"
+        fill="none"
+        stroke={showBuildHint ? '#ffe07a' : '#2c2418'}
+        strokeWidth={showBuildHint ? 3.5 : 2.8}
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="50,6 92,28 92,72 50,94 8,72 8,28"
+        fill="none"
+        stroke={showBuildHint ? '#fff4c2' : '#c9b58c'}
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+
+      {showBuildHint && (
+        <text
+          x="50"
+          y="52"
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fill="#fff6cc"
+          stroke="#1a1208"
+          strokeWidth="4"
+          paintOrder="stroke"
+          fontFamily="Georgia, serif"
+          fontWeight="700"
+          fontSize="13"
+          letterSpacing="0.2"
+        >
+          + Построить
+        </text>
+      )}
     </svg>
   );
 }
@@ -642,6 +726,7 @@ export default function App() {
   // === РЕДАКТОР СЕТКИ (город + посёлки) ===
   const [gridEditorMode, setGridEditorMode] = useState(false);
   const [selectedHexKey, setSelectedHexKey] = useState<string | null>(null);
+  const [hoveredHexKey, setHoveredHexKey] = useState<string | null>(null);
   const [defaultHexSize, setDefaultHexSize] = useState(() => {
     try { const v = localStorage.getItem('defaultHexSize'); return v ? Number(v) : 64; } catch { return 64; }
   });
@@ -758,18 +843,47 @@ export default function App() {
 
   const handleUpgrade = async (type: BuildingKey) => {
     if (!token) return;
+    if (!state?.buildings?.find(b => b.type === type)) {
+      setError('');
+      setSelectedBuilding(null);
+      setModalHex(null);
+      try {
+        const data = await api('/api/state', 'GET', undefined, token);
+        setState(data);
+      } catch {}
+      loadTerritory();
+      return;
+    }
     setLoading(true); setError('');
     try {
       await api('/api/upgrade', 'POST', { type }, token);
       const data = await api('/api/state', 'GET', undefined, token);
       setState(data);
       loadTerritory();
-    } catch (err: any) { setError(err.message); }
+    } catch (err: any) {
+      setError(err.message);
+      try {
+        const data = await api('/api/state', 'GET', undefined, token);
+        setState(data);
+      } catch {}
+      loadTerritory();
+    }
     setLoading(false);
   };
 
   const handleDemolish = async (type: BuildingKey) => {
     if (!token) return;
+    if (!state?.buildings?.find(b => b.type === type)) {
+      setError('');
+      setSelectedBuilding(null);
+      setModalHex(null);
+      try {
+        const data = await api('/api/state', 'GET', undefined, token);
+        setState(data);
+      } catch {}
+      loadTerritory();
+      return;
+    }
     if (!confirm(`Снести «${BUILDING_NAMES[type].name}»? Это действие нельзя отменить.`)) return;
     setLoading(true); setError('');
     try {
@@ -779,7 +893,16 @@ export default function App() {
       setSelectedBuilding(null);
       setModalHex(null);
       loadTerritory();
-    } catch (err: any) { setError(err.message); }
+    } catch (err: any) {
+      setError(err.message);
+      setSelectedBuilding(null);
+      setModalHex(null);
+      try {
+        const data = await api('/api/state', 'GET', undefined, token);
+        setState(data);
+      } catch {}
+      loadTerritory();
+    }
     setLoading(false);
   };
 
@@ -967,12 +1090,16 @@ export default function App() {
                       const key = `city-${i}`;
                       const edit = hexEdit[key] || { x: g.x, y: g.y, size: baseSize, rot: 0 };
                       const cell = cityCells[i];
+                      const cityBuilding = cell?.building_id ? buildings.find(b => b.id === cell.building_id) : undefined;
+                      const hasBuilding = !!cityBuilding;
+                      const bType = cityBuilding?.type as BuildingKey | undefined;
                       const isSelected = selectedHexKey === key;
+                      const isHovered = hoveredHexKey === key;
 
                       return (
                         <div
                           key={key}
-                          title={`Гекс #${cell?.cell_number ?? i + 1}`}
+                          title={`Гекс #${cell?.cell_number ?? i + 1}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
                           style={{
                             position: 'absolute',
                             left: edit.x, top: edit.y,
@@ -980,15 +1107,15 @@ export default function App() {
                             transform: `rotate(${edit.rot}deg)`,
                             transformOrigin: 'center center',
                             clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                            background: 'rgba(10,8,4,0.55)',
-                            boxShadow: 'inset 0 0 0 1px rgba(255,224,122,0.35)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
                             cursor: gridEditorMode ? (isSelected ? 'grabbing' : 'grab') : 'pointer',
                             zIndex: isSelected ? 50 : 1,
                             outline: isSelected ? '3px solid #7ec8e3' : 'none',
                             outlineOffset: 2,
+                            overflow: 'visible',
                           }}
-                          onMouseEnter={(e) => { if (!gridEditorMode) { (e.currentTarget as HTMLDivElement).style.background = 'rgba(255,224,122,0.55)'; } }}
-                          onMouseLeave={(e) => { if (!gridEditorMode) { (e.currentTarget as HTMLDivElement).style.background = 'rgba(10,8,4,0.55)'; } }}
+                          onMouseEnter={() => { if (!gridEditorMode) setHoveredHexKey(key); }}
+                          onMouseLeave={() => { if (hoveredHexKey === key) setHoveredHexKey(null); }}
                           onMouseDown={(e) => {
                             if (!gridEditorMode) return;
                             e.preventDefault();
@@ -1007,9 +1134,24 @@ export default function App() {
                           onClick={(e) => {
                             if (gridEditorMode) return;
                             e.stopPropagation();
+                            setError('');
                             setModalHex({ cell, area: 'city', index: i });
                           }}
-                        />
+                        >
+                          {!hasBuilding && (
+                            <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+                              <HexTile size={edit.size} showBuildHint={isHovered && !gridEditorMode} />
+                            </div>
+                          )}
+                          {hasBuilding && bType && (
+                            <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
+                              <BuildingVisual type={bType} size={Math.round(edit.size * 0.95)} forHex />
+                              <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(10, Math.round(edit.size * 0.2)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
+                                {cityBuilding?.level ?? cell?.building_level ?? 1}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
 
@@ -1058,9 +1200,11 @@ export default function App() {
                           const defX = 150 + p.x * (defSize * 0.88) - defSize / 2;
                           const defY = 120 + p.y * (defSize * 0.9) - defSize / 2;
                           const edit = hexEdit[key] || { x: defX, y: defY, size: defSize, rot: 0 };
-                          const hasBuilding = !!cell.building_id;
-                          const bType = (cell.building_type || buildings.find(b => b.id === cell.building_id)?.type) as BuildingKey | undefined;
+                          const buildingFromState = cell?.building_id ? buildings.find(b => b.id === cell.building_id) : undefined;
+                          const hasBuilding = !!buildingFromState;
+                          const bType = buildingFromState?.type as BuildingKey | undefined;
                           const isSelected = selectedHexKey === key;
+                          const isHovered = hoveredHexKey === key;
 
                           return (
                             <div
@@ -1079,6 +1223,8 @@ export default function App() {
                                 outlineOffset: 2,
                                 overflow: 'visible',
                               }}
+                              onMouseEnter={() => { if (!gridEditorMode && !hasBuilding) setHoveredHexKey(key); }}
+                              onMouseLeave={() => { if (hoveredHexKey === key) setHoveredHexKey(null); }}
                               onMouseDown={(e) => {
                                 if (!gridEditorMode) return;
                                 e.preventDefault();
@@ -1099,23 +1245,20 @@ export default function App() {
                               onClick={(e) => {
                                 if (gridEditorMode) return;
                                 e.stopPropagation();
+                                setError('');
                                 setModalHex({ cell, area: 'settlement', index: index * 8 + j });
                               }}
                             >
                               {!hasBuilding && (
-                                <div style={{
-                                  position: 'absolute', inset: 0,
-                                  clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-                                  background: 'rgba(10,8,4,0.55)',
-                                  boxShadow: 'inset 0 0 0 1px rgba(255,224,122,0.35)',
-                                  pointerEvents: 'none',
-                                }} />
+                                <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+                                  <HexTile size={edit.size} showBuildHint={isHovered && !gridEditorMode} />
+                                </div>
                               )}
                               {hasBuilding && bType && (
                                 <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
                                   <BuildingVisual type={bType} size={Math.round(edit.size * 0.95)} forHex />
                                   <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(10, Math.round(edit.size * 0.2)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
-                                    {cell.building_level ?? 1}
+                                    {buildingFromState?.level ?? cell.building_level ?? 1}
                                   </span>
                                 </div>
                               )}
@@ -1234,9 +1377,9 @@ export default function App() {
       {/* === МОДАЛКА ГЕКСА === */}
       {modalHex && (() => {
         const cell = modalHex.cell;
-        const bType = (cell?.building_type || buildings.find(b => b.id === cell?.building_id)?.type) as BuildingKey | undefined;
+        const buildingFromState = cell?.building_id ? buildings.find(b => b.id === cell.building_id) : undefined;
+        const bType = buildingFromState?.type as BuildingKey | undefined;
         const bInfo = bType ? BUILDING_NAMES[bType] : null;
-        const existing = bType ? buildings.find(x => x.type === bType) : null;
         const isTownhall = bType === 'townhall';
 
         return (
@@ -1247,13 +1390,13 @@ export default function App() {
               </div>
               {error && <div style={{ color: '#ffb0a0', fontSize: 12, marginBottom: 8, textAlign: 'center' }}>{error}</div>}
 
-              {bType && bInfo ? (
+              {bType && bInfo && buildingFromState ? (
                 <>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                     <div><BuildingVisual type={bType} size={64} /></div>
                     <div>
                       <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700 }}>{bInfo.name}</div>
-                      <div style={{ fontSize: 12, color: '#a89878' }}>Уровень {existing?.level ?? cell.building_level ?? 1}</div>
+                      <div style={{ fontSize: 12, color: '#a89878' }}>Уровень {buildingFromState.level ?? 1}</div>
                     </div>
                   </div>
                   <div style={{ fontSize: 12, color: '#c8b898', marginBottom: 10 }}>{bInfo.desc}</div>
