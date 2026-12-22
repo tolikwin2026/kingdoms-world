@@ -951,7 +951,6 @@ export default function App() {
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
-  const [selectedBuilding, setSelectedBuilding] = useState<BuildingKey | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [selectedRegion, setSelectedRegion] = useState(0);
@@ -962,13 +961,11 @@ export default function App() {
 
   const [radialBuilding, setRadialBuilding] = useState<{ type: BuildingKey; level: number; x: number; y: number; buildingId: number } | null>(null);
   const [upgradeModalType, setUpgradeModalType] = useState<BuildingKey | null>(null);
-  const [upgradeModalBuildingId, setUpgradeModalBuildingId] = useState<number | null>(null);
   const [enterModalType, setEnterModalType] = useState<BuildingKey | null>(null);
   const [enterModalBuildingId, setEnterModalBuildingId] = useState<number | null>(null);
 
   const [buildModalTab, setBuildModalTab] = useState<string>('dobyvayushchie');
   const [buildSelected, setBuildSelected] = useState<BuildingKey | null>(null);
-  const [buildHover, setBuildHover] = useState<BuildingKey | null>(null);
   const [modalHex, setModalHex] = useState<{ cell: any; area: 'city' | 'settlement'; index: number } | null>(null);
   const [buildLoading, setBuildLoading] = useState(false);
 
@@ -1070,7 +1067,6 @@ export default function App() {
     if (modalHex) {
       setBuildModalTab('dobyvayushchie');
       setBuildSelected(null);
-      setBuildHover(null);
     }
   }, [modalHex]);
 
@@ -1269,12 +1265,10 @@ export default function App() {
     setLoading(true); setError('');
     try {
       await api('/api/demolish', 'POST', { type, buildingId }, token);
-      setSelectedBuilding(null);
       setModalHex(null);
       await refreshAll();
     } catch (err: any) {
       setError(err.message);
-      setSelectedBuilding(null);
       setModalHex(null);
       await refreshAll();
     }
@@ -1347,8 +1341,6 @@ export default function App() {
   const steelLimit = Math.floor(storageLimit * 0.3);
   const popLimit = city.max_population || 0;
   const resColor = (value: number, limit: number) => (limit > 0 && value >= limit) ? '#ff5a4a' : '#7dff8a';
-
-  const totalArmy = army.reduce((sum, a) => sum + (a.count || 0), 0);
 
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
@@ -1905,7 +1897,7 @@ export default function App() {
                 {BUILD_TABS.map(t => (
                   <button
                     key={t.key}
-                    onClick={() => { setBuildModalTab(t.key); setBuildSelected(null); setBuildHover(null); }}
+                    onClick={() => { setBuildModalTab(t.key); setBuildSelected(null); }}
                     style={{
                       padding: '6px 12px',
                       borderRadius: 8,
@@ -1930,8 +1922,6 @@ export default function App() {
                     <button
                       key={itemKey}
                       onClick={() => setBuildSelected(itemKey)}
-                      onMouseEnter={() => setBuildHover(itemKey)}
-                      onMouseLeave={() => setBuildHover(null)}
                       style={{
                         background: active ? 'rgba(143,209,143,0.2)' : 'rgba(14,26,20,0.7)',
                         border: active ? '2px solid #8fd18f' : '1px solid #4a7a5a',
@@ -2004,7 +1994,7 @@ export default function App() {
               <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
                 <button
                   onClick={() => {
-                    handleUpgrade(upgradeModalType, upgradeModalBuildingId || undefined);
+                    handleUpgrade(upgradeModalType, undefined);
                     setUpgradeModalType(null);
                   }}
                   style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}
