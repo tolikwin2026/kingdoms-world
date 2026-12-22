@@ -207,6 +207,16 @@ function formatTime(ms: number) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function clampMenuPos(x: number, y: number) {
+  const margin = 105;
+  const maxX = typeof window !== 'undefined' ? window.innerWidth - margin : x;
+  const maxY = typeof window !== 'undefined' ? window.innerHeight - margin : y;
+  return {
+    x: Math.max(margin, Math.min(maxX, x)),
+    y: Math.max(margin, Math.min(maxY, y)),
+  };
+}
+
 const WALL_SIZE = 64;
 
 type WallObj = { id: number; type: 'straight' | 'corner' | 'gate'; x: number; y: number; angle: number; gateOpen?: boolean };
@@ -620,12 +630,14 @@ function GameBottomPanel({
   );
 }
 
-// === КРУГОВОЕ МЕНЮ ЗДАНИЯ С ВИТОЙ РАМОЙ ===
+// === КРУГОВОЕ МЕНЮ ЗДАНИЯ С ВИТОЙ РАМОЙ (УМЕНЬШЕНО В 2 РАЗА) ===
 function BuildingRadialMenu({
-  type, level, onEnter, onUpgrade, onDemolish, onClose,
+  type, level, x, y, onEnter, onUpgrade, onDemolish, onClose,
 }: {
   type: BuildingKey;
   level: number;
+  x: number;
+  y: number;
   onEnter: () => void;
   onUpgrade: () => void;
   onDemolish: () => void;
@@ -642,28 +654,28 @@ function BuildingRadialMenu({
     onClick: () => void,
     opts?: { size?: number; danger?: boolean; title?: string }
   ) => {
-    const sz = opts?.size ?? 64;
+    const sz = opts?.size ?? 38;
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
         <button
-          onClick={onClick}
+          onClick={(e) => { e.stopPropagation(); onClick(); }}
           title={opts?.title || label}
           style={{
             width: sz,
             height: sz,
             borderRadius: '50%',
-            border: opts?.danger ? '3px solid #e06a5a' : '3px solid #e8c547',
+            border: opts?.danger ? '2px solid #e06a5a' : '2px solid #e8c547',
             background: opts?.danger
               ? 'radial-gradient(circle at 35% 30%, #6b231b, #220a07 80%)'
               : 'radial-gradient(circle at 35% 30%, #3a2e1a, #120c05 80%)',
             boxShadow: opts?.danger
-              ? 'inset 0 2px 6px rgba(255,150,130,0.35), 0 0 14px rgba(224,106,90,0.55)'
-              : 'inset 0 2px 6px rgba(255,235,160,0.35), 0 0 14px rgba(232,197,71,0.55)',
+              ? 'inset 0 1px 4px rgba(255,150,130,0.35), 0 0 8px rgba(224,106,90,0.55)'
+              : 'inset 0 1px 4px rgba(255,235,160,0.35), 0 0 8px rgba(232,197,71,0.55)',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 4,
+            padding: 2,
           }}
         >
           <img
@@ -671,15 +683,15 @@ function BuildingRadialMenu({
             alt={label}
             draggable={false}
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-            style={{ width: sz * 0.58, height: sz * 0.58, objectFit: 'contain', display: 'block', pointerEvents: 'none' }}
+            style={{ width: sz * 0.6, height: sz * 0.6, objectFit: 'contain', display: 'block', pointerEvents: 'none' }}
           />
         </button>
         <span
           style={{
-            fontSize: 11,
+            fontSize: 9,
             fontWeight: 700,
             color: '#fff3cc',
-            textShadow: '0 1px 3px #000, 0 0 6px #000',
+            textShadow: '0 1px 2px #000, 0 0 4px #000',
             fontFamily: 'Georgia, serif',
             whiteSpace: 'nowrap',
             pointerEvents: 'none',
@@ -693,114 +705,103 @@ function BuildingRadialMenu({
 
   return (
     <div
-      onClick={onClose}
+      data-radial-menu="true"
+      onClick={(e) => e.stopPropagation()}
       style={{
         position: 'fixed',
-        inset: 0,
+        left: x,
+        top: y,
+        transform: 'translate(-50%, -50%)',
+        width: 180,
+        height: 180,
         zIndex: 1200,
-        background: 'rgba(0,0,0,0.45)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
+      {/* ВИТАЯ ЗОЛОТАЯ РАМА (SVG, масштабируется под 180x180) */}
+      <svg
+        width="180"
+        height="180"
+        viewBox="0 0 320 320"
+        style={{ position: 'absolute', inset: 0, pointerEvents: 'none', filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.85))' }}
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#fff6c2" />
+            <stop offset="30%" stopColor="#e8c547" />
+            <stop offset="65%" stopColor="#9a7318" />
+            <stop offset="100%" stopColor="#4a3508" />
+          </linearGradient>
+        </defs>
+
+        <circle cx="160" cy="160" r="148" fill="rgba(18,12,6,0.78)" stroke={`url(#${gradId})`} strokeWidth="10" />
+        <circle cx="160" cy="160" r="134" fill="none" stroke="#6b4f14" strokeWidth="3" strokeDasharray="6 6" />
+
+        <g fill="none" stroke={`url(#${gradId})`} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M160 8 C 200 2, 224 26, 210 48 C 198 66, 170 54, 178 34" />
+          <path d="M312 160 C 318 200, 294 224, 272 210 C 254 198, 266 170, 286 178" />
+          <path d="M160 312 C 120 318, 96 294, 110 272 C 122 254, 150 266, 142 286" />
+          <path d="M8 160 C 2 120, 26 96, 48 110 C 66 122, 54 150, 34 142" />
+
+          <path d="M252 36 C 280 48, 292 78, 276 96 C 264 110, 244 94, 254 78" />
+          <path d="M284 252 C 272 280, 242 292, 224 276 C 210 264, 226 244, 242 254" />
+          <path d="M68 284 C 40 272, 28 242, 44 224 C 56 210, 76 226, 66 242" />
+          <path d="M36 68 C 48 40, 78 28, 96 44 C 110 56, 94 76, 78 66" />
+        </g>
+
+        <g fill={`url(#${gradId})`}>
+          <circle cx="160" cy="14" r="9" />
+          <circle cx="306" cy="160" r="9" />
+          <circle cx="160" cy="306" r="9" />
+          <circle cx="14" cy="160" r="9" />
+        </g>
+      </svg>
+
+      {/* ЦЕНТР — ВОЙТИ */}
+      <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', zIndex: 3 }}>
+        {roundBtn(iconEnter, 'Войти', onEnter, { size: 52, title: 'Войти в здание' })}
+      </div>
+
+      {/* СВЕРХУ — УЛУЧШИТЬ */}
+      <div style={{ position: 'absolute', left: '50%', top: 4, transform: 'translateX(-50%)', zIndex: 3 }}>
+        {roundBtn(iconUpgrade, 'Улучшить', onUpgrade, { size: 40, title: 'Улучшить здание' })}
+      </div>
+
+      {/* СНИЗУ СЛЕВА — СНЕСТИ (кроме ратуши) */}
+      {!isTownhall && (
+        <div style={{ position: 'absolute', left: 6, bottom: 10, zIndex: 3 }}>
+          {roundBtn(iconDemolish, 'Снести', onDemolish, { size: 40, danger: true, title: 'Снести здание' })}
+        </div>
+      )}
+
+      {/* СНИЗУ СПРАВА — ЗАКРЫТЬ */}
+      <div style={{ position: 'absolute', right: 6, bottom: 10, zIndex: 3 }}>
+        {roundBtn(iconClose, 'Закрыть', onClose, { size: 40, title: 'Закрыть меню' })}
+      </div>
+
+      {/* Название здания и уровень */}
       <div
-        onClick={(e) => e.stopPropagation()}
         style={{
-          position: 'relative',
-          width: 320,
-          height: 320,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
+          position: 'absolute',
+          bottom: -22,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          background: 'rgba(20,14,8,0.92)',
+          border: '2px solid #c9a227',
+          borderRadius: 8,
+          padding: '2px 10px',
+          color: '#ffe07a',
+          fontFamily: 'Georgia, serif',
+          fontWeight: 700,
+          fontSize: 10,
+          whiteSpace: 'nowrap',
+          textShadow: '0 1px 2px #000',
+          zIndex: 4,
         }}
       >
-        {/* ВИТАЯ ЗОЛОТАЯ РАМА (SVG) */}
-        <svg
-          width="320"
-          height="320"
-          viewBox="0 0 320 320"
-          style={{ position: 'absolute', inset: 0, pointerEvents: 'none', filter: 'drop-shadow(0 6px 14px rgba(0,0,0,0.85))' }}
-        >
-          <defs>
-            <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#fff6c2" />
-              <stop offset="30%" stopColor="#e8c547" />
-              <stop offset="65%" stopColor="#9a7318" />
-              <stop offset="100%" stopColor="#4a3508" />
-            </linearGradient>
-          </defs>
-
-          {/* Тёмная подложка */}
-          <circle cx="160" cy="160" r="148" fill="rgba(18,12,6,0.78)" stroke={`url(#${gradId})`} strokeWidth="8" />
-          <circle cx="160" cy="160" r="134" fill="none" stroke="#6b4f14" strokeWidth="2" strokeDasharray="6 6" />
-
-          {/* Витой орнамент по кругу */}
-          <g fill="none" stroke={`url(#${gradId})`} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M160 8 C 200 2, 224 26, 210 48 C 198 66, 170 54, 178 34" />
-            <path d="M312 160 C 318 200, 294 224, 272 210 C 254 198, 266 170, 286 178" />
-            <path d="M160 312 C 120 318, 96 294, 110 272 C 122 254, 150 266, 142 286" />
-            <path d="M8 160 C 2 120, 26 96, 48 110 C 66 122, 54 150, 34 142" />
-
-            <path d="M252 36 C 280 48, 292 78, 276 96 C 264 110, 244 94, 254 78" />
-            <path d="M284 252 C 272 280, 242 292, 224 276 C 210 264, 226 244, 242 254" />
-            <path d="M68 284 C 40 272, 28 242, 44 224 C 56 210, 76 226, 66 242" />
-            <path d="M36 68 C 48 40, 78 28, 96 44 C 110 56, 94 76, 78 66" />
-          </g>
-
-          {/* Золотые завитки на углах */}
-          <g fill={`url(#${gradId})`}>
-            <circle cx="160" cy="14" r="8" />
-            <circle cx="306" cy="160" r="8" />
-            <circle cx="160" cy="306" r="8" />
-            <circle cx="14" cy="160" r="8" />
-          </g>
-        </svg>
-
-        {/* ЦЕНТР — ВОЙТИ */}
-        <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', zIndex: 3 }}>
-          {roundBtn(iconEnter, 'Войти', onEnter, { size: 92, title: 'Войти в здание' })}
-        </div>
-
-        {/* СВЕРХУ — УЛУЧШИТЬ */}
-        <div style={{ position: 'absolute', left: '50%', top: 8, transform: 'translateX(-50%)', zIndex: 3 }}>
-          {roundBtn(iconUpgrade, 'Улучшить', onUpgrade, { size: 68, title: 'Улучшить здание' })}
-        </div>
-
-        {/* СНИЗУ СЛЕВА — СНЕСТИ (кроме ратуши) */}
-        {!isTownhall && (
-          <div style={{ position: 'absolute', left: 10, bottom: 18, zIndex: 3 }}>
-            {roundBtn(iconDemolish, 'Снести', onDemolish, { size: 68, danger: true, title: 'Снести здание' })}
-          </div>
-        )}
-
-        {/* СНИЗУ СПРАВА — ЗАКРЫТЬ */}
-        <div style={{ position: 'absolute', right: 10, bottom: 18, zIndex: 3 }}>
-          {roundBtn(iconClose, 'Закрыть', onClose, { size: 68, title: 'Закрыть меню' })}
-        </div>
-
-        {/* Название здания и уровень */}
-        <div
-          style={{
-            position: 'absolute',
-            bottom: -26,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            background: 'rgba(20,14,8,0.92)',
-            border: '2px solid #c9a227',
-            borderRadius: 10,
-            padding: '4px 14px',
-            color: '#ffe07a',
-            fontFamily: 'Georgia, serif',
-            fontWeight: 700,
-            fontSize: 13,
-            whiteSpace: 'nowrap',
-            textShadow: '0 1px 3px #000',
-            zIndex: 4,
-          }}
-        >
-          {BUILDING_NAMES[type].name} · ур. {level}
-        </div>
+        {BUILDING_NAMES[type].name} · ур. {level}
       </div>
     </div>
   );
@@ -821,9 +822,23 @@ export default function App() {
   const [settlements, setSettlements] = useState<any[]>([]);
 
   // === КРУГОВОЕ МЕНЮ / ОКНА ЗДАНИЯ ===
-  const [radialBuilding, setRadialBuilding] = useState<{ type: BuildingKey; level: number } | null>(null);
+  const [radialBuilding, setRadialBuilding] = useState<{ type: BuildingKey; level: number; x: number; y: number } | null>(null);
   const [upgradeModalType, setUpgradeModalType] = useState<BuildingKey | null>(null);
   const [enterModalType, setEnterModalType] = useState<BuildingKey | null>(null);
+
+  // Закрытие кругового меню по клику мимо
+  useEffect(() => {
+    if (!radialBuilding) return;
+    const onDocDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('[data-radial-menu]')) return;
+      if (target.closest('[data-building-trigger]')) return;
+      setRadialBuilding(null);
+    };
+    document.addEventListener('pointerdown', onDocDown);
+    return () => document.removeEventListener('pointerdown', onDocDown);
+  }, [radialBuilding]);
 
   // === СОБРАННЫЕ СТЕНЫ ===
   const [wallObjects] = useState<WallObj[]>(() => {
@@ -1318,6 +1333,7 @@ export default function App() {
                       return (
                         <div
                           key={key}
+                          data-building-trigger={hasBuilding ? 'true' : undefined}
                           title={`Гекс #${cell?.cell_number ?? i + 1}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
                           style={{
                             position: 'absolute',
@@ -1360,8 +1376,11 @@ export default function App() {
                             e.stopPropagation();
                             setError('');
                             if (hasBuilding && bType && cityBuilding) {
-                              setRadialBuilding({ type: bType, level: cityBuilding.level ?? 1 });
+                              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                              const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                              setRadialBuilding({ type: bType, level: cityBuilding.level ?? 1, x: pos.x, y: pos.y });
                             } else {
+                              setRadialBuilding(null);
                               setModalHex({ cell, area: 'city', index: i });
                             }
                           }}
@@ -1384,17 +1403,20 @@ export default function App() {
                     })}
 
                     <div
+                      data-building-trigger="true"
                       onMouseDown={(e) => {
                         if (!thEditorMode) return;
                         e.preventDefault();
                         e.stopPropagation();
                         setDraggingTh({ startX: e.clientX - thX, startY: e.clientY - thY });
                       }}
-                      onClick={() => {
+                      onClick={(e) => {
                         if (thEditorMode || gridEditorMode) return;
+                        e.stopPropagation();
+                        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                        const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
                         const th = buildings.find(x => x.type === 'townhall');
-                        if (th) setRadialBuilding({ type: 'townhall', level: th.level ?? 1 });
-                        else setSelectedBuilding('townhall');
+                        setRadialBuilding({ type: 'townhall', level: th?.level ?? 1, x: pos.x, y: pos.y });
                       }}
                       title="Ратуша"
                       style={{
@@ -1404,7 +1426,7 @@ export default function App() {
                         transform: 'translate(-50%, -50%)',
                         width: thSize, height: thSize,
                         cursor: thEditorMode ? 'grab' : 'pointer',
-                        zIndex: thEditorMode ? 100 : 5,
+                        zIndex: thEditorMode ? 100 : 15,
                         pointerEvents: gridEditorMode ? 'none' : 'auto',
                         outline: 'none',
                         border: 'none',
@@ -1439,6 +1461,7 @@ export default function App() {
                           return (
                             <div
                               key={cell.id}
+                              data-building-trigger={hasBuilding ? 'true' : undefined}
                               title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
                               style={{
                                 position: 'absolute',
@@ -1477,8 +1500,11 @@ export default function App() {
                                 e.stopPropagation();
                                 setError('');
                                 if (hasBuilding && bType && buildingFromState) {
-                                  setRadialBuilding({ type: bType, level: buildingFromState.level ?? 1 });
+                                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                  const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                                  setRadialBuilding({ type: bType, level: buildingFromState.level ?? 1, x: pos.x, y: pos.y });
                                 } else {
+                                  setRadialBuilding(null);
                                   setModalHex({ cell, area: 'settlement', index: index * 8 + j });
                                 }
                               }}
@@ -1706,6 +1732,8 @@ export default function App() {
         <BuildingRadialMenu
           type={radialBuilding.type}
           level={radialBuilding.level}
+          x={radialBuilding.x}
+          y={radialBuilding.y}
           onClose={() => setRadialBuilding(null)}
           onUpgrade={() => {
             const t = radialBuilding.type;
@@ -1725,7 +1753,7 @@ export default function App() {
         />
       )}
 
-      {/* === ОКНО УЛУЧШЕНИЯ (КАК НА 1-М СКРИНЕ) === */}
+      {/* === ОКНО УЛУЧШЕНИЯ === */}
       {upgradeModalType && (() => {
         const type = upgradeModalType;
         const info = BUILDING_NAMES[type];
@@ -1743,17 +1771,14 @@ export default function App() {
         return (
           <div onClick={() => { setUpgradeModalType(null); setError(''); }} style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(560px, 94vw)', background: '#d8cfc0', border: '6px solid #a8894a', borderRadius: 6, boxShadow: 'inset 0 0 0 2px #6b5426, 0 20px 60px rgba(0,0,0,0.9)', padding: '18px 22px', color: '#2a2010', fontFamily: 'Georgia, "Times New Roman", serif' }}>
-              {/* Заголовок */}
               <div style={{ fontSize: 20, fontWeight: 700, textAlign: 'center', marginBottom: 8 }}>
                 {info.name} [{level} ур]
               </div>
 
-              {/* Картинка здания */}
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
                 <BuildingVisual type={type} size={112} />
               </div>
 
-              {/* Уровни */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, marginBottom: 10 }}>
                 <div style={{ textAlign: 'center' }}>
                   <div style={{ fontSize: 14, marginBottom: 6 }}>Уровень {level}</div>
@@ -1766,7 +1791,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Необходимо */}
               <div style={{ textAlign: 'center', fontSize: 15, marginBottom: 8 }}>Необходимо</div>
               <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 16, marginBottom: 12 }}>
                 {costEntries.map(([res, val]) => {
@@ -1781,14 +1805,12 @@ export default function App() {
                 })}
               </div>
 
-              {/* Время */}
               <div style={{ textAlign: 'center', marginBottom: 14 }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 16, fontWeight: 700, color: '#b86b00', textDecoration: 'underline' }}>
                   <span>⏳</span> {buildTimeStr}
                 </span>
               </div>
 
-              {/* Ученые */}
               <div style={{ marginBottom: 10 }}>
                 <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>Ученые</div>
                 <div style={{ position: 'relative', height: 12, background: '#c9bfa8', border: '1px solid #8a7a52' }}>
@@ -1798,7 +1820,6 @@ export default function App() {
                 <div style={{ textAlign: 'center', fontSize: 13, marginTop: 4 }}>60 / 60</div>
               </div>
 
-              {/* Строители */}
               <div style={{ marginBottom: 16 }}>
                 <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>Строители</div>
                 <div style={{ position: 'relative', height: 12, background: '#c9bfa8', border: '1px solid #8a7a52' }}>
@@ -1810,7 +1831,6 @@ export default function App() {
 
               {error && <div style={{ color: '#c62828', textAlign: 'center', fontSize: 13, marginBottom: 8 }}>{error}</div>}
 
-              {/* Кнопки */}
               <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
                 <button
                   disabled={loading || !canAfford}
@@ -1865,7 +1885,7 @@ export default function App() {
         );
       })()}
 
-      {/* === ОКНО ВХОДА В ЗДАНИЕ (КАК НА 2-М СКРИНЕ) === */}
+      {/* === ОКНО ВХОДА В ЗДАНИЕ === */}
       {enterModalType && (() => {
         const type = enterModalType;
         const info = BUILDING_NAMES[type];
@@ -1875,7 +1895,6 @@ export default function App() {
         return (
           <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(640px, 95vw)', maxHeight: '92vh', overflowY: 'auto', background: '#ded6c6', border: '6px solid #a8894a', borderRadius: 6, boxShadow: 'inset 0 0 0 2px #6b5426, 0 20px 60px rgba(0,0,0,0.9)', padding: '14px 18px', color: '#2a2010', fontFamily: 'Georgia, "Times New Roman", serif', position: 'relative' }}>
-              {/* Заголовок + X */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', marginBottom: 6 }}>
                 <div style={{ fontSize: 19, fontWeight: 700 }}>{info.name} [{level} ур]</div>
                 <button
@@ -1884,19 +1903,16 @@ export default function App() {
                 >✕</button>
               </div>
 
-              {/* Большая картинка */}
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
                 <BuildingVisual type={type} size={140} />
               </div>
 
-              {/* Панель со статистикой */}
               <div style={{ background: '#e8e1d2', border: '2px solid #8a7a52', borderRadius: 6, padding: 12, marginBottom: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                   <div style={{ fontSize: 13, fontWeight: 700 }}>{info.desc}</div>
                   <div style={{ fontSize: 13, fontWeight: 700, color: '#1f7a1f' }}>Доход: {getBuildingOutputText(type, level)}</div>
                 </div>
 
-                {/* Таблица ресурсов */}
                 <div style={{ display: 'grid', gridTemplateColumns: '120px repeat(5, 1fr)', gap: 4, fontSize: 11, alignItems: 'center', marginBottom: 8 }}>
                   <div />
                   <div style={{ textAlign: 'center' }}><img src={iconGold} alt="З" style={{ width: 20, height: 20 }} /></div>
@@ -1927,7 +1943,6 @@ export default function App() {
                   <div style={{ textAlign: 'center' }}>{Math.floor(city.steel || 0)}</div>
                 </div>
 
-                {/* Круговая диаграмма (декоративная) */}
                 <div style={{ display: 'flex', justifyContent: 'center', margin: '8px 0' }}>
                   <svg width="120" height="120" viewBox="0 0 120 120">
                     <circle cx="60" cy="60" r="52" fill="#b8860b" stroke="#7a6330" strokeWidth="3" />
@@ -1944,7 +1959,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Нижние блоки */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 10 }}>
                 <div style={{ background: '#e8e1d2', border: '2px solid #8a7a52', borderRadius: 6, padding: 8, fontSize: 12 }}>
                   <div>Прирост в час: <b style={{ color: '#1f7a1f' }}>+{city.population}</b></div>
