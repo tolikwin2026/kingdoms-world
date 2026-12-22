@@ -106,6 +106,14 @@ const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Re
   spy:       { name: 'Разведка',      desc: 'Шпионаж: разведка и тайные операции', cost: { wood: 90,  stone: 60, gold: 120 } },
 };
 
+const BUILD_TABS: { key: string; label: string; items: BuildingKey[] }[] = [
+  { key: 'dobyvayushchie', label: 'Добывающие', items: ['alchemist', 'sawmill', 'quarry', 'goldmine', 'farm', 'steelmine'] },
+  { key: 'municipalnye', label: 'Муниципальные', items: [] },
+  { key: 'boevye', label: 'Боевые', items: [] },
+  { key: 'specialnye', label: 'Специальные', items: [] },
+  { key: 'zashchitnye', label: 'Защитные', items: [] },
+];
+
 const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
   warrior: { name: 'Воин',     icon: '🗡' },
   archer:  { name: 'Лучник',   icon: '🏹' },
@@ -842,6 +850,11 @@ export default function App() {
   const [upgradeModalType, setUpgradeModalType] = useState<BuildingKey | null>(null);
   const [enterModalType, setEnterModalType] = useState<BuildingKey | null>(null);
 
+  // === ОКНО ПОСТРОЙКИ (вкладки) ===
+  const [buildModalTab, setBuildModalTab] = useState<string>('dobyvayushchie');
+  const [buildSelected, setBuildSelected] = useState<BuildingKey | null>(null);
+  const [buildHover, setBuildHover] = useState<BuildingKey | null>(null);
+
   useEffect(() => {
     if (!radialBuilding) return;
     const onDocDown = (e: PointerEvent) => {
@@ -854,6 +867,15 @@ export default function App() {
     document.addEventListener('pointerdown', onDocDown);
     return () => document.removeEventListener('pointerdown', onDocDown);
   }, [radialBuilding]);
+
+  // Сброс выбора при открытии нового гекса
+  useEffect(() => {
+    if (modalHex) {
+      setBuildModalTab('dobyvayushchie');
+      setBuildSelected(null);
+      setBuildHover(null);
+    }
+  }, [modalHex]);
 
   const [wallObjects] = useState<WallObj[]>(() => {
     try { const raw = localStorage.getItem('wallObjects'); return raw ? JSON.parse(raw) : []; }
@@ -1702,34 +1724,179 @@ export default function App() {
 
       {modalHex && (() => {
         const cell = modalHex.cell;
+        const activeTab = BUILD_TABS.find(t => t.key === buildModalTab) || BUILD_TABS[0];
+
         return (
-          <div onClick={() => setModalHex(null)} style={{ position: 'absolute', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div onClick={e => e.stopPropagation()} style={{ width: 'min(520px, 92vw)', maxHeight: '80vh', overflowY: 'auto', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
-              <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center' }}>
-                Гекс #{cell?.cell_number ?? '?'}
-              </div>
-              {error && <div style={{ color: '#ffb0a0', fontSize: 12, marginBottom: 8, textAlign: 'center' }}>{error}</div>}
-              <div style={{ fontSize: 13, color: '#a89878', marginBottom: 10, textAlign: 'center' }}>Пустой гекс — выбери здание:</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {(Object.keys(BUILDING_NAMES) as BuildingKey[]).filter(k => k !== 'townhall' && k !== 'barracks').map(k => {
-                  const info = BUILDING_NAMES[k];
+          <div onClick={() => setModalHex(null)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div onClick={e => e.stopPropagation()} style={{ width: 'min(760px, 96vw)', maxHeight: '92vh', overflowY: 'auto', background: '#ded6c6', border: '6px solid #a8894a', borderRadius: 6, boxShadow: 'inset 0 0 0 2px #6b5426, 0 20px 60px rgba(0,0,0,0.9)', fontFamily: 'Georgia, "Times New Roman", serif', color: '#2a2010' }}>
+
+              {/* Вкладки */}
+              <div style={{ display: 'flex', gap: 4, padding: '10px 12px 0', alignItems: 'flex-end', position: 'relative', zIndex: 2, marginBottom: -2 }}>
+                {BUILD_TABS.map(t => {
+                  const active = t.key === buildModalTab;
                   return (
                     <button
-                      key={k}
-                      disabled={buildLoading}
-                      onClick={() => { if (cell) handleBuild(k, cell.local_x, cell.local_y); }}
-                      style={{ padding: '8px 12px', background: 'rgba(30,22,16,0.9)', border: '2px solid #c9a227', borderRadius: 10, color: '#f0e6d2', fontFamily: 'Georgia, serif', textAlign: 'left', cursor: buildLoading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}
-                    >
-                      <div style={{ flexShrink: 0 }}><BuildingVisual type={k} size={48} /></div>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: '#e8c547' }}>{info.name}</div>
-                        <div style={{ fontSize: 10, color: '#7ec8e3' }}>Цена: {Object.entries(info.cost).map(([r, v]) => `${RESOURCE_NAMES[r] || r} ${v}`).join(', ')}</div>
-                      </div>
-                    </button>
+                      key={t.key}
+                      onClick={() => { setBuildModalTab(t.key); setBuildSelected(null); setBuildHover(null); }}
+                      style={{
+                        padding: '6px 14px',
+                        background: active ? '#f2ead8' : '#c9bfa8',
+                        border: '2px solid #a8894a',
+                        borderBottom: active ? '2px solid #f2ead8' : '2px solid #a8894a',
+                        borderRadius: '6px 6px 0 0',
+                        fontFamily: 'Georgia, serif',
+                        fontWeight: 700,
+                        fontSize: 12,
+                        color: '#2a2010',
+                        cursor: 'pointer',
+                        position: 'relative',
+                        top: active ? 2 : 0,
+                      }}
+                    >{t.label}</button>
                   );
                 })}
               </div>
-              <button onClick={() => setModalHex(null)} style={{ marginTop: 12, width: '100%', padding: '8px 0', background: 'transparent', color: '#a89878', border: '1px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>Закрыть</button>
+
+              {/* Сетка зданий */}
+              <div style={{ margin: '0 12px', background: '#f2ead8', border: '2px solid #a8894a', borderRadius: 4, padding: 16, minHeight: 240, maxHeight: 320, overflowY: 'auto', position: 'relative', zIndex: 1 }}>
+                {activeTab.items.length === 0 ? (
+                  <div style={{ textAlign: 'center', color: '#8a7a52', fontStyle: 'italic', fontSize: 13, paddingTop: 80 }}>В разработке</div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, justifyItems: 'center' }}>
+                    {activeTab.items.map(k => {
+                      const isSel = buildSelected === k;
+                      const isHov = buildHover === k;
+                      return (
+                        <button
+                          key={k}
+                          type="button"
+                          title={BUILDING_NAMES[k].name}
+                          onClick={() => setBuildSelected(k)}
+                          onMouseEnter={() => setBuildHover(k)}
+                          onMouseLeave={() => setBuildHover(null)}
+                          style={{
+                            position: 'relative',
+                            width: 96,
+                            height: 96,
+                            border: 'none',
+                            background: isSel ? 'rgba(126,200,227,0.18)' : (isHov ? 'rgba(255,224,122,0.12)' : 'transparent'),
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: 10,
+                            boxShadow: isSel ? '0 0 0 3px #7ec8e3, 0 0 22px rgba(126,200,227,0.9)' : (isHov ? '0 0 0 2px #ffe07a, 0 0 14px rgba(255,224,122,0.7)' : 'none'),
+                            padding: 0,
+                          }}
+                        >
+                          <BuildingVisual type={k} size={74} />
+                          <span style={{ position: 'absolute', top: 2, right: 4, color: '#e8c547', fontSize: 20, fontWeight: 900, textShadow: '0 1px 2px #000', pointerEvents: 'none', lineHeight: 1 }}>+</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Нижняя панель */}
+              <div style={{ padding: '10px 18px 16px' }}>
+                {buildSelected ? (() => {
+                  const info = BUILDING_NAMES[buildSelected];
+                  const costEntries = Object.entries(info.cost);
+                  const canAfford = costEntries.every(([res, val]) => ((city as any)[res] ?? 0) >= val);
+                  const totalCost = costEntries.reduce((s, [, v]) => s + v, 0);
+                  const timeStr = formatTime((20 + totalCost * 0.5) * 1000);
+                  const popPct = city.max_population > 0 ? Math.min(100, Math.round((city.population / city.max_population) * 100)) : 0;
+
+                  return (
+                    <>
+                      <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 6 }}>{info.name}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: 13 }}>Необходимо</span>
+                        {costEntries.map(([res, val]) => {
+                          const have = (city as any)[res] ?? 0;
+                          const enough = have >= val;
+                          return (
+                            <span key={res} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <img src={RESOURCE_ICONS[res] || iconGold} alt={res} draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
+                              <span style={{ fontSize: 15, fontWeight: 700, color: enough ? '#1f7a1f' : '#c62828' }}>{val}</span>
+                            </span>
+                          );
+                        })}
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 8 }}>
+                          <span>⏳</span>
+                          <span style={{ fontSize: 15, fontWeight: 700, color: '#b86b00', textDecoration: 'underline' }}>{timeStr}</span>
+                        </span>
+                      </div>
+
+                      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Строители</div>
+                      <div style={{ position: 'relative', height: 12, background: '#c9bfa8', border: '1px solid #8a7a52', marginBottom: 4 }}>
+                        <div style={{ width: `${popPct}%`, height: '100%', background: 'linear-gradient(90deg, #e0d6b8, #f5efdc)' }} />
+                        <div style={{ position: 'absolute', left: `calc(${popPct}% - 8px)`, top: -3, width: 16, height: 16, background: '#8a1a1a', border: '2px solid #e8c547', transform: 'rotate(45deg)' }} />
+                      </div>
+                      <div style={{ textAlign: 'center', fontSize: 12, marginBottom: 10 }}>{city.population} / {city.max_population}</div>
+
+                      {error && <div style={{ color: '#c62828', textAlign: 'center', fontSize: 12, marginBottom: 6 }}>{error}</div>}
+
+                      <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
+                        <button
+                          disabled={!canAfford || buildLoading}
+                          onClick={() => { if (cell && buildSelected) handleBuild(buildSelected, cell.local_x, cell.local_y); }}
+                          style={{
+                            padding: '8px 22px',
+                            background: canAfford ? 'linear-gradient(180deg, #f3e7b8, #c9a227)' : '#b8b0a0',
+                            border: '2px solid #7a6330',
+                            borderRadius: 6,
+                            fontFamily: 'Georgia, serif',
+                            fontWeight: 700,
+                            fontSize: 14,
+                            color: canAfford ? '#2a2010' : '#6a6050',
+                            cursor: (!canAfford || buildLoading) ? 'not-allowed' : 'pointer',
+                            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.5)',
+                          }}
+                        >Строить</button>
+                        <button
+                          onClick={() => setModalHex(null)}
+                          style={{
+                            padding: '8px 22px',
+                            background: 'linear-gradient(180deg, #f3e7b8, #c9a227)',
+                            border: '2px solid #7a6330',
+                            borderRadius: 6,
+                            fontFamily: 'Georgia, serif',
+                            fontWeight: 700,
+                            fontSize: 14,
+                            color: '#2a2010',
+                            cursor: 'pointer',
+                            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.5)',
+                          }}
+                        >Отмена</button>
+                      </div>
+                    </>
+                  );
+                })() : (
+                  <>
+                    <div style={{ textAlign: 'center', fontSize: 13, color: '#6a6050', marginBottom: 10 }}>Выберите здание</div>
+                    <div style={{ display: 'flex', justifyContent: 'center' }}>
+                      <button
+                        onClick={() => setModalHex(null)}
+                        style={{
+                          padding: '8px 22px',
+                          background: 'linear-gradient(180deg, #f3e7b8, #c9a227)',
+                          border: '2px solid #7a6330',
+                          borderRadius: 6,
+                          fontFamily: 'Georgia, serif',
+                          fontWeight: 700,
+                          fontSize: 14,
+                          color: '#2a2010',
+                          cursor: 'pointer',
+                          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.5)',
+                        }}
+                      >Отмена</button>
+                    </div>
+                  </>
+                )}
+              </div>
+
             </div>
           </div>
         );
