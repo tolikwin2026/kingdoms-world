@@ -178,8 +178,7 @@ function getWallImage(type: 'straight' | 'corner' | 'gate', angle: number, gateO
 
 const WALL_SIZE = 64;
 
-type WallObjType = 'straight' | 'corner' | 'gate';
-type WallObj = { id: number; type: WallObjType; x: number; y: number; angle: number; gateOpen?: boolean };
+type WallObj = { id: number; type: 'straight' | 'corner' | 'gate'; x: number; y: number; angle: number; gateOpen?: boolean };
 
 function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void; onRegister: (token: string) => void }) {
   const [username, setUsername] = useState('');
@@ -515,7 +514,7 @@ function MiniMap({ selectedRegion, ownRegion, onPick, cellSize = 30 }: { selecte
 function GameBottomPanel({
   view, selectedRegion, ownRegion, totalRegions,
   onNav, onLogout, onPickRegion,
-  wallEditorMode, setWallEditorMode,
+  thEditorMode, setThEditorMode,
   gridEditorMode, setGridEditorMode,
 }: {
   view: string;
@@ -525,8 +524,8 @@ function GameBottomPanel({
   onNav: (tab: NavTab) => void;
   onLogout: () => void;
   onPickRegion: (idx: number) => void;
-  wallEditorMode: boolean;
-  setWallEditorMode: (v: boolean) => void;
+  thEditorMode: boolean;
+  setThEditorMode: (v: boolean) => void;
   gridEditorMode: boolean;
   setGridEditorMode: (v: boolean) => void;
 }) {
@@ -576,8 +575,8 @@ function GameBottomPanel({
 
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 8 }}>
         {smallBtn('Рейтинг', '🏆', () => onNav('ratings'))}
-        {smallBtn('Редактор стен', '✏️', () => { setWallEditorMode(!wallEditorMode); setGridEditorMode(false); }, wallEditorMode)}
-        {smallBtn('Редактор сетки', '▦', () => { setGridEditorMode(!gridEditorMode); setWallEditorMode(false); }, gridEditorMode)}
+        {smallBtn('Редактор ратуши', '🏰', () => { setThEditorMode(!thEditorMode); setGridEditorMode(false); }, thEditorMode)}
+        {smallBtn('Редактор сетки', '▦', () => { setGridEditorMode(!gridEditorMode); setThEditorMode(false); }, gridEditorMode)}
 
         {bigBtn('Миссии', '📜', () => onNav('missions'))}
         {bigBtn('Магазин', '🛒', () => onNav('shop'))}
@@ -604,86 +603,78 @@ export default function App() {
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
 
-  // === РЕДАКТОР СТЕН ===
-  const [wallEditorMode, setWallEditorMode] = useState(false);
-  const [selectedObjId, setSelectedObjId] = useState<number | null>(null);
-  const [wallObjects, setWallObjects] = useState<WallObj[]>(() => {
+  // === СОБРАННЫЕ СТЕНЫ (только отображение, редактора нет) ===
+  const [wallObjects] = useState<WallObj[]>(() => {
     try { const raw = localStorage.getItem('wallObjects'); return raw ? JSON.parse(raw) : []; }
     catch { return []; }
   });
-  const [draggingObj, setDraggingObj] = useState<{ id: number; offsetX: number; offsetY: number } | null>(null);
-  const [nextObjId, setNextObjId] = useState(() => {
-    try { const raw = localStorage.getItem('wallObjects'); const arr = raw ? JSON.parse(raw) : []; return arr.length ? Math.max(...arr.map((o: any) => o.id)) + 1 : 1; }
-    catch { return 1; }
-  });
+
+  // === РЕДАКТОР РАТУШИ ===
+  const [thEditorMode, setThEditorMode] = useState(false);
+  const [thX, setThX] = useState(() => { try { const v = localStorage.getItem('thX'); return v ? Number(v) : 0; } catch { return 0; } });
+  const [thY, setThY] = useState(() => { try { const v = localStorage.getItem('thY'); return v ? Number(v) : 0; } catch { return 0; } });
+  const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
+  const [draggingTh, setDraggingTh] = useState<{ startX: number; startY: number } | null>(null);
 
   useEffect(() => {
-    try { localStorage.setItem('wallObjects', JSON.stringify(wallObjects)); } catch {}
-  }, [wallObjects]);
+    try {
+      localStorage.setItem('thX', String(thX));
+      localStorage.setItem('thY', String(thY));
+      localStorage.setItem('thSize', String(thSize));
+    } catch {}
+  }, [thX, thY, thSize]);
 
   useEffect(() => {
+    if (!draggingTh) return;
     const onMove = (e: MouseEvent) => {
-      if (!draggingObj) return;
-      setWallObjects(prev => prev.map(o => o.id === draggingObj.id ? { ...o, x: e.clientX - draggingObj.offsetX, y: e.clientY - draggingObj.offsetY } : o));
+      setThX(e.clientX - draggingTh.startX);
+      setThY(e.clientY - draggingTh.startY);
     };
-    const onUp = () => setDraggingObj(null);
+    const onUp = () => setDraggingTh(null);
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
     return () => {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
     };
-  }, [draggingObj]);
+  }, [draggingTh]);
 
-  const addWallObject = (type: WallObjType) => {
-    const obj: WallObj = {
-      id: nextObjId,
-      type,
-      x: window.innerWidth / 2,
-      y: window.innerHeight / 2,
-      angle: 0,
-      gateOpen: type === 'gate' ? false : undefined,
-    };
-    setNextObjId(n => n + 1);
-    setWallObjects(prev => [...prev, obj]);
-    setSelectedObjId(obj.id);
-  };
-
-  const rotateObj = (id: number, delta: number) => {
-    setWallObjects(prev => prev.map(o => o.id === id ? { ...o, angle: o.angle + delta } : o));
-  };
-  const flipObj = (id: number) => {
-    setWallObjects(prev => prev.map(o => o.id === id ? { ...o, angle: o.angle + 180 } : o));
-  };
-  const deleteObj = (id: number) => {
-    setWallObjects(prev => prev.filter(o => o.id !== id));
-    if (selectedObjId === id) setSelectedObjId(null);
-  };
-  const handleGateClick = (obj: WallObj) => {
-    if (obj.type !== 'gate') return;
-    setWallObjects(prev => prev.map(o => o.id === obj.id ? { ...o, gateOpen: !o.gateOpen } : o));
-  };
-
-  // === РЕДАКТОР СЕТКИ ГЕКСОВ ===
+  // === РЕДАКТОР СЕТКИ (город + посёлки) ===
   const [gridEditorMode, setGridEditorMode] = useState(false);
   const [selectedHexKey, setSelectedHexKey] = useState<string | null>(null);
+  const [defaultHexSize, setDefaultHexSize] = useState(() => {
+    try { const v = localStorage.getItem('defaultHexSize'); return v ? Number(v) : 64; } catch { return 64; }
+  });
   const [hexEdit, setHexEdit] = useState<Record<string, { x: number; y: number; size: number; rot: number }>>(() => {
     try { const raw = localStorage.getItem('hexGridEdit'); return raw ? JSON.parse(raw) : {}; } catch { return {}; }
   });
-  const [draggingHex, setDraggingHex] = useState<{ key: string; offsetX: number; offsetY: number } | null>(null);
+  const [draggingHex, setDraggingHex] = useState<{ key: string; offsetX: number; offsetY: number; area: 'city' | 'settlement'; containerId?: string } | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    try { localStorage.setItem('hexGridEdit', JSON.stringify(hexEdit)); } catch {}
-  }, [hexEdit]);
+    try {
+      localStorage.setItem('hexGridEdit', JSON.stringify(hexEdit));
+      localStorage.setItem('defaultHexSize', String(defaultHexSize));
+    } catch {}
+  }, [hexEdit, defaultHexSize]);
 
   useEffect(() => {
+    if (!draggingHex) return;
     const onMove = (e: MouseEvent) => {
-      if (!draggingHex || !gridRef.current) return;
-      const rect = gridRef.current.getBoundingClientRect();
+      let rect: DOMRect | undefined;
+      if (draggingHex.area === 'city') {
+        rect = gridRef.current?.getBoundingClientRect();
+      } else if (draggingHex.containerId) {
+        const el = document.getElementById(draggingHex.containerId);
+        rect = el?.getBoundingClientRect();
+      }
+      if (!rect) return;
       const x = e.clientX - rect.left - draggingHex.offsetX;
       const y = e.clientY - rect.top - draggingHex.offsetY;
-      setHexEdit(prev => ({ ...prev, [draggingHex.key]: { ...(prev[draggingHex.key] || { size: 64, rot: 0 }), x, y } }));
+      setHexEdit(prev => {
+        const cur = prev[draggingHex.key] || { x, y, size: defaultHexSize, rot: 0 };
+        return { ...prev, [draggingHex.key]: { ...cur, x, y } };
+      });
     };
     const onUp = () => setDraggingHex(null);
     window.addEventListener('mousemove', onMove);
@@ -692,9 +683,20 @@ export default function App() {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
     };
-  }, [draggingHex]);
+  }, [draggingHex, defaultHexSize]);
 
-  // === МОДАЛКА ГЕКСА (УЛУЧШИТЬ / СНЕСТИ / ПОСТРОИТЬ) ===
+  const scaleAllHexes = (delta: number) => {
+    setDefaultHexSize(s => Math.max(24, Math.min(220, s + delta)));
+    setHexEdit(prev => {
+      const next: typeof prev = {};
+      for (const k in prev) {
+        next[k] = { ...prev[k], size: Math.max(24, Math.min(220, prev[k].size + delta)) };
+      }
+      return next;
+    });
+  };
+
+  // === МОДАЛКА ГЕКСА ===
   const [modalHex, setModalHex] = useState<{ cell: any; area: 'city' | 'settlement'; index: number } | null>(null);
   const [buildLoading, setBuildLoading] = useState(false);
 
@@ -878,58 +880,38 @@ export default function App() {
         </div>
       )}
 
+      {thEditorMode && view === 'city' && (
+        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
+          🏰 Редактор ратуши: тащи её мышкой, меняй размер кнопками
+        </div>
+      )}
+
       {gridEditorMode && view === 'city' && (
         <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#7ec8e3', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(126,200,227,0.5)' }}>
-          ▦ Редактор сетки: тащи гекс мышкой, крути и меняй размер снизу
+          ▦ Редактор сетки: тащи гекс мышкой, крути и меняй размер
         </div>
       )}
 
-      {wallEditorMode && view === 'city' && (
-        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
-          ✏️ Редактор стен: добавь объект справа, тащи мышкой, поворачивай
-        </div>
-      )}
-
-      {/* === ОБЪЕКТЫ СТЕН === */}
+      {/* === СОБРАННЫЕ СТЕНЫ (без редактора, не мешают кликам) === */}
       {view === 'city' && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
-          {wallObjects.map(obj => {
-            const isSelected = selectedObjId === obj.id;
-            const gateOpen = !!obj.gateOpen;
-            const src = getWallImage(obj.type, obj.angle, gateOpen);
-            return (
-              <img
-                key={obj.id}
-                src={src}
-                alt={obj.type}
-                draggable={false}
-                onMouseDown={(e) => {
-                  if (!wallEditorMode) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setSelectedObjId(obj.id);
-                  setDraggingObj({ id: obj.id, offsetX: e.clientX - obj.x, offsetY: e.clientY - obj.y });
-                }}
-                onClick={(e) => {
-                  if (wallEditorMode) return;
-                  if (obj.type === 'gate') { e.stopPropagation(); handleGateClick(obj); }
-                }}
-                style={{
-                  position: 'absolute',
-                  left: obj.x - WALL_SIZE / 2,
-                  top: obj.y - WALL_SIZE / 2,
-                  width: WALL_SIZE,
-                  height: WALL_SIZE,
-                  objectFit: 'contain',
-                  pointerEvents: wallEditorMode ? 'auto' : (obj.type === 'gate' ? 'auto' : 'none'),
-                  cursor: wallEditorMode ? 'grab' : (obj.type === 'gate' ? 'pointer' : 'default'),
-                  outline: isSelected ? '3px solid #ffe07a' : 'none',
-                  outlineOffset: 2,
-                  zIndex: isSelected ? 10 : 1,
-                }}
-              />
-            );
-          })}
+          {wallObjects.map(obj => (
+            <img
+              key={obj.id}
+              src={getWallImage(obj.type, obj.angle, !!obj.gateOpen)}
+              alt={obj.type}
+              draggable={false}
+              style={{
+                position: 'absolute',
+                left: obj.x - WALL_SIZE / 2,
+                top: obj.y - WALL_SIZE / 2,
+                width: WALL_SIZE,
+                height: WALL_SIZE,
+                objectFit: 'contain',
+                pointerEvents: 'none',
+              }}
+            />
+          ))}
         </div>
       )}
 
@@ -937,22 +919,21 @@ export default function App() {
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (() => {
-            // 51 city hex: 9x7 minus center 3x4 = 12 => 51
             const COLS = 9, ROWS = 7;
             const CENTER_COLS = [3, 4, 5];
             const CENTER_ROWS = [1, 2, 3, 4];
-            const CELL_SIZE = 64;
             const GAP = 6;
 
+            const baseSize = defaultHexSize;
             const grid: { col: number; row: number; x: number; y: number }[] = [];
             for (let row = 0; row < ROWS; row++) {
               for (let col = 0; col < COLS; col++) {
                 if (CENTER_COLS.includes(col) && CENTER_ROWS.includes(row)) continue;
-                grid.push({ col, row, x: col * (CELL_SIZE + GAP), y: row * (CELL_SIZE + GAP) });
+                grid.push({ col, row, x: col * (64 + GAP), y: row * (64 + GAP) });
               }
             }
-            const gridW = COLS * (CELL_SIZE + GAP) - GAP;
-            const gridH = ROWS * (CELL_SIZE + GAP) - GAP;
+            const gridW = COLS * (64 + GAP) - GAP;
+            const gridH = ROWS * (64 + GAP) - GAP;
 
             const settlementsGroups = settlements.map((s, sidx) => {
               const sCells = settlementCells
@@ -984,7 +965,7 @@ export default function App() {
                   <div ref={gridRef} style={{ position: 'relative', width: gridW, height: gridH }}>
                     {grid.map((g, i) => {
                       const key = `city-${i}`;
-                      const edit = hexEdit[key] || { x: g.x, y: g.y, size: CELL_SIZE, rot: 0 };
+                      const edit = hexEdit[key] || { x: g.x, y: g.y, size: baseSize, rot: 0 };
                       const cell = cityCells[i];
                       const isSelected = selectedHexKey === key;
 
@@ -1002,7 +983,6 @@ export default function App() {
                             background: 'rgba(10,8,4,0.55)',
                             boxShadow: 'inset 0 0 0 1px rgba(255,224,122,0.35)',
                             cursor: gridEditorMode ? (isSelected ? 'grabbing' : 'grab') : 'pointer',
-                            transition: 'box-shadow 0.15s ease',
                             zIndex: isSelected ? 50 : 1,
                             outline: isSelected ? '3px solid #7ec8e3' : 'none',
                             outlineOffset: 2,
@@ -1015,10 +995,11 @@ export default function App() {
                             e.stopPropagation();
                             if (!gridRef.current) return;
                             const rect = gridRef.current.getBoundingClientRect();
-                            const cur = hexEdit[key] || { x: g.x, y: g.y, size: CELL_SIZE, rot: 0 };
+                            const cur = hexEdit[key] || { x: g.x, y: g.y, size: baseSize, rot: 0 };
                             setSelectedHexKey(key);
                             setDraggingHex({
                               key,
+                              area: 'city',
                               offsetX: e.clientX - rect.left - cur.x,
                               offsetY: e.clientY - rect.top - cur.y,
                             });
@@ -1032,52 +1013,91 @@ export default function App() {
                       );
                     })}
 
-                    <button
-                      onClick={() => { if (!gridEditorMode) setSelectedBuilding('townhall'); }}
+                    <div
+                      onMouseDown={(e) => {
+                        if (!thEditorMode) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setDraggingTh({ startX: e.clientX - thX, startY: e.clientY - thY });
+                      }}
+                      onClick={() => {
+                        if (thEditorMode || gridEditorMode) return;
+                        setSelectedBuilding('townhall');
+                      }}
                       title="Ратуша"
                       style={{
                         position: 'absolute',
-                        left: `calc(50% - 140px)`,
-                        top: `calc(50% - 140px)`,
-                        width: 280, height: 280,
-                        padding: 0, border: 'none', background: 'transparent',
-                        cursor: gridEditorMode ? 'default' : 'pointer',
-                        zIndex: 5,
+                        left: `calc(50% + ${thX}px)`,
+                        top: `calc(50% + ${thY}px)`,
+                        transform: 'translate(-50%, -50%)',
+                        width: thSize, height: thSize,
+                        cursor: thEditorMode ? 'grab' : 'pointer',
+                        zIndex: thEditorMode ? 100 : 5,
+                        pointerEvents: gridEditorMode ? 'none' : 'auto',
+                        outline: 'none',
+                        border: 'none',
+                        userSelect: 'none',
                       }}
                     >
-                      <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
-                    </button>
+                      <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none', outline: 'none' }} />
+                    </div>
                   </div>
                 </div>
 
                 {/* Поселения */}
                 {settlementsGroups.map(({ settlement, cells, index }) => {
                   const corner = corners[index % 4];
-                  const settlementCellSize = 64;
+                  const innerId = `settlement-inner-${settlement.id}`;
                   return (
                     <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 300, height: 260, zIndex: 20 }}>
-                      <div style={{ position: 'relative', width: 300, height: 240 }}>
+                      <div id={innerId} style={{ position: 'relative', width: 300, height: 240 }}>
                         {cells.slice(0, 8).map((cell, j) => {
+                          const key = `settlement-${settlement.id}-${cell.id}`;
                           const p = cluster8[j];
-                          const centerX = 150 + p.x * (settlementCellSize * 0.88);
-                          const centerY = 120 + p.y * (settlementCellSize * 0.9);
+                          const defSize = defaultHexSize;
+                          const defX = 150 + p.x * (defSize * 0.88) - defSize / 2;
+                          const defY = 120 + p.y * (defSize * 0.9) - defSize / 2;
+                          const edit = hexEdit[key] || { x: defX, y: defY, size: defSize, rot: 0 };
                           const hasBuilding = !!cell.building_id;
-                          const bType = cell.building_type as BuildingKey | undefined;
+                          const bType = (cell.building_type || buildings.find(b => b.id === cell.building_id)?.type) as BuildingKey | undefined;
+                          const isSelected = selectedHexKey === key;
+
                           return (
                             <div
                               key={cell.id}
                               title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
                               style={{
                                 position: 'absolute',
-                                left: centerX - settlementCellSize / 2,
-                                top: centerY - settlementCellSize / 2,
-                                width: settlementCellSize, height: settlementCellSize,
+                                left: edit.x, top: edit.y,
+                                width: edit.size, height: edit.size,
+                                transform: `rotate(${edit.rot}deg)`,
+                                transformOrigin: 'center center',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                cursor: 'pointer', transition: 'all 0.15s ease', zIndex: 1, overflow: 'visible',
+                                cursor: gridEditorMode ? (isSelected ? 'grabbing' : 'grab') : 'pointer',
+                                zIndex: isSelected ? 50 : 1,
+                                outline: isSelected ? '3px solid #7ec8e3' : 'none',
+                                outlineOffset: 2,
+                                overflow: 'visible',
                               }}
-                              onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
-                              onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                              onMouseDown={(e) => {
+                                if (!gridEditorMode) return;
+                                e.preventDefault();
+                                e.stopPropagation();
+                                const el = document.getElementById(innerId);
+                                if (!el) return;
+                                const rect = el.getBoundingClientRect();
+                                const cur = hexEdit[key] || { x: defX, y: defY, size: defSize, rot: 0 };
+                                setSelectedHexKey(key);
+                                setDraggingHex({
+                                  key,
+                                  area: 'settlement',
+                                  containerId: innerId,
+                                  offsetX: e.clientX - rect.left - cur.x,
+                                  offsetY: e.clientY - rect.top - cur.y,
+                                });
+                              }}
                               onClick={(e) => {
+                                if (gridEditorMode) return;
                                 e.stopPropagation();
                                 setModalHex({ cell, area: 'settlement', index: index * 8 + j });
                               }}
@@ -1088,12 +1108,13 @@ export default function App() {
                                   clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
                                   background: 'rgba(10,8,4,0.55)',
                                   boxShadow: 'inset 0 0 0 1px rgba(255,224,122,0.35)',
+                                  pointerEvents: 'none',
                                 }} />
                               )}
                               {hasBuilding && bType && (
-                                <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>
-                                  <BuildingVisual type={bType} size={Math.round(settlementCellSize * 0.95)} forHex />
-                                  <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: 13, color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', pointerEvents: 'none' }}>
+                                <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
+                                  <BuildingVisual type={bType} size={Math.round(edit.size * 0.95)} forHex />
+                                  <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(10, Math.round(edit.size * 0.2)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
                                     {cell.building_level ?? 1}
                                   </span>
                                 </div>
@@ -1152,58 +1173,65 @@ export default function App() {
         }}
         onLogout={handleLogout}
         onPickRegion={(idx) => setSelectedRegion(Math.max(0, Math.min(totalRegions - 1, idx)))}
-        wallEditorMode={wallEditorMode}
-        setWallEditorMode={setWallEditorMode}
+        thEditorMode={thEditorMode}
+        setThEditorMode={setThEditorMode}
         gridEditorMode={gridEditorMode}
         setGridEditorMode={setGridEditorMode}
       />
 
-      {/* === ПАНЕЛЬ РЕДАКТОРА СТЕН === */}
-      {wallEditorMode && view === 'city' && (
-        <div style={{ position: 'fixed', top: 52, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 160 }}>
-          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Добавить объект</div>
-          <button onClick={() => addWallObject('straight')} style={{ padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Стена</button>
-          <button onClick={() => addWallObject('corner')} style={{ padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Угол</button>
-          <button onClick={() => addWallObject('gate')} style={{ padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Ворота</button>
-          <div style={{ background: '#0e1a14', borderRadius: 6, padding: 8, fontSize: 11, color: '#a8d8b8', lineHeight: 1.6 }}>
-            Объектов: {wallObjects.length}
+      {/* === ПАНЕЛЬ РЕДАКТОРА РАТУШИ === */}
+      {thEditorMode && view === 'city' && (
+        <div style={{ position: 'fixed', top: 52, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 170 }}>
+          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Ратуша</div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setThX(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
+            <button onClick={() => setThY(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↑</button>
+            <button onClick={() => setThY(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↓</button>
+            <button onClick={() => setThX(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>→</button>
+          </div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setThSize(v => Math.max(80, v - 10))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>－</button>
+            <button onClick={() => setThSize(v => Math.min(500, v + 10))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>＋</button>
+          </div>
+          <button onClick={() => { setThX(0); setThY(0); setThSize(280); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сброс</button>
+          <div style={{ background: '#0e1a14', borderRadius: 6, padding: 6, fontSize: 10, color: '#a8d8b8', userSelect: 'all', lineHeight: 1.5 }}>
+            X = {thX}, Y = {thY}<br />
+            SIZE = {thSize}
           </div>
         </div>
       )}
 
-      {wallEditorMode && selectedObjId !== null && (() => {
-        const obj = wallObjects.find(o => o.id === selectedObjId);
-        if (!obj) return null;
-        return (
-          <div style={{ position: 'fixed', bottom: 110, left: '50%', transform: 'translateX(-50%)', zIndex: 200, background: 'rgba(20,14,8,0.95)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 0 20px rgba(255,224,122,0.5)', fontFamily: 'Georgia, serif', color: '#ffe07a' }}>
-            <span style={{ fontSize: 12, marginRight: 4 }}>Объект:</span>
-            <button onClick={() => rotateObj(obj.id, -15)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть влево">↺</button>
-            <button onClick={() => rotateObj(obj.id, 15)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть вправо">↻</button>
-            <button onClick={() => flipObj(obj.id)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Перевернуть (180°)">⇅</button>
-            <button onClick={() => deleteObj(obj.id)} style={{ width: 36, height: 36, background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Удалить">🗑</button>
-            <button onClick={() => setSelectedObjId(null)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Снять выделение">✕</button>
-          </div>
-        );
-      })()}
-
       {/* === ПАНЕЛЬ РЕДАКТОРА СЕТКИ === */}
+      {gridEditorMode && view === 'city' && (
+        <div style={{ position: 'fixed', top: 52, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#7ec8e3', fontFamily: 'Georgia, serif', minWidth: 170 }}>
+          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Размер всех гексов</div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => scaleAllHexes(-4)} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Все －</button>
+            <button onClick={() => scaleAllHexes(4)} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Все ＋</button>
+          </div>
+          <div style={{ background: '#0e1a14', borderRadius: 6, padding: 6, fontSize: 10, color: '#a8d8b8', textAlign: 'center' }}>
+            Размер по умолчанию: {defaultHexSize}px
+          </div>
+          <button onClick={() => { setHexEdit({}); setSelectedHexKey(null); }} style={{ padding: '6px 0', background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сбросить все гексы</button>
+        </div>
+      )}
+
       {gridEditorMode && selectedHexKey !== null && (() => {
-        const edit = hexEdit[selectedHexKey] || { x: 0, y: 0, size: 64, rot: 0 };
+        const edit = hexEdit[selectedHexKey] || { x: 0, y: 0, size: defaultHexSize, rot: 0 };
         return (
           <div style={{ position: 'fixed', bottom: 110, left: '50%', transform: 'translateX(-50%)', zIndex: 200, background: 'rgba(20,14,8,0.95)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 0 20px rgba(126,200,227,0.5)', fontFamily: 'Georgia, serif', color: '#7ec8e3' }}>
             <span style={{ fontSize: 12, marginRight: 4 }}>Гекс:</span>
             <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, size: Math.max(24, edit.size - 4) } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Меньше">－</button>
-            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, size: Math.min(180, edit.size + 4) } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Больше">＋</button>
+            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, size: Math.min(220, edit.size + 4) } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Больше">＋</button>
             <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, rot: edit.rot - 15 } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть влево">↺</button>
             <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, rot: edit.rot + 15 } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть вправо">↻</button>
             <button onClick={() => { setHexEdit(prev => { const c = { ...prev }; delete c[selectedHexKey]; return c; }); setSelectedHexKey(null); }} style={{ width: 36, height: 36, background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontSize: 14 }} title="Сбросить гекс">⭮</button>
-            <button onClick={() => { setHexEdit({}); setSelectedHexKey(null); }} style={{ padding: '0 10px', height: 36, background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontSize: 11 }} title="Сбросить все гексы">Все</button>
             <button onClick={() => setSelectedHexKey(null)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Снять выделение">✕</button>
           </div>
         );
       })()}
 
-      {/* === МОДАЛКА ГЕКСА (УЛУЧШИТЬ / СНЕСТИ / ПОСТРОИТЬ) === */}
+      {/* === МОДАЛКА ГЕКСА === */}
       {modalHex && (() => {
         const cell = modalHex.cell;
         const bType = (cell?.building_type || buildings.find(b => b.id === cell?.building_id)?.type) as BuildingKey | undefined;
@@ -1264,13 +1292,6 @@ export default function App() {
                       );
                     })}
                   </div>
-                  {/* Также на всякий случай кнопки Улучшить/Снести, если в меню ждут именно их */}
-                  {bType && (
-                    <div style={{ marginTop: 10 }}>
-                      <button onClick={() => handleUpgrade(bType)} disabled={loading} style={{ width: '100%', padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontWeight: 700, marginBottom: 6 }}>УЛУЧШИТЬ</button>
-                      <button onClick={() => handleDemolish(bType)} disabled={loading} style={{ width: '100%', padding: '8px 0', background: '#b84a3a', color: '#fff', borderRadius: 8, fontWeight: 700 }}>СНЕСТИ</button>
-                    </div>
-                  )}
                 </>
               )}
 
