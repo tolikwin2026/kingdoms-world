@@ -48,6 +48,7 @@ import iconSwordAcademy from './assets/icon-sword-academy.png';
 import iconCavalryBarracks from './assets/icon-cavalry-barracks.png';
 import iconSkyAcademy from './assets/icon-sky-academy.png';
 import iconMonastery from './assets/icon-monastery.png';
+import iconConstructionAcademy from './assets/icon-construction-academy.png';
 
 // === ИКОНКИ РЕСУРСОВ ===
 import iconGold from './assets/icon-gold.png';
@@ -78,7 +79,7 @@ const API_URL = 'https://kingdoms-world-server.onrender.com';
 type BuildingKey =
   | 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy'
   | 'house' | 'diplomacy' | 'temple' | 'clan' | 'vault' | 'tavern' | 'dungeon'
-  | 'servants' | 'sword_academy' | 'cavalry_barracks' | 'sky_academy' | 'monastery';
+  | 'servants' | 'sword_academy' | 'cavalry_barracks' | 'sky_academy' | 'monastery' | 'construction_academy';
 
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
@@ -134,18 +135,19 @@ const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Re
   tavern:    { name: 'Трактир',       desc: 'Отдых и слухи', cost: { wood: 100, stone: 80, gold: 60 } },
   dungeon:   { name: 'Казематы',      desc: 'Темница для пленников', cost: { wood: 90, stone: 150, gold: 50 } },
 
-  // === Боевые (временные цены/описания) ===
-  servants:         { name: 'Училище служителей',  desc: 'Обучение служителей', cost: { wood: 150, stone: 120, gold: 100 } },
-  sword_academy:    { name: 'Академия меча',       desc: 'Обучение воинов', cost: { wood: 180, stone: 150, gold: 150 } },
-  cavalry_barracks: { name: 'Кавалерийские казармы', desc: 'Обучение кавалерии', cost: { wood: 200, stone: 180, gold: 160 } },
-  sky_academy:      { name: 'Академия небес',      desc: 'Элитное обучение', cost: { wood: 220, stone: 200, gold: 200 } },
-  monastery:        { name: 'Монастырь',           desc: 'Духовная и боевая подготовка', cost: { wood: 160, stone: 200, gold: 120 } },
+  // === Боевые ===
+  servants:             { name: 'Училище служителей',  desc: 'Обучение служителей', cost: { wood: 150, stone: 120, gold: 100 } },
+  sword_academy:        { name: 'Академия меча',       desc: 'Обучение воинов', cost: { wood: 180, stone: 150, gold: 150 } },
+  cavalry_barracks:     { name: 'Кавалерийские казармы', desc: 'Обучение кавалерии', cost: { wood: 200, stone: 180, gold: 160 } },
+  sky_academy:          { name: 'Академия небес',      desc: 'Элитное обучение', cost: { wood: 220, stone: 200, gold: 200 } },
+  monastery:            { name: 'Монастырь',           desc: 'Духовная и боевая подготовка', cost: { wood: 160, stone: 200, gold: 120 } },
+  construction_academy: { name: 'Строительная академия', desc: 'Обучение строителей', cost: { wood: 180, stone: 160, gold: 130 } },
 };
 
 const BUILD_TABS: { key: string; label: string; items: BuildingKey[] }[] = [
   { key: 'dobyvayushchie', label: 'Добывающие', items: ['alchemist', 'sawmill', 'quarry', 'goldmine', 'farm', 'steelmine'] },
   { key: 'municipalnye', label: 'Муниципальные', items: ['house', 'market', 'warehouse', 'diplomacy', 'temple', 'clan', 'vault', 'tavern', 'dungeon'] },
-  { key: 'boevye', label: 'Боевые', items: ['servants', 'sword_academy', 'cavalry_barracks', 'sky_academy', 'monastery'] },
+  { key: 'boevye', label: 'Боевые', items: ['servants', 'sword_academy', 'cavalry_barracks', 'sky_academy', 'monastery', 'construction_academy'] },
   { key: 'specialnye', label: 'Специальные', items: [] },
   { key: 'zashchitnye', label: 'Защитные', items: [] },
 ];
@@ -195,11 +197,12 @@ function getBuildingOutputText(type: BuildingKey, level: number): string {
     case 'vault':     return 'Хранилище';
     case 'tavern':    return 'Трактир';
     case 'dungeon':   return 'Казематы';
-    case 'servants':         return 'Служители';
-    case 'sword_academy':    return 'Воины';
-    case 'cavalry_barracks': return 'Кавалерия';
-    case 'sky_academy':      return 'Элита';
-    case 'monastery':        return 'Монастырь';
+    case 'servants':             return 'Служители';
+    case 'sword_academy':        return 'Воины';
+    case 'cavalry_barracks':     return 'Кавалерия';
+    case 'sky_academy':          return 'Элита';
+    case 'monastery':            return 'Монастырь';
+    case 'construction_academy': return 'Строители';
     default:          return '—';
   }
 }
@@ -227,6 +230,7 @@ const BUILDING_IMAGE: Partial<Record<BuildingKey, string>> = {
   cavalry_barracks: iconCavalryBarracks,
   sky_academy: iconSkyAcademy,
   monastery: iconMonastery,
+  construction_academy: iconConstructionAcademy,
 };
 
 function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey; size?: number; forHex?: boolean }) {
