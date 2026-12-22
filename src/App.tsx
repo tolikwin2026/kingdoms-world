@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useId } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import WorldMap from './components/WorldMap';
 import castleVideo from './assets/castle.mp4';
 import raceBg from './assets/race-bg.jpg';
@@ -39,6 +39,7 @@ type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'ba
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
 type NavTab = 'city' | 'map' | 'army' | 'ratings' | 'messages' | 'missions' | 'shop' | 'science' | 'settings' | 'fullscreen';
+type GateState = 'open' | 'closing' | 'closed' | 'opening';
 
 type Player = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number };
 type City = { id: number; name: string; level: number; gold: number; wood: number; stone: number; food: number; science: number; steel?: number; population: number; max_population: number; storage_limit: number; x: number; y: number };
@@ -155,58 +156,6 @@ function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey
   );
 }
 
-// === ПЛИТКА ВМЕСТО ТРАВЫ ВНУТРИ СТЕН ГОРОДА ===
-function CityPavement() {
-  const rawId = useId();
-  const uid = rawId.replace(/[^a-zA-Z0-9]/g, '');
-  const patternId = `pave-cobble-${uid}`;
-  const gradId = `pave-grad-${uid}`;
-
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        left: '50%',
-        top: '50%',
-        width: '54%',
-        height: '54%',
-        transform: 'translate(-50%, -50%)',
-        zIndex: 1,
-        pointerEvents: 'none',
-      }}
-    >
-      <svg
-        width="100%"
-        height="100%"
-        viewBox="0 0 160 90"
-        preserveAspectRatio="none"
-        style={{ display: 'block', width: '100%', height: '100%' }}
-      >
-        <defs>
-          <pattern id={patternId} width="11" height="7" patternUnits="userSpaceOnUse">
-            <rect width="11" height="7" fill="#423a2c" />
-            <rect x="0.4" y="0.4" width="4.7" height="2.5" rx="0.7" fill="#9c9078" stroke="#3a3226" strokeWidth="0.35" />
-            <rect x="5.8" y="0.4" width="4.7" height="2.5" rx="0.7" fill="#8e826a" stroke="#3a3226" strokeWidth="0.35" />
-            <rect x="-2.1" y="3.8" width="4.7" height="2.5" rx="0.7" fill="#a49880" stroke="#3a3226" strokeWidth="0.35" />
-            <rect x="3.3" y="3.8" width="4.7" height="2.5" rx="0.7" fill="#948870" stroke="#3a3226" strokeWidth="0.35" />
-            <rect x="8.7" y="3.8" width="4.7" height="2.5" rx="0.7" fill="#a49880" stroke="#3a3226" strokeWidth="0.35" />
-          </pattern>
-          <radialGradient id={gradId} cx="50%" cy="45%" r="55%">
-            <stop offset="0%" stopColor="#fff6d8" stopOpacity="0.15" />
-            <stop offset="55%" stopColor="#ffffff" stopOpacity="0" />
-            <stop offset="100%" stopColor="#120c05" stopOpacity="0.35" />
-          </radialGradient>
-        </defs>
-
-        <ellipse cx="80" cy="45" rx="78.6" ry="43.6" fill={`url(#${patternId})`} />
-        <ellipse cx="80" cy="45" rx="78.6" ry="43.6" fill={`url(#${gradId})`} />
-        <ellipse cx="80" cy="45" rx="78.6" ry="43.6" fill="none" stroke="#2c2418" strokeWidth="1.8" />
-        <ellipse cx="80" cy="45" rx="77.2" ry="42.2" fill="none" stroke="#c9b58c" strokeWidth="0.7" strokeOpacity="0.75" />
-      </svg>
-    </div>
-  );
-}
-
 function getWallImage(type: 'straight' | 'corner' | 'gate', angle: number, gateOpen: boolean) {
   const a = ((angle % 360) + 360) % 360;
   if (type === 'straight') {
@@ -226,6 +175,14 @@ function getWallImage(type: 'straight' | 'corner' | 'gate', angle: number, gateO
     return wallCorner4;
   }
   return gateOpen ? wallGateOpen : wallGateClosed;
+}
+
+function formatTime(ms: number) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 const WALL_SIZE = 64;
@@ -661,6 +618,52 @@ export default function App() {
     catch { return []; }
   });
 
+  // === ВОРОТА ===
+  const [gateState, setGateState] = useState<GateState>(() => {
+    try { const v = localStorage.getItem('gateState'); return (v === 'closing' || v === 'closed' || v === 'opening') ? v : 'open'; }
+    catch { return 'open'; }
+  });
+  const [gateEndTime, setGateEndTime] = useState<number | null>(() => {
+    try { const v = localStorage.getItem('gateEndTime'); return v ? Number(v) : null; }
+    catch { return null; }
+  });
+  const [gateModal, setGateModal] = useState(false);
+  const [gateHover, setGateHover] = useState(false);
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('gateState', gateState);
+      if (gateEndTime) localStorage.setItem('gateEndTime', String(gateEndTime));
+      else localStorage.removeItem('gateEndTime');
+    } catch {}
+  }, [gateState, gateEndTime]);
+
+  useEffect(() => {
+    const tick = () => {
+      const t = Date.now();
+      setNow(t);
+      if ((gateState === 'closing' || gateState === 'opening') && gateEndTime && t >= gateEndTime) {
+        setGateState(gateState === 'closing' ? 'closed' : 'open');
+        setGateEndTime(null);
+      }
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [gateState, gateEndTime]);
+
+  const confirmGateAction = () => {
+    if (gateState === 'open') {
+      setGateState('closing');
+      setGateEndTime(Date.now() + 6 * 60 * 60 * 1000);
+    } else if (gateState === 'closed') {
+      setGateState('opening');
+      setGateEndTime(Date.now() + 5 * 60 * 1000);
+    }
+    setGateModal(false);
+  };
+
   // === РЕДАКТОР РАТУШИ ===
   const [thEditorMode, setThEditorMode] = useState(false);
   const [thX, setThX] = useState(() => { try { const v = localStorage.getItem('thX'); return v ? Number(v) : 0; } catch { return 0; } });
@@ -983,25 +986,44 @@ export default function App() {
         </div>
       )}
 
-      {/* === СОБРАННЫЕ СТЕНЫ (без редактора, не мешают кликам) === */}
+      {/* === СОБРАННЫЕ СТЕНЫ === */}
       {view === 'city' && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
-          {wallObjects.map(obj => (
-            <img
-              key={obj.id}
-              src={getWallImage(obj.type, obj.angle, !!obj.gateOpen)}
-              alt={obj.type}
-              draggable={false}
-              style={{
-                position: 'absolute',
-                left: obj.x - WALL_SIZE / 2,
-                top: obj.y - WALL_SIZE / 2,
-                width: WALL_SIZE,
-                height: WALL_SIZE,
-                objectFit: 'contain',
-                pointerEvents: 'none',
-              }}
-            />
+          {wallObjects.map(obj => {
+            const isGate = obj.type === 'gate';
+            const gateIsOpen = gateState === 'open' || gateState === 'closing';
+            const src = getWallImage(obj.type, obj.angle, isGate ? gateIsOpen : !!obj.gateOpen);
+            return (
+              <img
+                key={obj.id}
+                src={src}
+                alt={obj.type}
+                draggable={false}
+                title={isGate ? 'Ворота' : undefined}
+                onClick={isGate ? () => setGateModal(true) : undefined}
+                onMouseEnter={isGate ? () => setGateHover(true) : undefined}
+                onMouseLeave={isGate ? () => setGateHover(false) : undefined}
+                style={{
+                  position: 'absolute',
+                  left: obj.x - WALL_SIZE / 2,
+                  top: obj.y - WALL_SIZE / 2,
+                  width: WALL_SIZE,
+                  height: WALL_SIZE,
+                  objectFit: 'contain',
+                  pointerEvents: isGate ? 'auto' : 'none',
+                  cursor: isGate ? 'pointer' : 'default',
+                  filter: isGate && gateHover ? 'brightness(1.25) drop-shadow(0 0 10px rgba(255,224,122,0.9))' : 'none',
+                  transition: 'filter 0.15s ease',
+                }}
+              />
+            );
+          })}
+          {wallObjects.filter(o => o.type === 'gate').map(g => (
+            (gateState === 'closing' || gateState === 'opening') && (
+              <div key={`gate-timer-${g.id}`} style={{ position: 'absolute', left: g.x, top: g.y - WALL_SIZE / 2 - 12, transform: 'translate(-50%, -50%)', background: 'rgba(20,14,8,0.9)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 11, fontWeight: 700, color: '#ffe07a', fontFamily: 'Georgia, serif', whiteSpace: 'nowrap', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
+                {formatTime(Math.max(0, (gateEndTime || 0) - now))}
+              </div>
+            )
           ))}
         </div>
       )}
@@ -1052,9 +1074,6 @@ export default function App() {
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
-                {/* ПЛИТКА ВМЕСТО ТРАВЫ ВНУТРИ СТЕН */}
-                <CityPavement />
-
                 <div style={{ position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <div ref={gridRef} style={{ position: 'relative', width: gridW, height: gridH }}>
                     {grid.map((g, i) => {
@@ -1162,7 +1181,7 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Поселения (без плитки, обычные гексы) */}
+                {/* Поселения */}
                 {settlementsGroups.map(({ settlement, cells, index }) => {
                   const corner = corners[index % 4];
                   const innerId = `settlement-inner-${settlement.id}`;
@@ -1249,6 +1268,22 @@ export default function App() {
                                     {buildingFromState?.level ?? cell.building_level ?? 1}
                                   </span>
                                 </div>
+                              )}
+                              {hasBuilding && gateState === 'closed' && (
+                                <span style={{
+                                  position: 'absolute',
+                                  top: '2%',
+                                  left: '50%',
+                                  transform: `translate(-50%, -50%) rotate(${-edit.rot}deg)`,
+                                  fontSize: Math.max(12, Math.round(edit.size * 0.3)),
+                                  fontWeight: 900,
+                                  color: '#ff4a3a',
+                                  fontFamily: 'Georgia, serif',
+                                  textShadow: '0 2px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.8)',
+                                  lineHeight: 1,
+                                  pointerEvents: 'none',
+                                  zIndex: 5,
+                                }}>!</span>
                               )}
                             </div>
                           );
@@ -1358,6 +1393,35 @@ export default function App() {
             <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, rot: edit.rot + 15 } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть вправо">↻</button>
             <button onClick={() => { setHexEdit(prev => { const c = { ...prev }; delete c[selectedHexKey]; return c; }); setSelectedHexKey(null); }} style={{ width: 36, height: 36, background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontSize: 14 }} title="Сбросить гекс">⭮</button>
             <button onClick={() => setSelectedHexKey(null)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Снять выделение">✕</button>
+          </div>
+        );
+      })()}
+
+      {/* === МОДАЛКА ВОРОТ === */}
+      {gateModal && (() => {
+        const isCounting = gateState === 'closing' || gateState === 'opening';
+        const timeStr = formatTime(Math.max(0, (gateEndTime || 0) - now));
+        const title = isCounting ? 'Ворота' : (gateState === 'open' ? 'Закрыть ворота?' : 'Открыть ворота?');
+        const text = isCounting
+          ? (gateState === 'closing' ? `Ворота закроются через ${timeStr}` : `Ворота откроются через ${timeStr}`)
+          : (gateState === 'open'
+              ? 'Ворота закроются через 6 часов. Посёлки перестанут работать, рабочие и строители уйдут в город.'
+              : 'Ворота откроются через 5 минут.');
+
+        return (
+          <div onClick={() => setGateModal(false)} style={{ position: 'absolute', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div onClick={e => e.stopPropagation()} style={{ width: 'min(440px, 92vw)', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
+              <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center' }}>{title}</div>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 16, textAlign: 'center', lineHeight: 1.5 }}>{text}</div>
+              {isCounting ? (
+                <button onClick={() => setGateModal(false)} style={{ width: '100%', padding: '9px 0', background: 'transparent', color: '#a89878', border: '1px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>Закрыть</button>
+              ) : (
+                <div style={{ display: 'flex', gap: 10 }}>
+                  <button onClick={confirmGateAction} style={{ flex: 1, padding: '10px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 14 }}>Да</button>
+                  <button onClick={() => setGateModal(false)} style={{ flex: 1, padding: '10px 0', background: 'linear-gradient(180deg, #5a4a32, #3a2a18)', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 14 }}>Нет</button>
+                </div>
+              )}
+            </div>
           </div>
         );
       })()}
