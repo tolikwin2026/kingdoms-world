@@ -33,6 +33,15 @@ import iconMarket from './assets/icon-market.png';
 import iconTower from './assets/icon-tower.png';
 import iconSpy from './assets/icon-spy.png';
 
+// === ИКОНКИ РЕСУРСОВ (верхняя панель) ===
+import iconGold from './assets/icon-gold.png';
+import iconWood from './assets/icon-wood.png';
+import iconStone from './assets/icon-stone.png';
+import iconFood from './assets/icon-food.png';
+import iconSteel from './assets/icon-steel.png';
+import iconPopulation from './assets/icon-population.png';
+import iconCrystal from './assets/icon-crystal.png';
+
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
 type BuildingKey = 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy';
@@ -99,22 +108,6 @@ async function api(path: string, method = 'GET', body?: any, token?: string) {
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Ошибка сервера');
   return data;
-}
-
-function GoldIcon({ size = 24 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#e8c547" stroke="#8a6d1a" strokeWidth="2" /><circle cx="12" cy="12" r="5" fill="#f5d76e" /><circle cx="12" cy="12" r="2" fill="#8a6d1a" /></svg>;
-}
-function WoodIcon({ size = 24 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><rect x="3" y="8" width="18" height="8" rx="4" fill="#8b5a2b" stroke="#5a3a1a" strokeWidth="2" /><ellipse cx="6" cy="12" rx="2" ry="4" fill="#c89b6a" /><ellipse cx="6" cy="12" rx="1" ry="2" fill="#5a3a1a" /></svg>;
-}
-function StoneIcon({ size = 24 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M4 18 L8 6 L16 4 L20 14 L14 20 Z" fill="#9a9a9a" stroke="#5a5a5a" strokeWidth="2" strokeLinejoin="round" /><path d="M8 6 L10 12 L14 20" stroke="#6a6a6a" strokeWidth="1.5" fill="none" /></svg>;
-}
-function FoodIcon({ size = 24 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 18 Q5 8 12 6 Q19 8 19 18" fill="#d9a441" stroke="#8a6d1a" strokeWidth="2" /><path d="M12 6 V18 M8 10 Q12 8 16 10 M7 14 Q12 12 17 14" stroke="#8a6d1a" strokeWidth="1.5" fill="none" /></svg>;
-}
-function SteelIcon({ size = 24 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none"><path d="M5 18 L12 4 L19 18 Z" fill="#8a8f99" stroke="#4a4f59" strokeWidth="2" strokeLinejoin="round" /><path d="M8 14 H16" stroke="#c0c5cc" strokeWidth="1.5" /></svg>;
 }
 
 const BUILDING_IMAGE: Partial<Record<BuildingKey, string>> = {
@@ -653,6 +646,17 @@ export default function App() {
     return () => clearInterval(interval);
   }, [gateState, gateEndTime]);
 
+  // Точный таймер: переключение ровно в момент окончания (даже без тика интервала)
+  useEffect(() => {
+    if ((gateState !== 'closing' && gateState !== 'opening') || !gateEndTime) return;
+    const delay = Math.max(0, gateEndTime - Date.now());
+    const to = setTimeout(() => {
+      setGateState(gateState === 'closing' ? 'closed' : 'open');
+      setGateEndTime(null);
+    }, delay);
+    return () => clearTimeout(to);
+  }, [gateState, gateEndTime]);
+
   const confirmGateAction = () => {
     if (gateState === 'open') {
       setGateState('closing');
@@ -934,54 +938,58 @@ export default function App() {
   const ownRegion = myRegionIndex >= 0 ? myRegionIndex : 0;
   const effectiveSelectedRegion = selectedRegion >= 0 ? selectedRegion : ownRegion;
 
+  // === ЛИМИТЫ СКЛАДА ДЛЯ ПОДСВЕТКИ ЦИФР ===
+  const storageLimit = city.storage_limit || 0;
+  const foodLimit = Math.floor(storageLimit * 0.3);
+  const steelLimit = Math.floor(storageLimit * 0.3);
+  const popLimit = city.max_population || 0;
+  const resColor = (value: number, limit: number) => (limit > 0 && value >= limit) ? '#ff5a4a' : '#7dff8a';
+
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
       {view !== 'map' && (
-        <div style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 12px', gap: 8, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderBottom: '2px solid #c9a227', boxShadow: '0 4px 16px rgba(0,0,0,0.6)', height: 44, boxSizing: 'border-box', overflow: 'hidden' }}>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'center', flex: 1 }}>
+        <div style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px 10px', gap: 6, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderBottom: '2px solid #c9a227', boxShadow: '0 4px 16px rgba(0,0,0,0.6)', height: 24, boxSizing: 'border-box', overflow: 'hidden' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flex: 1 }}>
             {[
-              { Icon: GoldIcon, value: city.gold, label: 'Золото' },
-              { Icon: WoodIcon, value: city.wood, label: 'Дерево' },
-              { Icon: StoneIcon, value: city.stone, label: 'Камень' },
-              { Icon: FoodIcon, value: city.food, label: 'Еда' },
-            ].map(({ Icon, value, label }) => (
-              <div key={label} title={label} style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
-                <Icon size={16} />
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{Math.floor(value)}</div>
+              { img: iconGold, value: city.gold, limit: storageLimit, label: 'Золото' },
+              { img: iconWood, value: city.wood, limit: storageLimit, label: 'Дерево' },
+              { img: iconStone, value: city.stone, limit: storageLimit, label: 'Камень' },
+              { img: iconFood, value: city.food, limit: foodLimit, label: 'Еда' },
+              { img: iconSteel, value: city.steel || 0, limit: steelLimit, label: 'Сталь' },
+            ].map(({ img, value, limit, label }) => (
+              <div key={label} title={`${label}: ${Math.floor(value)} / ${limit}`} style={{ display: 'flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap' }}>
+                <img src={img} alt={label} draggable={false} style={{ width: 13, height: 13, objectFit: 'contain', display: 'block' }} />
+                <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: resColor(value, limit), textShadow: '0 1px 2px rgba(0,0,0,0.95)' }}>{Math.floor(value)}</div>
               </div>
             ))}
-            <div title="Сталь" style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
-              <SteelIcon size={16} />
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{Math.floor(city.steel || 0)}</div>
-            </div>
-            <div title="Население" style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
-              <span style={{ fontSize: 14 }}>👥</span>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{city.population}/{city.max_population}</div>
+            <div title={`Население: ${city.population} / ${city.max_population}`} style={{ display: 'flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap' }}>
+              <img src={iconPopulation} alt="Население" draggable={false} style={{ width: 13, height: 13, objectFit: 'contain', display: 'block' }} />
+              <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: resColor(city.population, popLimit), textShadow: '0 1px 2px rgba(0,0,0,0.95)' }}>{city.population}/{city.max_population}</div>
             </div>
           </div>
-          <div title="Кристаллы" style={{ position: 'absolute', right: 12, display: 'flex', alignItems: 'center', gap: 4, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 6, padding: '2px 6px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
-            <span style={{ fontSize: 14 }}>💎</span>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
+          <div title={`Кристаллы: ${player.crystals}`} style={{ position: 'absolute', right: 10, display: 'flex', alignItems: 'center', gap: 3, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 5, padding: '1px 5px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
+            <img src={iconCrystal} alt="Кристаллы" draggable={false} style={{ width: 12, height: 12, objectFit: 'contain', display: 'block' }} />
+            <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: '#ffe07a', textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
           </div>
         </div>
       )}
 
       {view === 'map' && (
-        <div title="Кристаллы" style={{ position: 'absolute', top: 12, right: 12, zIndex: 20, display: 'flex', alignItems: 'center', gap: 4, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 6, padding: '2px 6px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
-          <span style={{ fontSize: 14 }}>💎</span>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
+        <div title={`Кристаллы: ${player.crystals}`} style={{ position: 'absolute', top: 12, right: 12, zIndex: 20, display: 'flex', alignItems: 'center', gap: 3, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 5, padding: '1px 5px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
+          <img src={iconCrystal} alt="Кристаллы" draggable={false} style={{ width: 12, height: 12, objectFit: 'contain', display: 'block' }} />
+          <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: '#ffe07a', textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
         </div>
       )}
 
       {thEditorMode && view === 'city' && (
-        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
+        <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
           🏰 Редактор ратуши: тащи её мышкой, меняй размер кнопками
         </div>
       )}
 
       {gridEditorMode && view === 'city' && (
-        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#7ec8e3', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(126,200,227,0.5)' }}>
+        <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#7ec8e3', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(126,200,227,0.5)' }}>
           ▦ Редактор сетки: тащи гекс мышкой, крути и меняй размер
         </div>
       )}
@@ -1028,7 +1036,7 @@ export default function App() {
         </div>
       )}
 
-      <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 44px)' : '100vh', display: 'flex' }}>
+      <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 24px)' : '100vh', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (() => {
@@ -1347,7 +1355,7 @@ export default function App() {
 
       {/* === ПАНЕЛЬ РЕДАКТОРА РАТУШИ === */}
       {thEditorMode && view === 'city' && (
-        <div style={{ position: 'fixed', top: 52, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 170 }}>
+        <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 170 }}>
           <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Ратуша</div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
             <button onClick={() => setThX(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
@@ -1369,7 +1377,7 @@ export default function App() {
 
       {/* === ПАНЕЛЬ РЕДАКТОРА СЕТКИ === */}
       {gridEditorMode && view === 'city' && (
-        <div style={{ position: 'fixed', top: 52, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#7ec8e3', fontFamily: 'Georgia, serif', minWidth: 170 }}>
+        <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#7ec8e3', fontFamily: 'Georgia, serif', minWidth: 170 }}>
           <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Размер всех гексов</div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
             <button onClick={() => scaleAllHexes(-4)} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Все －</button>
