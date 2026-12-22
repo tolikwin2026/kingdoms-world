@@ -582,17 +582,16 @@ function GameBottomPanel({
   isAdmin: boolean;
 }) {
   const smallBtn = (label: string, icon: string, onClick: () => void, active = false) => (
-    <button onClick={onClick} title={label} style={{ width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 18, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</button>
+    <button onClick={onClick} title={label} style={{ width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 26, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</button>
   );
 
   const bigBtn = (label: string, icon: React.ReactNode, onClick: () => void, active = false) => (
-    <button onClick={onClick} title={label} style={{ width: 84, height: 56, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 20, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.55)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-      <div style={{ width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</div>
-      <span style={{ fontSize: 9, letterSpacing: 0.4 }}>{label}</span>
+    <button onClick={onClick} title={label} style={{ width: 84, height: 56, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+      {icon}
     </button>
   );
 
-  const imgIcon = (src: string, alt: string, size = 26) => (
+  const imgIcon = (src: string, alt: string, size = 42) => (
     <img src={src} alt={alt} draggable={false} style={{ width: size, height: size, objectFit: 'contain', display: 'block', pointerEvents: 'none' }} />
   );
 
@@ -633,22 +632,22 @@ function GameBottomPanel({
         {smallBtn('Редактор ратуши', '🏰', () => { setThEditorMode(!thEditorMode); setGridEditorMode(false); }, thEditorMode)}
         {smallBtn('Редактор сетки', '▦', () => { setGridEditorMode(!gridEditorMode); setThEditorMode(false); }, gridEditorMode)}
 
-        {bigBtn('Миссии', imgIcon(iconBtnMissions, 'Миссии'), () => onNav('missions'))}
-        {bigBtn('Магазин', imgIcon(iconBtnShop, 'Магазин'), () => onNav('shop'))}
-        {bigBtn('Наука', imgIcon(iconBtnScience, 'Наука'), () => onNav('science'))}
-        {bigBtn(view === 'city' ? 'На карту' : 'В город', imgIcon(view === 'city' ? iconBtnMap : iconBtnCity, 'Карта'), () => onNav(view === 'city' ? 'map' : 'city'))}
+        {bigBtn('Миссии', imgIcon(iconBtnMissions, 'Миссии', 42), () => onNav('missions'))}
+        {bigBtn('Магазин', imgIcon(iconBtnShop, 'Магазин', 42), () => onNav('shop'))}
+        {bigBtn('Наука', imgIcon(iconBtnScience, 'Наука', 42), () => onNav('science'))}
+        {bigBtn(view === 'city' ? 'На карту' : 'В город', imgIcon(view === 'city' ? iconBtnMap : iconBtnCity, 'Карта', 42), () => onNav(view === 'city' ? 'map' : 'city'))}
       </div>
 
       {/* Кнопка Админ (левый нижний угол, только для админа) */}
       {isAdmin && (
         <button onClick={() => onNav('ratings')} title="Админ" style={{ position: 'absolute', left: 14, bottom: 12, width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: 'linear-gradient(180deg, #3a2a18, #1f1408)', cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
-          {imgIcon(iconBtnAdmin, 'Админ', 32)}
+          {imgIcon(iconBtnAdmin, 'Админ', 40)}
         </button>
       )}
 
       {/* Кнопка Выход (правый нижний угол) */}
       <button onClick={onLogout} title="Выйти" style={{ position: 'absolute', right: 14, bottom: 12, width: 46, height: 46, borderRadius: 10, border: '2px solid #ff8a7a', background: 'radial-gradient(circle at 30% 25%, #e06a5a, #7a2a20 75%)', cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
-        {imgIcon(iconBtnExit, 'Выход', 28)}
+        {imgIcon(iconBtnExit, 'Выход', 38)}
       </button>
     </div>
   );
@@ -1403,7 +1402,7 @@ export default function App() {
                           {hasBuilding && bType && (
                             <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
                               <BuildingVisual type={bType} size={Math.round(edit.size * 0.95)} forHex />
-                              <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(10, Math.round(edit.size * 0.2)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
+                              <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
                                 {cityBuilding?.level ?? cell?.building_level ?? 1}
                               </span>
                             </div>
@@ -1444,6 +1443,9 @@ export default function App() {
                       }}
                     >
                       <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none', outline: 'none' }} />
+                      <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(28, Math.round(thSize * 0.2)), color: '#fff', fontWeight: 700, textShadow: '0 2px 6px rgba(0,0,0,0.95)', pointerEvents: 'none', zIndex: 2 }}>
+                        {buildings.find(x => x.type === 'townhall')?.level ?? 1}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -1538,7 +1540,7 @@ export default function App() {
                               {hasBuilding && bType && (
                                 <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
                                   <BuildingVisual type={bType} size={Math.round(edit.size * 0.95)} forHex />
-                                  <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(10, Math.round(edit.size * 0.2)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
+                                  <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
                                     {buildingFromState?.level ?? cell.building_level ?? 1}
                                   </span>
                                 </div>
