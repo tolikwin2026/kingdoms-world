@@ -6,7 +6,7 @@ import humanImg from './assets/human.png';
 import dwarfImg from './assets/dwarf.png';
 import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
-import cityBg from './assets/city-bg-fortress.jpg';
+import cityBg from './assets/bg-human.png';
 import townhallImg from './assets/townhall-new.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
@@ -859,7 +859,7 @@ export default function App() {
           {view === 'city' && (() => {
             const cityOrder = cityCells.slice().sort((a, b) => a.cell_number - b.cell_number);
 
-            // Гексы — расширенная сетка 11x11 вокруг ратуши (без пустых полос сверху)
+            // Гексы — расширенная сетка 11x11 вокруг ратуши
             const CX = gCX;
             const CY = gCY;
             const COLS = 11;
