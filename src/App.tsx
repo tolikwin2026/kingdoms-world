@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import WorldMap from './components/WorldMap';
 import castleVideo from './assets/castle.mp4';
 import raceBg from './assets/race-bg.jpg';
@@ -8,7 +8,18 @@ import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
 import townhallImg from './assets/townhall.png';
 import cityBgHuman from './assets/bg-human.png';
-import castleWallImg from './assets/castle-wall.png';
+
+// === СТЕНЫ (10 картинок) ===
+import wallH from './assets/wall-h.png';
+import wallV from './assets/wall-v.png';
+import wallDL from './assets/wall-dl.png';
+import wallDR from './assets/wall-dr.png';
+import wallCorner1 from './assets/wall-corner-1.png';
+import wallCorner2 from './assets/wall-corner-2.png';
+import wallCorner3 from './assets/wall-corner-3.png';
+import wallCorner4 from './assets/wall-corner-4.png';
+import wallGateClosed from './assets/wall-gate-closed.png';
+import wallGateOpen from './assets/wall-gate-open.png';
 
 // === КАРТИНКИ-ИКОНКИ ЗДАНИЙ ===
 import iconSawmill from './assets/icon-sawmill.png';
@@ -46,7 +57,6 @@ type State = {
 };
 
 type AdminPlayer = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number; created_at?: string };
-
 type WorldInfo = { id: number; name: string; description: string; is_active: boolean };
 
 const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonus2: string; desc: string }> = {
@@ -131,33 +141,10 @@ function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey
         draggable={false}
         onError={() => setImgError(true)}
         style={{
-          width: size,
-          height: size,
-          objectFit: 'contain',
-          pointerEvents: 'none',
-          display: 'block',
+          width: size, height: size, objectFit: 'contain', pointerEvents: 'none', display: 'block',
           filter: forHex ? 'drop-shadow(0 4px 8px rgba(0,0,0,0.8))' : 'none',
         }}
       />
-    );
-  }
-
-  if (type === 'townhall') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
-        <rect x="14" y="30" width="36" height="26" fill="#8a8070" stroke="#2a1a0a" strokeWidth="2" />
-        <path d="M10 30 L32 12 L54 30 Z" fill="#8a2a1a" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  if (type === 'steelmine') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
-        <path d="M6 54 L14 26 L26 20 L40 24 L58 54 Z" fill="#8a8070" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M22 54 L22 40 Q32 34 42 40 L42 54 Z" fill="#1a0f08" stroke="#2a1a0a" strokeWidth="2" />
-        <rect x="8" y="50" width="10" height="6" rx="1" fill="#c0c5cc" stroke="#2a1a0a" strokeWidth="1.5" />
-        <rect x="48" y="48" width="10" height="6" rx="1" fill="#c0c5cc" stroke="#2a1a0a" strokeWidth="1.5" />
-      </svg>
     );
   }
   return (
@@ -167,6 +154,32 @@ function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey
     </svg>
   );
 }
+
+function getWallImage(type: 'straight' | 'corner' | 'gate', angle: number, gateOpen: boolean) {
+  const a = ((angle % 360) + 360) % 360;
+  if (type === 'straight') {
+    if (a < 22.5 || a >= 337.5) return wallH;
+    if (a < 67.5) return wallDR;
+    if (a < 112.5) return wallV;
+    if (a < 157.5) return wallDL;
+    if (a < 202.5) return wallH;
+    if (a < 247.5) return wallDR;
+    if (a < 292.5) return wallV;
+    return wallDL;
+  }
+  if (type === 'corner') {
+    if (a < 45 || a >= 315) return wallCorner1;
+    if (a < 135) return wallCorner2;
+    if (a < 225) return wallCorner3;
+    return wallCorner4;
+  }
+  return gateOpen ? wallGateOpen : wallGateClosed;
+}
+
+const WALL_SIZE = 64;
+
+type WallObjType = 'straight' | 'corner' | 'gate';
+type WallObj = { id: number; type: WallObjType; x: number; y: number; angle: number; gateOpen?: boolean };
 
 function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void; onRegister: (token: string) => void }) {
   const [username, setUsername] = useState('');
@@ -502,6 +515,8 @@ function MiniMap({ selectedRegion, ownRegion, onPick, cellSize = 30 }: { selecte
 function GameBottomPanel({
   view, selectedRegion, ownRegion, totalRegions,
   onNav, onLogout, onPickRegion,
+  wallEditorMode, setWallEditorMode,
+  gridEditorMode, setGridEditorMode,
 }: {
   view: string;
   selectedRegion: number;
@@ -510,6 +525,10 @@ function GameBottomPanel({
   onNav: (tab: NavTab) => void;
   onLogout: () => void;
   onPickRegion: (idx: number) => void;
+  wallEditorMode: boolean;
+  setWallEditorMode: (v: boolean) => void;
+  gridEditorMode: boolean;
+  setGridEditorMode: (v: boolean) => void;
 }) {
   const smallBtn = (label: string, icon: string, onClick: () => void, active = false) => (
     <button onClick={onClick} title={label} style={{ width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 18, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</button>
@@ -528,7 +547,6 @@ function GameBottomPanel({
         <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end', justifyContent: 'center', width: '100%', maxWidth: 900 }}>
           <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end' }}>
             <MiniMap selectedRegion={selectedRegion} ownRegion={ownRegion} onPick={onPickRegion} cellSize={30} />
-
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                 <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{selectedRegion + 1}</div>
@@ -558,6 +576,8 @@ function GameBottomPanel({
 
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 8 }}>
         {smallBtn('Рейтинг', '🏆', () => onNav('ratings'))}
+        {smallBtn('Редактор стен', '✏️', () => { setWallEditorMode(!wallEditorMode); setGridEditorMode(false); }, wallEditorMode)}
+        {smallBtn('Редактор сетки', '▦', () => { setGridEditorMode(!gridEditorMode); setWallEditorMode(false); }, gridEditorMode)}
 
         {bigBtn('Миссии', '📜', () => onNav('missions'))}
         {bigBtn('Магазин', '🛒', () => onNav('shop'))}
@@ -583,6 +603,100 @@ export default function App() {
   const [territory, setTerritory] = useState<any>(null);
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
+
+  // === РЕДАКТОР СТЕН ===
+  const [wallEditorMode, setWallEditorMode] = useState(false);
+  const [selectedObjId, setSelectedObjId] = useState<number | null>(null);
+  const [wallObjects, setWallObjects] = useState<WallObj[]>(() => {
+    try { const raw = localStorage.getItem('wallObjects'); return raw ? JSON.parse(raw) : []; }
+    catch { return []; }
+  });
+  const [draggingObj, setDraggingObj] = useState<{ id: number; offsetX: number; offsetY: number } | null>(null);
+  const [nextObjId, setNextObjId] = useState(() => {
+    try { const raw = localStorage.getItem('wallObjects'); const arr = raw ? JSON.parse(raw) : []; return arr.length ? Math.max(...arr.map((o: any) => o.id)) + 1 : 1; }
+    catch { return 1; }
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem('wallObjects', JSON.stringify(wallObjects)); } catch {}
+  }, [wallObjects]);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!draggingObj) return;
+      setWallObjects(prev => prev.map(o => o.id === draggingObj.id ? { ...o, x: e.clientX - draggingObj.offsetX, y: e.clientY - draggingObj.offsetY } : o));
+    };
+    const onUp = () => setDraggingObj(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [draggingObj]);
+
+  const addWallObject = (type: WallObjType) => {
+    const obj: WallObj = {
+      id: nextObjId,
+      type,
+      x: window.innerWidth / 2,
+      y: window.innerHeight / 2,
+      angle: 0,
+      gateOpen: type === 'gate' ? false : undefined,
+    };
+    setNextObjId(n => n + 1);
+    setWallObjects(prev => [...prev, obj]);
+    setSelectedObjId(obj.id);
+  };
+
+  const rotateObj = (id: number, delta: number) => {
+    setWallObjects(prev => prev.map(o => o.id === id ? { ...o, angle: o.angle + delta } : o));
+  };
+  const flipObj = (id: number) => {
+    setWallObjects(prev => prev.map(o => o.id === id ? { ...o, angle: o.angle + 180 } : o));
+  };
+  const deleteObj = (id: number) => {
+    setWallObjects(prev => prev.filter(o => o.id !== id));
+    if (selectedObjId === id) setSelectedObjId(null);
+  };
+  const handleGateClick = (obj: WallObj) => {
+    if (obj.type !== 'gate') return;
+    setWallObjects(prev => prev.map(o => o.id === obj.id ? { ...o, gateOpen: !o.gateOpen } : o));
+  };
+
+  // === РЕДАКТОР СЕТКИ ГЕКСОВ ===
+  const [gridEditorMode, setGridEditorMode] = useState(false);
+  const [selectedHexKey, setSelectedHexKey] = useState<string | null>(null);
+  const [hexEdit, setHexEdit] = useState<Record<string, { x: number; y: number; size: number; rot: number }>>(() => {
+    try { const raw = localStorage.getItem('hexGridEdit'); return raw ? JSON.parse(raw) : {}; } catch { return {}; }
+  });
+  const [draggingHex, setDraggingHex] = useState<{ key: string; offsetX: number; offsetY: number } | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    try { localStorage.setItem('hexGridEdit', JSON.stringify(hexEdit)); } catch {}
+  }, [hexEdit]);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!draggingHex || !gridRef.current) return;
+      const rect = gridRef.current.getBoundingClientRect();
+      const x = e.clientX - rect.left - draggingHex.offsetX;
+      const y = e.clientY - rect.top - draggingHex.offsetY;
+      setHexEdit(prev => ({ ...prev, [draggingHex.key]: { ...(prev[draggingHex.key] || { size: 64, rot: 0 }), x, y } }));
+    };
+    const onUp = () => setDraggingHex(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [draggingHex]);
+
+  // === МОДАЛКА ГЕКСА (УЛУЧШИТЬ / СНЕСТИ / ПОСТРОИТЬ) ===
+  const [modalHex, setModalHex] = useState<{ cell: any; area: 'city' | 'settlement'; index: number } | null>(null);
+  const [buildLoading, setBuildLoading] = useState(false);
 
   const loadTerritory = async () => {
     try {
@@ -642,11 +756,12 @@ export default function App() {
 
   const handleUpgrade = async (type: BuildingKey) => {
     if (!token) return;
-    setLoading(true);
+    setLoading(true); setError('');
     try {
       await api('/api/upgrade', 'POST', { type }, token);
       const data = await api('/api/state', 'GET', undefined, token);
       setState(data);
+      loadTerritory();
     } catch (err: any) { setError(err.message); }
     setLoading(false);
   };
@@ -654,15 +769,29 @@ export default function App() {
   const handleDemolish = async (type: BuildingKey) => {
     if (!token) return;
     if (!confirm(`Снести «${BUILDING_NAMES[type].name}»? Это действие нельзя отменить.`)) return;
-    setLoading(true);
+    setLoading(true); setError('');
     try {
       await api('/api/demolish', 'POST', { type }, token);
       const data = await api('/api/state', 'GET', undefined, token);
       setState(data);
       setSelectedBuilding(null);
+      setModalHex(null);
       loadTerritory();
     } catch (err: any) { setError(err.message); }
     setLoading(false);
+  };
+
+  const handleBuild = async (type: BuildingKey, gridX: number, gridY: number) => {
+    if (!token) return;
+    setBuildLoading(true); setError('');
+    try {
+      await api('/api/build', 'POST', { type, gridX, gridY }, token);
+      const data = await api('/api/state', 'GET', undefined, token);
+      setState(data);
+      setModalHex(null);
+      loadTerritory();
+    } catch (err: any) { setError(err.message); }
+    setBuildLoading(false);
   };
 
   const handleRecruit = async (unitType: UnitKey) => {
@@ -699,6 +828,7 @@ export default function App() {
   const { player, city, buildings, army } = state;
   const isAdmin = player.role === 'admin';
   const settlementCells = territoryCells.filter(c => c.cell_type === 'settlement');
+  const cityCells = territoryCells.filter(c => c.cell_type === 'city').sort((a, b) => a.cell_number - b.cell_number);
 
   const myRegionIndex = territory
     ? Math.floor((territory.origin_x + 4000) / 1000) + Math.floor((territory.origin_y + 3000) / 1000) * 9
@@ -734,7 +864,6 @@ export default function App() {
               <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{city.population}/{city.max_population}</div>
             </div>
           </div>
-
           <div title="Кристаллы" style={{ position: 'absolute', right: 12, display: 'flex', alignItems: 'center', gap: 4, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 6, padding: '2px 6px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
             <span style={{ fontSize: 14 }}>💎</span>
             <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
@@ -749,14 +878,69 @@ export default function App() {
         </div>
       )}
 
+      {gridEditorMode && view === 'city' && (
+        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#7ec8e3', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(126,200,227,0.5)' }}>
+          ▦ Редактор сетки: тащи гекс мышкой, крути и меняй размер снизу
+        </div>
+      )}
+
+      {wallEditorMode && view === 'city' && (
+        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
+          ✏️ Редактор стен: добавь объект справа, тащи мышкой, поворачивай
+        </div>
+      )}
+
+      {/* === ОБЪЕКТЫ СТЕН === */}
+      {view === 'city' && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
+          {wallObjects.map(obj => {
+            const isSelected = selectedObjId === obj.id;
+            const gateOpen = !!obj.gateOpen;
+            const src = getWallImage(obj.type, obj.angle, gateOpen);
+            return (
+              <img
+                key={obj.id}
+                src={src}
+                alt={obj.type}
+                draggable={false}
+                onMouseDown={(e) => {
+                  if (!wallEditorMode) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSelectedObjId(obj.id);
+                  setDraggingObj({ id: obj.id, offsetX: e.clientX - obj.x, offsetY: e.clientY - obj.y });
+                }}
+                onClick={(e) => {
+                  if (wallEditorMode) return;
+                  if (obj.type === 'gate') { e.stopPropagation(); handleGateClick(obj); }
+                }}
+                style={{
+                  position: 'absolute',
+                  left: obj.x - WALL_SIZE / 2,
+                  top: obj.y - WALL_SIZE / 2,
+                  width: WALL_SIZE,
+                  height: WALL_SIZE,
+                  objectFit: 'contain',
+                  pointerEvents: wallEditorMode ? 'auto' : (obj.type === 'gate' ? 'auto' : 'none'),
+                  cursor: wallEditorMode ? 'grab' : (obj.type === 'gate' ? 'pointer' : 'default'),
+                  outline: isSelected ? '3px solid #ffe07a' : 'none',
+                  outlineOffset: 2,
+                  zIndex: isSelected ? 10 : 1,
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
+
       <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 44px)' : '100vh', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (() => {
-            const COLS = 9;
-            const ROWS = 7;
+            // 51 city hex: 9x7 minus center 3x4 = 12 => 51
+            const COLS = 9, ROWS = 7;
             const CENTER_COLS = [3, 4, 5];
-            const CENTER_ROWS = [2, 3, 4];
+            const CENTER_ROWS = [1, 2, 3, 4];
             const CELL_SIZE = 64;
             const GAP = 6;
 
@@ -764,16 +948,11 @@ export default function App() {
             for (let row = 0; row < ROWS; row++) {
               for (let col = 0; col < COLS; col++) {
                 if (CENTER_COLS.includes(col) && CENTER_ROWS.includes(row)) continue;
-                const x = col * (CELL_SIZE + GAP);
-                const y = row * (CELL_SIZE + GAP);
-                grid.push({ col, row, x, y });
+                grid.push({ col, row, x: col * (CELL_SIZE + GAP), y: row * (CELL_SIZE + GAP) });
               }
             }
-
             const gridW = COLS * (CELL_SIZE + GAP) - GAP;
             const gridH = ROWS * (CELL_SIZE + GAP) - GAP;
-
-            const cityCells = territoryCells.filter(c => c.cell_type === 'city');
 
             const settlementsGroups = settlements.map((s, sidx) => {
               const sCells = settlementCells
@@ -789,7 +968,7 @@ export default function App() {
               { x: -1, y: 1 }, { x: 0, y: 1 }, { x: 1, y: 1 },
             ];
 
-            const settlementsCorners = [
+            const corners = [
               { left: 20, top: 60 },
               { right: 20, top: 60 },
               { left: 20, bottom: 100 },
@@ -801,89 +980,79 @@ export default function App() {
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
-                {/* Стены крепости */}
-                <img
-                  src={castleWallImg}
-                  alt="Стены"
-                  draggable={false}
-                  style={{
-                    position: 'absolute', left: '50%', top: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    width: '72%', height: '72%',
-                    objectFit: 'contain',
-                    pointerEvents: 'none',
-                    zIndex: 1,
-                  }}
-                />
-
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}>
-                  <div style={{ position: 'relative', width: gridW, height: gridH }}>
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div ref={gridRef} style={{ position: 'relative', width: gridW, height: gridH }}>
                     {grid.map((g, i) => {
+                      const key = `city-${i}`;
+                      const edit = hexEdit[key] || { x: g.x, y: g.y, size: CELL_SIZE, rot: 0 };
                       const cell = cityCells[i];
-                      const hasBuilding = cell && cell.building_id;
-                      const bType = cell?.building_type as BuildingKey | undefined;
-
-                      if (hasBuilding && bType) {
-                        return (
-                          <div
-                            key={i}
-                            title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
-                            style={{
-                              position: 'absolute', left: g.x, top: g.y,
-                              width: CELL_SIZE, height: CELL_SIZE,
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              cursor: 'pointer', transition: 'all 0.15s ease', zIndex: 1, overflow: 'visible',
-                            }}
-                            onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
-                            onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
-                            onClick={() => setSelectedBuilding(bType)}
-                          >
-                            <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>
-                              <BuildingVisual type={bType} size={Math.round(CELL_SIZE * 0.95)} forHex />
-                              <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: 12, color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', pointerEvents: 'none' }}>{cell.building_level ?? 1}</span>
-                            </div>
-                          </div>
-                        );
-                      }
+                      const isSelected = selectedHexKey === key;
 
                       return (
                         <div
-                          key={i}
-                          title={`Ячейка #${cell?.cell_number ?? i + 1}`}
+                          key={key}
+                          title={`Гекс #${cell?.cell_number ?? i + 1}`}
                           style={{
-                            position: 'absolute', left: g.x, top: g.y,
-                            width: CELL_SIZE, height: CELL_SIZE,
+                            position: 'absolute',
+                            left: edit.x, top: edit.y,
+                            width: edit.size, height: edit.size,
+                            transform: `rotate(${edit.rot}deg)`,
+                            transformOrigin: 'center center',
                             clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
                             background: 'rgba(10,8,4,0.55)',
                             boxShadow: 'inset 0 0 0 1px rgba(255,224,122,0.35)',
-                            cursor: 'pointer', transition: 'all 0.15s ease', zIndex: 1,
+                            cursor: gridEditorMode ? (isSelected ? 'grabbing' : 'grab') : 'pointer',
+                            transition: 'box-shadow 0.15s ease',
+                            zIndex: isSelected ? 50 : 1,
+                            outline: isSelected ? '3px solid #7ec8e3' : 'none',
+                            outlineOffset: 2,
                           }}
-                          onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(255,224,122,0.55)'; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
-                          onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.background = 'rgba(10,8,4,0.55)'; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                          onMouseEnter={(e) => { if (!gridEditorMode) { (e.currentTarget as HTMLDivElement).style.background = 'rgba(255,224,122,0.55)'; } }}
+                          onMouseLeave={(e) => { if (!gridEditorMode) { (e.currentTarget as HTMLDivElement).style.background = 'rgba(10,8,4,0.55)'; } }}
+                          onMouseDown={(e) => {
+                            if (!gridEditorMode) return;
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (!gridRef.current) return;
+                            const rect = gridRef.current.getBoundingClientRect();
+                            const cur = hexEdit[key] || { x: g.x, y: g.y, size: CELL_SIZE, rot: 0 };
+                            setSelectedHexKey(key);
+                            setDraggingHex({
+                              key,
+                              offsetX: e.clientX - rect.left - cur.x,
+                              offsetY: e.clientY - rect.top - cur.y,
+                            });
+                          }}
+                          onClick={(e) => {
+                            if (gridEditorMode) return;
+                            e.stopPropagation();
+                            setModalHex({ cell, area: 'city', index: i });
+                          }}
                         />
                       );
                     })}
 
-                    <div style={{
-                      position: 'absolute', left: '50%', top: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      width: 280, height: 280, zIndex: 5,
-                    }}>
-                      <button
-                        onClick={() => setSelectedBuilding('townhall')}
-                        title="Ратуша"
-                        style={{ width: '100%', height: '100%', padding: 0, border: 'none', background: 'transparent', cursor: 'pointer' }}
-                      >
-                        <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => { if (!gridEditorMode) setSelectedBuilding('townhall'); }}
+                      title="Ратуша"
+                      style={{
+                        position: 'absolute',
+                        left: `calc(50% - 140px)`,
+                        top: `calc(50% - 140px)`,
+                        width: 280, height: 280,
+                        padding: 0, border: 'none', background: 'transparent',
+                        cursor: gridEditorMode ? 'default' : 'pointer',
+                        zIndex: 5,
+                      }}
+                    >
+                      <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
+                    </button>
                   </div>
                 </div>
 
                 {/* Поселения */}
                 {settlementsGroups.map(({ settlement, cells, index }) => {
-                  if (cells.length === 0) return null;
-                  const corner = settlementsCorners[index % 4];
+                  const corner = corners[index % 4];
                   const settlementCellSize = 64;
                   return (
                     <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 300, height: 260, zIndex: 20 }}>
@@ -894,21 +1063,41 @@ export default function App() {
                           const centerY = 120 + p.y * (settlementCellSize * 0.9);
                           const hasBuilding = !!cell.building_id;
                           const bType = cell.building_type as BuildingKey | undefined;
-                          if (!hasBuilding) return null;
                           return (
-                            <div key={cell.id}
+                            <div
+                              key={cell.id}
+                              title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
                               style={{
-                                position: 'absolute', left: centerX - settlementCellSize / 2, top: centerY - settlementCellSize / 2,
+                                position: 'absolute',
+                                left: centerX - settlementCellSize / 2,
+                                top: centerY - settlementCellSize / 2,
                                 width: settlementCellSize, height: settlementCellSize,
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                cursor: 'pointer', zIndex: 1, overflow: 'visible',
+                                cursor: 'pointer', transition: 'all 0.15s ease', zIndex: 1, overflow: 'visible',
                               }}
-                              onClick={() => { if (bType) setSelectedBuilding(bType); }}
+                              onMouseEnter={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1.1)'; el.style.zIndex = '10'; }}
+                              onMouseLeave={(e) => { const el = e.currentTarget as HTMLDivElement; el.style.transform = 'scale(1)'; el.style.zIndex = '1'; }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setModalHex({ cell, area: 'settlement', index: index * 8 + j });
+                              }}
                             >
-                              <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>
-                                {bType ? (<BuildingVisual type={bType} size={Math.round(settlementCellSize * 0.95)} forHex />) : null}
-                                <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: 13, color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', pointerEvents: 'none' }}>{cell.building_level ?? 1}</span>
-                              </div>
+                              {!hasBuilding && (
+                                <div style={{
+                                  position: 'absolute', inset: 0,
+                                  clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
+                                  background: 'rgba(10,8,4,0.55)',
+                                  boxShadow: 'inset 0 0 0 1px rgba(255,224,122,0.35)',
+                                }} />
+                              )}
+                              {hasBuilding && bType && (
+                                <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>
+                                  <BuildingVisual type={bType} size={Math.round(settlementCellSize * 0.95)} forHex />
+                                  <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: 13, color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', pointerEvents: 'none' }}>
+                                    {cell.building_level ?? 1}
+                                  </span>
+                                </div>
+                              )}
                             </div>
                           );
                         })}
@@ -963,7 +1152,133 @@ export default function App() {
         }}
         onLogout={handleLogout}
         onPickRegion={(idx) => setSelectedRegion(Math.max(0, Math.min(totalRegions - 1, idx)))}
+        wallEditorMode={wallEditorMode}
+        setWallEditorMode={setWallEditorMode}
+        gridEditorMode={gridEditorMode}
+        setGridEditorMode={setGridEditorMode}
       />
+
+      {/* === ПАНЕЛЬ РЕДАКТОРА СТЕН === */}
+      {wallEditorMode && view === 'city' && (
+        <div style={{ position: 'fixed', top: 52, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 160 }}>
+          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Добавить объект</div>
+          <button onClick={() => addWallObject('straight')} style={{ padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Стена</button>
+          <button onClick={() => addWallObject('corner')} style={{ padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Угол</button>
+          <button onClick={() => addWallObject('gate')} style={{ padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Ворота</button>
+          <div style={{ background: '#0e1a14', borderRadius: 6, padding: 8, fontSize: 11, color: '#a8d8b8', lineHeight: 1.6 }}>
+            Объектов: {wallObjects.length}
+          </div>
+        </div>
+      )}
+
+      {wallEditorMode && selectedObjId !== null && (() => {
+        const obj = wallObjects.find(o => o.id === selectedObjId);
+        if (!obj) return null;
+        return (
+          <div style={{ position: 'fixed', bottom: 110, left: '50%', transform: 'translateX(-50%)', zIndex: 200, background: 'rgba(20,14,8,0.95)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 0 20px rgba(255,224,122,0.5)', fontFamily: 'Georgia, serif', color: '#ffe07a' }}>
+            <span style={{ fontSize: 12, marginRight: 4 }}>Объект:</span>
+            <button onClick={() => rotateObj(obj.id, -15)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть влево">↺</button>
+            <button onClick={() => rotateObj(obj.id, 15)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть вправо">↻</button>
+            <button onClick={() => flipObj(obj.id)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Перевернуть (180°)">⇅</button>
+            <button onClick={() => deleteObj(obj.id)} style={{ width: 36, height: 36, background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Удалить">🗑</button>
+            <button onClick={() => setSelectedObjId(null)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Снять выделение">✕</button>
+          </div>
+        );
+      })()}
+
+      {/* === ПАНЕЛЬ РЕДАКТОРА СЕТКИ === */}
+      {gridEditorMode && selectedHexKey !== null && (() => {
+        const edit = hexEdit[selectedHexKey] || { x: 0, y: 0, size: 64, rot: 0 };
+        return (
+          <div style={{ position: 'fixed', bottom: 110, left: '50%', transform: 'translateX(-50%)', zIndex: 200, background: 'rgba(20,14,8,0.95)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 0 20px rgba(126,200,227,0.5)', fontFamily: 'Georgia, serif', color: '#7ec8e3' }}>
+            <span style={{ fontSize: 12, marginRight: 4 }}>Гекс:</span>
+            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, size: Math.max(24, edit.size - 4) } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Меньше">－</button>
+            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, size: Math.min(180, edit.size + 4) } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Больше">＋</button>
+            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, rot: edit.rot - 15 } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть влево">↺</button>
+            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, rot: edit.rot + 15 } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть вправо">↻</button>
+            <button onClick={() => { setHexEdit(prev => { const c = { ...prev }; delete c[selectedHexKey]; return c; }); setSelectedHexKey(null); }} style={{ width: 36, height: 36, background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontSize: 14 }} title="Сбросить гекс">⭮</button>
+            <button onClick={() => { setHexEdit({}); setSelectedHexKey(null); }} style={{ padding: '0 10px', height: 36, background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontSize: 11 }} title="Сбросить все гексы">Все</button>
+            <button onClick={() => setSelectedHexKey(null)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Снять выделение">✕</button>
+          </div>
+        );
+      })()}
+
+      {/* === МОДАЛКА ГЕКСА (УЛУЧШИТЬ / СНЕСТИ / ПОСТРОИТЬ) === */}
+      {modalHex && (() => {
+        const cell = modalHex.cell;
+        const bType = (cell?.building_type || buildings.find(b => b.id === cell?.building_id)?.type) as BuildingKey | undefined;
+        const bInfo = bType ? BUILDING_NAMES[bType] : null;
+        const existing = bType ? buildings.find(x => x.type === bType) : null;
+        const isTownhall = bType === 'townhall';
+
+        return (
+          <div onClick={() => setModalHex(null)} style={{ position: 'absolute', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div onClick={e => e.stopPropagation()} style={{ width: 'min(520px, 92vw)', maxHeight: '80vh', overflowY: 'auto', background: 'linear-gradient(160deg, #2a1f14, #1e1610)', border: '3px solid #c9a227', borderRadius: 14, padding: 20, boxShadow: '0 20px 60px rgba(0,0,0,0.85)' }}>
+              <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center' }}>
+                Гекс #{cell?.cell_number ?? '?'}
+              </div>
+              {error && <div style={{ color: '#ffb0a0', fontSize: 12, marginBottom: 8, textAlign: 'center' }}>{error}</div>}
+
+              {bType && bInfo ? (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                    <div><BuildingVisual type={bType} size={64} /></div>
+                    <div>
+                      <div style={{ fontSize: 18, color: '#e8c547', fontWeight: 700 }}>{bInfo.name}</div>
+                      <div style={{ fontSize: 12, color: '#a89878' }}>Уровень {existing?.level ?? cell.building_level ?? 1}</div>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 12, color: '#c8b898', marginBottom: 10 }}>{bInfo.desc}</div>
+                  <button
+                    onClick={() => { handleUpgrade(bType); setModalHex(null); }}
+                    disabled={loading}
+                    style={{ width: '100%', padding: '10px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 14, marginBottom: 8 }}
+                  >УЛУЧШИТЬ</button>
+                  {!isTownhall && (
+                    <button
+                      onClick={() => { handleDemolish(bType); }}
+                      disabled={loading}
+                      style={{ width: '100%', padding: '10px 0', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 14, marginBottom: 8 }}
+                    >СНЕСТИ</button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div style={{ fontSize: 13, color: '#a89878', marginBottom: 10, textAlign: 'center' }}>Пустой гекс — выбери здание:</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {(Object.keys(BUILDING_NAMES) as BuildingKey[]).filter(k => k !== 'townhall' && k !== 'barracks').map(k => {
+                      const info = BUILDING_NAMES[k];
+                      return (
+                        <button
+                          key={k}
+                          disabled={buildLoading}
+                          onClick={() => { if (cell) handleBuild(k, cell.local_x, cell.local_y); }}
+                          style={{ padding: '8px 12px', background: 'rgba(30,22,16,0.9)', border: '2px solid #c9a227', borderRadius: 10, color: '#f0e6d2', fontFamily: 'Georgia, serif', textAlign: 'left', cursor: buildLoading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}
+                        >
+                          <div style={{ flexShrink: 0 }}><BuildingVisual type={k} size={48} /></div>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: '#e8c547' }}>{info.name}</div>
+                            <div style={{ fontSize: 10, color: '#7ec8e3' }}>Цена: {Object.entries(info.cost).map(([r, v]) => `${RESOURCE_NAMES[r] || r} ${v}`).join(', ')}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {/* Также на всякий случай кнопки Улучшить/Снести, если в меню ждут именно их */}
+                  {bType && (
+                    <div style={{ marginTop: 10 }}>
+                      <button onClick={() => handleUpgrade(bType)} disabled={loading} style={{ width: '100%', padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontWeight: 700, marginBottom: 6 }}>УЛУЧШИТЬ</button>
+                      <button onClick={() => handleDemolish(bType)} disabled={loading} style={{ width: '100%', padding: '8px 0', background: '#b84a3a', color: '#fff', borderRadius: 8, fontWeight: 700 }}>СНЕСТИ</button>
+                    </div>
+                  )}
+                </>
+              )}
+
+              <button onClick={() => setModalHex(null)} style={{ marginTop: 12, width: '100%', padding: '8px 0', background: 'transparent', color: '#a89878', border: '1px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontSize: 13, cursor: 'pointer' }}>Закрыть</button>
+            </div>
+          </div>
+        );
+      })()}
 
       {selectedBuilding && (() => {
         const b = buildings.find(x => x.type === selectedBuilding);
