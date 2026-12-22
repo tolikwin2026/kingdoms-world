@@ -571,6 +571,17 @@ function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => voi
     setLoading(false);
   };
 
+  const cleanupOrphans = async () => {
+    if (!confirm('Удалить «мусорные» здания, которые не привязаны ни к одной клетке? (Ратуша и нормальные здания не тронутся.)')) return;
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      const data = await api('/api/admin/cleanup-orphan-buildings', 'POST', {}, token);
+      setMessage(`Удалено мусорных зданий: ${data.deleted || 0}`);
+      if (onRefresh) onRefresh();
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
   return (
     <div style={{ position: 'absolute', inset: 0, padding: 20, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <h2 style={{ fontSize: 22, color: '#e8c547', textAlign: 'center', textShadow: '0 2px 8px rgba(0,0,0,0.9)' }}>👑 Панель администратора</h2>
@@ -607,7 +618,10 @@ function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => voi
 
       <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #b84a3a', borderRadius: 12, padding: 14 }}>
         <div style={{ fontSize: 15, color: '#ffb0a0', fontWeight: 700, marginBottom: 10 }}>🧹 Обслуживание</div>
-        <button onClick={clearBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Очистить все здания (кроме ратуши)</button>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <button onClick={clearBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Очистить все здания (кроме ратуши)</button>
+          <button onClick={cleanupOrphans} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #c9a227, #8a6d1a)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Удалить мусорные здания</button>
+        </div>
       </div>
 
       <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
@@ -953,6 +967,55 @@ export default function App() {
   const [modalHex, setModalHex] = useState<{ cell: any; area: 'city' | 'settlement'; index: number } | null>(null);
   const [buildLoading, setBuildLoading] = useState(false);
 
+  // === ЗАЩИТА ОТ ГОНОК ЗАПРОСОВ ===
+  const stateAbortRef = useRef<AbortController | null>(null);
+  const territoryAbortRef = useRef<AbortController | null>(null);
+
+  const refreshAll = async () => {
+    if (!token) return;
+    // Отменяем все предыдущие запросы (state + territory)
+    if (stateAbortRef.current) stateAbortRef.current.abort();
+    if (territoryAbortRef.current) territoryAbortRef.current.abort();
+    const stateCtrl = new AbortController();
+    const terrCtrl = new AbortController();
+    stateAbortRef.current = stateCtrl;
+    territoryAbortRef.current = terrCtrl;
+
+    try {
+      const [stateRes, terrRes] = await Promise.all([
+        fetch(`${API_URL}/api/state`, { headers: { Authorization: `Bearer ${token}` }, signal: stateCtrl.signal }),
+        fetch(`${API_URL}/api/territory`, { headers: { Authorization: `Bearer ${token}` }, signal: terrCtrl.signal }),
+      ]);
+
+      if (stateRes.status === 401 || stateRes.status === 403) {
+        localStorage.removeItem('token');
+        setToken(null);
+        setStage('login');
+        return;
+      }
+
+      if (stateRes.ok) {
+        const data = await stateRes.json();
+        setState(prev => (prev && JSON.stringify(prev) === JSON.stringify(data) ? prev : data));
+        if (data.player && !data.player.race) setStage('race');
+      }
+
+      if (terrRes.ok) {
+        const data = await terrRes.json();
+        if (data.success) {
+          setTerritory((prev: any) => (prev && JSON.stringify(prev) === JSON.stringify(data.territory) ? prev : data.territory));
+          setTerritoryCells((prev: any[]) => (JSON.stringify(prev) === JSON.stringify(data.cells || []) ? prev : (data.cells || [])));
+          setSettlements((prev: any[]) => (JSON.stringify(prev) === JSON.stringify(data.settlements || []) ? prev : (data.settlements || [])));
+        }
+      }
+    } catch (err: any) {
+      // Игнорируем AbortError
+      if (err && err.name !== 'AbortError') {
+        console.warn('refreshAll error:', err);
+      }
+    }
+  };
+
   useEffect(() => {
     if (!radialBuilding) return;
     const onDocDown = (e: PointerEvent) => {
@@ -1120,46 +1183,21 @@ export default function App() {
     });
   };
 
-  const loadTerritory = async () => {
-    try {
-      const t = localStorage.getItem('token');
-      if (!t) return;
-      const data = await api('/api/territory', 'GET', undefined, t);
-      if (data.success) {
-        setTerritory((prev: any) => (prev && JSON.stringify(prev) === JSON.stringify(data.territory) ? prev : data.territory));
-        setTerritoryCells((prev: any[]) => (JSON.stringify(prev) === JSON.stringify(data.cells || []) ? prev : (data.cells || [])));
-        setSettlements((prev: any[]) => (JSON.stringify(prev) === JSON.stringify(data.settlements || []) ? prev : (data.settlements || [])));
-      }
-    } catch (e) {
-      console.warn('Не удалось загрузить территорию:', e);
-    }
-  };
-
   useEffect(() => {
     const saved = localStorage.getItem('token');
     if (saved) { setToken(saved); setStage('world'); }
   }, []);
 
+  // === АВТООБНОВЛЕНИЕ: единый refreshAll раз в 5 сек ===
   useEffect(() => {
     if (stage !== 'game' || !token) return;
-    const load = async () => {
-      try {
-        const data = await api('/api/state', 'GET', undefined, token);
-        setState((prev: State | null) => (prev && JSON.stringify(prev) === JSON.stringify(data) ? prev : data));
-        if (!data.player.race) setStage('race');
-      } catch (err: any) {
-        setError(err.message);
-        if (err.message.includes('токен')) {
-          localStorage.removeItem('token');
-          setToken(null);
-          setStage('login');
-        }
-      }
+    refreshAll();
+    const interval = setInterval(refreshAll, 5000);
+    return () => {
+      clearInterval(interval);
+      if (stateAbortRef.current) stateAbortRef.current.abort();
+      if (territoryAbortRef.current) territoryAbortRef.current.abort();
     };
-    load();
-    loadTerritory();
-    const interval = setInterval(load, 3000);
-    return () => clearInterval(interval);
   }, [stage, token]);
 
   const handleLogin = (t: string) => { setToken(t); setStage('world'); };
@@ -1178,67 +1216,31 @@ export default function App() {
 
   const handleUpgrade = async (type: BuildingKey, buildingId?: number) => {
     if (!token) return;
-    if (!state?.buildings?.find(b => (buildingId ? b.id === buildingId : b.type === type))) {
-      setError('');
-      setSelectedBuilding(null);
-      setModalHex(null);
-      setUpgradeModalType(null);
-      setUpgradeModalBuildingId(null);
-      try {
-        const data = await api('/api/state', 'GET', undefined, token);
-        setState(data);
-      } catch {}
-      loadTerritory();
-      return;
-    }
     setLoading(true); setError('');
     try {
       await api('/api/upgrade', 'POST', { type, buildingId }, token);
-      const data = await api('/api/state', 'GET', undefined, token);
-      setState(data);
-      loadTerritory();
+      await refreshAll();
     } catch (err: any) {
       setError(err.message);
-      try {
-        const data = await api('/api/state', 'GET', undefined, token);
-        setState(data);
-      } catch {}
-      loadTerritory();
+      await refreshAll();
     }
     setLoading(false);
   };
 
   const handleDemolish = async (type: BuildingKey, buildingId?: number) => {
     if (!token) return;
-    if (!state?.buildings?.find(b => (buildingId ? b.id === buildingId : b.type === type))) {
-      setError('');
-      setSelectedBuilding(null);
-      setModalHex(null);
-      try {
-        const data = await api('/api/state', 'GET', undefined, token);
-        setState(data);
-      } catch {}
-      loadTerritory();
-      return;
-    }
     if (!confirm(`Снести «${BUILDING_NAMES[type].name}»? Это действие нельзя отменить.`)) return;
     setLoading(true); setError('');
     try {
       await api('/api/demolish', 'POST', { type, buildingId }, token);
-      const data = await api('/api/state', 'GET', undefined, token);
-      setState(data);
       setSelectedBuilding(null);
       setModalHex(null);
-      loadTerritory();
+      await refreshAll();
     } catch (err: any) {
       setError(err.message);
       setSelectedBuilding(null);
       setModalHex(null);
-      try {
-        const data = await api('/api/state', 'GET', undefined, token);
-        setState(data);
-      } catch {}
-      loadTerritory();
+      await refreshAll();
     }
     setLoading(false);
   };
@@ -1248,10 +1250,8 @@ export default function App() {
     setBuildLoading(true); setError('');
     try {
       await api('/api/build', 'POST', { type, cellId, gridX, gridY }, token);
-      const data = await api('/api/state', 'GET', undefined, token);
-      setState(data);
+      await refreshAll();
       setModalHex(null);
-      loadTerritory();
     } catch (err: any) { setError(err.message); }
     setBuildLoading(false);
   };
@@ -1261,13 +1261,14 @@ export default function App() {
     setLoading(true);
     try {
       await api('/api/recruit', 'POST', { unitType }, token);
-      const data = await api('/api/state', 'GET', undefined, token);
-      setState(data);
+      await refreshAll();
     } catch (err: any) { setError(err.message); }
     setLoading(false);
   };
 
   const handleLogout = () => {
+    if (stateAbortRef.current) stateAbortRef.current.abort();
+    if (territoryAbortRef.current) territoryAbortRef.current.abort();
     localStorage.removeItem('token');
     setToken(null);
     setState(null);
@@ -1715,13 +1716,7 @@ export default function App() {
           )}
 
           {view === 'admin' && isAdmin && token && (
-            <AdminPanel token={token} onRefresh={async () => {
-              try {
-                const data = await api('/api/state', 'GET', undefined, token);
-                setState(data);
-                loadTerritory();
-              } catch {}
-            }} />
+            <AdminPanel token={token} onRefresh={refreshAll} />
           )}
         </div>
       </div>
