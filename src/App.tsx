@@ -155,87 +155,55 @@ function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey
   );
 }
 
-// === SVG-ПЛИТКА ДЛЯ ПУСТОГО ГЕКСА (КАМЕННАЯ БРУСЧАТКА) ===
-function HexTile({ size, showBuildHint }: { size: number; showBuildHint: boolean }) {
+// === ПЛИТКА ВМЕСТО ТРАВЫ ВНУТРИ СТЕН ГОРОДА ===
+function CityPavement() {
   const rawId = useId();
   const uid = rawId.replace(/[^a-zA-Z0-9]/g, '');
-  const clipId = `hexclip-${uid}`;
-  const patternId = `cobble-${uid}`;
-  const gradId = `hexgrad-${uid}`;
+  const patternId = `pave-cobble-${uid}`;
+  const gradId = `pave-grad-${uid}`;
 
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
+    <div
       style={{
-        display: 'block',
-        width: '100%',
-        height: '100%',
+        position: 'absolute',
+        left: '50%',
+        top: '50%',
+        width: '54%',
+        height: '54%',
+        transform: 'translate(-50%, -50%)',
+        zIndex: 1,
         pointerEvents: 'none',
-        filter: showBuildHint ? 'brightness(1.12)' : 'none',
-        transition: 'filter 0.15s ease',
       }}
     >
-      <defs>
-        <clipPath id={clipId}>
-          <polygon points="50,3 95,26.5 95,73.5 50,97 5,73.5 5,26.5" />
-        </clipPath>
-        <pattern id={patternId} width="24" height="16" patternUnits="userSpaceOnUse">
-          <rect width="24" height="16" fill="#423a2c" />
-          <rect x="1" y="1" width="10" height="6" rx="1.8" fill="#9c9078" stroke="#3a3226" strokeWidth="0.7" />
-          <rect x="13" y="1" width="10" height="6" rx="1.8" fill="#8e826a" stroke="#3a3226" strokeWidth="0.7" />
-          <rect x="-5" y="9" width="10" height="6" rx="1.8" fill="#a49880" stroke="#3a3226" strokeWidth="0.7" />
-          <rect x="7" y="9" width="10" height="6" rx="1.8" fill="#948870" stroke="#3a3226" strokeWidth="0.7" />
-          <rect x="19" y="9" width="10" height="6" rx="1.8" fill="#a49880" stroke="#3a3226" strokeWidth="0.7" />
-        </pattern>
-        <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#fff3d1" stopOpacity="0.22" />
-          <stop offset="45%" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="100%" stopColor="#120c05" stopOpacity="0.35" />
-        </linearGradient>
-      </defs>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox="0 0 160 90"
+        preserveAspectRatio="none"
+        style={{ display: 'block', width: '100%', height: '100%' }}
+      >
+        <defs>
+          <pattern id={patternId} width="11" height="7" patternUnits="userSpaceOnUse">
+            <rect width="11" height="7" fill="#423a2c" />
+            <rect x="0.4" y="0.4" width="4.7" height="2.5" rx="0.7" fill="#9c9078" stroke="#3a3226" strokeWidth="0.35" />
+            <rect x="5.8" y="0.4" width="4.7" height="2.5" rx="0.7" fill="#8e826a" stroke="#3a3226" strokeWidth="0.35" />
+            <rect x="-2.1" y="3.8" width="4.7" height="2.5" rx="0.7" fill="#a49880" stroke="#3a3226" strokeWidth="0.35" />
+            <rect x="3.3" y="3.8" width="4.7" height="2.5" rx="0.7" fill="#948870" stroke="#3a3226" strokeWidth="0.35" />
+            <rect x="8.7" y="3.8" width="4.7" height="2.5" rx="0.7" fill="#a49880" stroke="#3a3226" strokeWidth="0.35" />
+          </pattern>
+          <radialGradient id={gradId} cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stopColor="#fff6d8" stopOpacity="0.15" />
+            <stop offset="55%" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="100%" stopColor="#120c05" stopOpacity="0.35" />
+          </radialGradient>
+        </defs>
 
-      <g clipPath={`url(#${clipId})`}>
-        <rect x="0" y="0" width="100" height="100" fill={`url(#${patternId})`} />
-        <rect x="0" y="0" width="100" height="100" fill={`url(#${gradId})`} />
-      </g>
-
-      <polygon
-        points="50,3 95,26.5 95,73.5 50,97 5,73.5 5,26.5"
-        fill="none"
-        stroke={showBuildHint ? '#ffe07a' : '#2c2418'}
-        strokeWidth={showBuildHint ? 3.5 : 2.8}
-        strokeLinejoin="round"
-      />
-      <polygon
-        points="50,6 92,28 92,72 50,94 8,72 8,28"
-        fill="none"
-        stroke={showBuildHint ? '#fff4c2' : '#c9b58c'}
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      />
-
-      {showBuildHint && (
-        <text
-          x="50"
-          y="52"
-          textAnchor="middle"
-          dominantBaseline="middle"
-          fill="#fff6cc"
-          stroke="#1a1208"
-          strokeWidth="4"
-          paintOrder="stroke"
-          fontFamily="Georgia, serif"
-          fontWeight="700"
-          fontSize="13"
-          letterSpacing="0.2"
-        >
-          + Построить
-        </text>
-      )}
-    </svg>
+        <ellipse cx="80" cy="45" rx="78.6" ry="43.6" fill={`url(#${patternId})`} />
+        <ellipse cx="80" cy="45" rx="78.6" ry="43.6" fill={`url(#${gradId})`} />
+        <ellipse cx="80" cy="45" rx="78.6" ry="43.6" fill="none" stroke="#2c2418" strokeWidth="1.8" />
+        <ellipse cx="80" cy="45" rx="77.2" ry="42.2" fill="none" stroke="#c9b58c" strokeWidth="0.7" strokeOpacity="0.75" />
+      </svg>
+    </div>
   );
 }
 
@@ -1084,7 +1052,10 @@ export default function App() {
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {/* ПЛИТКА ВМЕСТО ТРАВЫ ВНУТРИ СТЕН */}
+                <CityPavement />
+
+                <div style={{ position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <div ref={gridRef} style={{ position: 'relative', width: gridW, height: gridH }}>
                     {grid.map((g, i) => {
                       const key = `city-${i}`;
@@ -1107,14 +1078,19 @@ export default function App() {
                             transform: `rotate(${edit.rot}deg)`,
                             transformOrigin: 'center center',
                             clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
+                            background: !hasBuilding ? (isHovered && !gridEditorMode ? 'rgba(255,224,122,0.45)' : 'rgba(10,8,4,0.55)') : 'transparent',
+                            boxShadow: !hasBuilding
+                              ? (isHovered && !gridEditorMode ? 'inset 0 0 0 2px #ffe07a' : 'inset 0 0 0 1px rgba(255,224,122,0.35)')
+                              : 'none',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             cursor: gridEditorMode ? (isSelected ? 'grabbing' : 'grab') : 'pointer',
                             zIndex: isSelected ? 50 : 1,
                             outline: isSelected ? '3px solid #7ec8e3' : 'none',
                             outlineOffset: 2,
                             overflow: 'visible',
+                            transition: 'background 0.15s ease',
                           }}
-                          onMouseEnter={() => { if (!gridEditorMode) setHoveredHexKey(key); }}
+                          onMouseEnter={() => { if (!gridEditorMode && !hasBuilding) setHoveredHexKey(key); }}
                           onMouseLeave={() => { if (hoveredHexKey === key) setHoveredHexKey(null); }}
                           onMouseDown={(e) => {
                             if (!gridEditorMode) return;
@@ -1138,10 +1114,10 @@ export default function App() {
                             setModalHex({ cell, area: 'city', index: i });
                           }}
                         >
-                          {!hasBuilding && (
-                            <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-                              <HexTile size={edit.size} showBuildHint={isHovered && !gridEditorMode} />
-                            </div>
+                          {!hasBuilding && isHovered && !gridEditorMode && (
+                            <span style={{ position: 'relative', zIndex: 2, color: '#fff6cc', fontSize: Math.max(9, Math.round(edit.size * 0.14)), fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', fontFamily: 'Georgia, serif', userSelect: 'none', pointerEvents: 'none', textAlign: 'center', lineHeight: 1.1 }}>
+                              + Построить
+                            </span>
                           )}
                           {hasBuilding && bType && (
                             <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
@@ -1186,7 +1162,7 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Поселения */}
+                {/* Поселения (без плитки, обычные гексы) */}
                 {settlementsGroups.map(({ settlement, cells, index }) => {
                   const corner = corners[index % 4];
                   const innerId = `settlement-inner-${settlement.id}`;
@@ -1250,8 +1226,20 @@ export default function App() {
                               }}
                             >
                               {!hasBuilding && (
-                                <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-                                  <HexTile size={edit.size} showBuildHint={isHovered && !gridEditorMode} />
+                                <div style={{
+                                  position: 'absolute', inset: 0,
+                                  clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
+                                  background: isHovered && !gridEditorMode ? 'rgba(255,224,122,0.45)' : 'rgba(10,8,4,0.55)',
+                                  boxShadow: isHovered && !gridEditorMode ? 'inset 0 0 0 2px #ffe07a' : 'inset 0 0 0 1px rgba(255,224,122,0.35)',
+                                  pointerEvents: 'none',
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                  transition: 'background 0.15s ease',
+                                }}>
+                                  {isHovered && !gridEditorMode && (
+                                    <span style={{ color: '#fff6cc', fontSize: Math.max(9, Math.round(edit.size * 0.14)), fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', fontFamily: 'Georgia, serif', userSelect: 'none', textAlign: 'center', lineHeight: 1.1 }}>
+                                      + Построить
+                                    </span>
+                                  )}
                                 </div>
                               )}
                               {hasBuilding && bType && (
