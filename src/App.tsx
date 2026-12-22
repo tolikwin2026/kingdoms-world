@@ -646,14 +646,12 @@ function GameBottomPanel({
         {bigBtn(view === 'city' ? 'На карту' : 'В город', imgIcon(view === 'city' ? iconBtnMap : iconBtnCity, 'Карта', 52), () => onNav(view === 'city' ? 'map' : 'city'))}
       </div>
 
-      {/* Кнопка Админ (левый нижний угол, только для админа) */}
       {isAdmin && (
         <button onClick={() => onNav('ratings')} title="Админ" style={{ position: 'absolute', left: 14, bottom: 12, width: 54, height: 54, borderRadius: 10, border: '2px solid #c9a227', background: 'linear-gradient(180deg, #3a2a18, #1f1408)', cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
           {imgIcon(iconBtnAdmin, 'Админ', 48)}
         </button>
       )}
 
-      {/* Кнопка Выход (правый нижний угол) */}
       <button onClick={onLogout} title="Выйти" style={{ position: 'absolute', right: 14, bottom: 12, width: 54, height: 54, borderRadius: 10, border: '2px solid #ff8a7a', background: 'radial-gradient(circle at 30% 25%, #e06a5a, #7a2a20 75%)', cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
         {imgIcon(iconBtnExit, 'Выход', 48)}
       </button>
@@ -854,6 +852,8 @@ export default function App() {
   const [buildModalTab, setBuildModalTab] = useState<string>('dobyvayushchie');
   const [buildSelected, setBuildSelected] = useState<BuildingKey | null>(null);
   const [buildHover, setBuildHover] = useState<BuildingKey | null>(null);
+  const [modalHex, setModalHex] = useState<{ cell: any; area: 'city' | 'settlement'; index: number } | null>(null);
+  const [buildLoading, setBuildLoading] = useState(false);
 
   useEffect(() => {
     if (!radialBuilding) return;
@@ -1022,9 +1022,6 @@ export default function App() {
       return next;
     });
   };
-
-  const [modalHex, setModalHex] = useState<{ cell: any; area: 'city' | 'settlement'; index: number } | null>(null);
-  const [buildLoading, setBuildLoading] = useState(false);
 
   const loadTerritory = async () => {
     try {
@@ -1730,7 +1727,6 @@ export default function App() {
           <div onClick={() => setModalHex(null)} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={e => e.stopPropagation()} style={{ width: 'min(760px, 96vw)', maxHeight: '92vh', overflowY: 'auto', background: '#ded6c6', border: '6px solid #a8894a', borderRadius: 6, boxShadow: 'inset 0 0 0 2px #6b5426, 0 20px 60px rgba(0,0,0,0.9)', fontFamily: 'Georgia, "Times New Roman", serif', color: '#2a2010' }}>
 
-              {/* Вкладки */}
               <div style={{ display: 'flex', gap: 4, padding: '10px 12px 0', alignItems: 'flex-end', position: 'relative', zIndex: 2, marginBottom: -2 }}>
                 {BUILD_TABS.map(t => {
                   const active = t.key === buildModalTab;
@@ -1757,7 +1753,6 @@ export default function App() {
                 })}
               </div>
 
-              {/* Сетка зданий */}
               <div style={{ margin: '0 12px', background: '#f2ead8', border: '2px solid #a8894a', borderRadius: 4, padding: 16, minHeight: 240, maxHeight: 320, overflowY: 'auto', position: 'relative', zIndex: 1 }}>
                 {activeTab.items.length === 0 ? (
                   <div style={{ textAlign: 'center', color: '#8a7a52', fontStyle: 'italic', fontSize: 13, paddingTop: 80 }}>В разработке</div>
@@ -1798,7 +1793,6 @@ export default function App() {
                 )}
               </div>
 
-              {/* Нижняя панель */}
               <div style={{ padding: '10px 18px 16px' }}>
                 {buildSelected ? (() => {
                   const info = BUILDING_NAMES[buildSelected];
