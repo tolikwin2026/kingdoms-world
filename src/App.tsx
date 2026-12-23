@@ -1412,7 +1412,7 @@ export default function App() {
             inset: 0,
             width: '100vw',
             height: '100vh',
-            zIndex: 1,
+            zIndex: 4,
             pointerEvents: 'none',
           }}
         >
@@ -1486,7 +1486,7 @@ export default function App() {
       )}
 
       {view === 'city' && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 6, pointerEvents: 'none' }}>
           {wallObjects.map(obj => {
             const isGate = obj.type === 'gate';
             const gateIsOpen = gateState === 'open' || gateState === 'closing';
@@ -1526,8 +1526,8 @@ export default function App() {
         </div>
       )}
 
-      <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 24px)' : '100vh', display: 'flex' }}>
-        <div style={{ flex: 1, position: 'relative', overflow: 'hidden', zIndex: 2 }}>
+      <div style={{ position: 'relative', zIndex: 7, height: view !== 'map' ? 'calc(100vh - 24px)' : '100vh', display: 'flex' }}>
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden', zIndex: 7 }}>
 
           {view === 'city' && (() => {
             const COLS = 9, ROWS = 7;
