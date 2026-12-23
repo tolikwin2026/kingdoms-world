@@ -2102,21 +2102,111 @@ export default function App() {
         );
       })()}
 
-      {enterModalType && (() => {
-        const info = BUILDING_NAMES[enterModalType];
-        const currentBuilding = enterModalBuildingId ? buildings.find(b => b.id === enterModalBuildingId) : undefined;
-        const lvl = currentBuilding?.level ?? 1;
-        return (
-          <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(420px, 90vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.85)' }}>
-              <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 6 }}>{info.name} · ур. {lvl}</h3>
-              <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 8 }}>{info.desc}</p>
-              <p style={{ color: '#7ec8e3', fontSize: 12, marginBottom: 14 }}>Эффект: {getBuildingOutputText(enterModalType, lvl)}</p>
-              <button onClick={() => setEnterModalType(null)} style={{ padding: '8px 18px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', cursor: 'pointer' }}>Закрыть</button>
-            </div>
-          </div>
-        );
-      })()}
+                {enterModalType && (() => {
+            const info = BUILDING_NAMES[enterModalType];
+            const currentBuilding = enterModalBuildingId ? buildings.find(b => b.id === enterModalBuildingId) : undefined;
+            const lvl = currentBuilding?.level ?? 1;
+
+            if (enterModalType === 'townhall') {
+              const raceMult = (res: string) => {
+                if (player.race === 'human' && res === 'gold') return 1.2;
+                if (player.race === 'dwarf' && res === 'wood') return 1.2;
+                if (player.race === 'barbarian' && res === 'stone') return 1.2;
+                if (player.race === 'orc' && res === 'steel') return 1.2;
+                return 1;
+              };
+              let incGold = 0, incWood = 0, incStone = 0, incFood = 0, incSteel = 0, incScience = 0;
+              for (const b of buildings) {
+                if (b.level <= 0) continue;
+                if (b.type === 'sawmill') incWood += 30 * b.level;
+                if (b.type === 'quarry') incStone += 30 * b.level;
+                if (b.type === 'farm') incFood += 15 * b.level;
+                if (b.type === 'goldmine') incGold += 50 * b.level;
+                if (b.type === 'steelmine') incSteel += 5 * b.level;
+                if (b.type === 'alchemist') incScience += 5 + 15 * (b.level - 1);
+              }
+              incGold = Math.floor(incGold * raceMult('gold'));
+              incWood = Math.floor(incWood * raceMult('wood'));
+              incStone = Math.floor(incStone * raceMult('stone'));
+              incSteel = Math.floor(incSteel * raceMult('steel'));
+              const totalArmy = army.reduce((s, a) => s + a.count, 0);
+              const popOver = city.max_population > 0 && city.population > city.max_population;
+
+              return (
+                <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 16, padding: '18px 22px', width: 'min(680px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 14, color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+                      <div style={{ width: 28 }} />
+                      <h3 style={{ color: '#ffe07a', fontSize: 20, textAlign: 'center', margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
+                        Городская Ратуша · ур. {lvl}
+                      </h3>
+                      <button onClick={() => setEnterModalType(null)} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
+                      <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: 130, height: 130, objectFit: 'contain', filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.7))' }} />
+                      <div style={{ textAlign: 'left' }}>
+                        <div style={{ fontSize: 16, color: '#ffe07a', fontWeight: 700 }}>{city.name}</div>
+                        <div style={{ fontSize: 13, color: '#a8d8b8', marginTop: 4 }}>Уровень города: {city.level}</div>
+                        <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Построек в городе: {buildings.length}</div>
+                        <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Войск всего: {totalArmy}</div>
+                      </div>
+                    </div>
+
+                    <div style={{ background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14 }}>
+                        <span style={{ color: '#e8c547', fontWeight: 700 }}>Население</span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: popOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
+                          <img src={iconPopulation} alt="Население" style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                          {city.population} / {city.max_population}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14 }}>
+                        <span style={{ color: '#e8c547', fontWeight: 700 }}>Лимит склада</span>
+                        <span style={{ color: '#d8c8a8' }}>{city.storage_limit}</span>
+                      </div>
+                    </div>
+
+                    <div style={{ background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '12px 14px' }}>
+                      <div style={{ fontSize: 14, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center' }}>Добыча в час</div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+                        {[
+                          { icon: iconGold, label: 'Золото', val: incGold },
+                          { icon: iconWood, label: 'Дерево', val: incWood },
+                          { icon: iconStone, label: 'Камень', val: incStone },
+                          { icon: iconFood, label: 'Еда', val: incFood },
+                          { icon: iconSteel, label: 'Сталь', val: incSteel },
+                          { icon: iconCrystal, label: 'Наука', val: incScience },
+                        ].map(({ icon, label, val }) => (
+                          <div key={label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: 'rgba(0,0,0,0.3)', borderRadius: 8, padding: '6px 8px' }}>
+                            <img src={icon} alt={label} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                            <span style={{ fontSize: 13, color: '#a8d8b8', fontWeight: 700 }}>+{val}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+                      <button onClick={() => setEnterModalType(null)} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+                        ОК
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            return (
+              <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(420px, 90vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.85)' }}>
+                  <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 6 }}>{info.name} · ур. {lvl}</h3>
+                  <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 8 }}>{info.desc}</p>
+                  <p style={{ color: '#7ec8e3', fontSize: 12, marginBottom: 14 }}>Эффект: {getBuildingOutputText(enterModalType, lvl)}</p>
+                  <button onClick={() => setEnterModalType(null)} style={{ padding: '8px 18px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', cursor: 'pointer' }}>Закрыть</button>
+                </div>
+              </div>
+            );
+          })()}
 
       {tileMode && (
         <>
