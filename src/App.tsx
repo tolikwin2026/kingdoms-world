@@ -1697,7 +1697,7 @@ export default function App() {
                         transform: 'translate(-50%, -50%)',
                         width: thSize, height: thSize,
                         cursor: thEditorMode ? 'grab' : 'pointer',
-                        zIndex: thEditorMode ? 100 : 15,
+                        zIndex: thEditorMode ? 100 : 0,
                         pointerEvents: gridEditorMode ? 'none' : 'auto',
                         outline: 'none',
                         border: 'none',
