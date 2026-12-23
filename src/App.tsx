@@ -1539,21 +1539,21 @@ export default function App() {
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
-                                                {tilePoints.length >= 3 && (
-                  <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1, pointerEvents: 'none' }}>
-                    <defs>
-                      <pattern id="tileFloorPattern" width="256" height="256" patternUnits="userSpaceOnUse">
-                        <image href={tileFloorImg} x="0" y="0" width="256" height="256" preserveAspectRatio="none" />
-                      </pattern>
-                    </defs>
-                    <polygon
-                      points={tilePoints.map(p => `${p.x},${p.y - 24}`).join(' ')}
-                      fill="url(#tileFloorPattern)"
-                      stroke="#4e3b27"
-                      strokeWidth="3"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                                {tilePoints.length >= 3 && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      zIndex: 1,
+                      pointerEvents: 'none',
+                      backgroundImage: `url(${tileFloorImg})`,
+                      backgroundRepeat: 'repeat',
+                      backgroundSize: '256px 256px',
+                      backgroundPosition: 'center',
+                      clipPath: `polygon(${tilePoints.map(p => `${p.x}px ${p.y - 24}px`).join(', ')})`,
+                      WebkitClipPath: `polygon(${tilePoints.map(p => `${p.x}px ${p.y - 24}px`).join(', ')})`,
+                    }}
+                  />
                 )}
                 <div style={{ position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <div ref={gridRef} style={{ position: 'relative', width: gridW, height: gridH }}>
