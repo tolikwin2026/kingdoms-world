@@ -2066,7 +2066,7 @@ export default function App() {
         );
       })()}
 
-      {enterModalType && (() => {
+            {enterModalType && (() => {
         const info = BUILDING_NAMES[enterModalType];
         const currentBuilding = enterModalBuildingId ? buildings.find(b => b.id === enterModalBuildingId) : undefined;
         const lvl = currentBuilding?.level ?? 1;
@@ -2078,7 +2078,11 @@ export default function App() {
               <p style={{ color: '#7ec8e3', fontSize: 12, marginBottom: 14 }}>Эффект: {getBuildingOutputText(enterModalType, lvl)}</p>
               <button onClick={() => setEnterModalType(null)} style={{ padding: '8px 18px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', cursor: 'pointer' }}>Закрыть</button>
             </div>
-                  {tileMode && (
+          </div>
+        );
+      })()}
+
+      {tileMode && (
         <>
           {tilePoints.map((p, i) => (
             <div
@@ -2119,9 +2123,7 @@ export default function App() {
           </div>
         </>
       )}
-          </div>
-        );
-      })()}
+
     </div>
   );
 }
