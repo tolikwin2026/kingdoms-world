@@ -691,6 +691,7 @@ function GameBottomPanel({
   onNav, onLogout, onPickRegion,
   thEditorMode, setThEditorMode,
   gridEditorMode, setGridEditorMode,
+  tileMode, setTileMode,
   isAdmin,
 }: {
   view: string;
@@ -704,6 +705,8 @@ function GameBottomPanel({
   setThEditorMode: (v: boolean) => void;
   gridEditorMode: boolean;
   setGridEditorMode: (v: boolean) => void;
+  tileMode: boolean;
+  setTileMode: (v: boolean) => void;
   isAdmin: boolean;
 }) {
   const smallBtn = (label: string, icon: string, onClick: () => void, active = false) => (
@@ -754,9 +757,10 @@ function GameBottomPanel({
       )}
 
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 8 }}>
-        {smallBtn('Редактор ратуши', '🏰', () => { setThEditorMode(!thEditorMode); setGridEditorMode(false); }, thEditorMode)}
-        {smallBtn('Редактор сетки', '▦', () => { setGridEditorMode(!gridEditorMode); setThEditorMode(false); }, gridEditorMode)}
+        {smallBtn('Редактор ратуши', '🏰', () => { setThEditorMode(!thEditorMode); setGridEditorMode(false); setTileMode(false); }, thEditorMode)}
+        {smallBtn('Редактор сетки', '▦', () => { setGridEditorMode(!gridEditorMode); setThEditorMode(false); setTileMode(false); }, gridEditorMode)}
         {smallBtn('Разметка плитки', '⬡', () => { setTileMode(!tileMode); setThEditorMode(false); setGridEditorMode(false); }, tileMode)}
+
         {bigBtn('Миссии', imgIcon(iconBtnMissions, 'Миссии', 52), () => onNav('missions'))}
         {bigBtn('Магазин', imgIcon(iconBtnShop, 'Магазин', 52), () => onNav('shop'))}
         {bigBtn('Наука', imgIcon(iconBtnScience, 'Наука', 52), () => onNav('science'))}
@@ -948,6 +952,14 @@ function BuildingRadialMenu({
 
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
+  const [tileMode, setTileMode] = useState(false);
+  const [tilePoints, setTilePoints] = useState<{ x: number; y: number }[]>(() => {
+    try { const raw = localStorage.getItem('tilePoints'); return raw ? JSON.parse(raw) : []; } catch { return []; }
+  });
+  const [tilePointCount, setTilePointCount] = useState(() => {
+    try { const v = localStorage.getItem('tilePointCount'); return v ? Number(v) : 26; } catch { return 26; }
+  });
+  const [draggingTilePoint, setDraggingTilePoint] = useState<{ index: number; offsetX: number; offsetY: number } | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
@@ -969,7 +981,6 @@ export default function App() {
   const [modalHex, setModalHex] = useState<{ cell: any; area: 'city' | 'settlement'; index: number } | null>(null);
   const [buildLoading, setBuildLoading] = useState(false);
 
-  // === ЗАЩИТА ОТ ГОНОК ЗАПРОСОВ (очередь — territory не обрываем) ===
   const refreshInFlightRef = useRef<Promise<void> | null>(null);
   const refreshQueuedRef = useRef(false);
   const refreshAbortRef = useRef<AbortController | null>(null);
@@ -1158,7 +1169,8 @@ export default function App() {
       window.removeEventListener('mouseup', onUp);
     };
   }, [draggingTh]);
-    useEffect(() => {
+
+  useEffect(() => {
     try {
       localStorage.setItem('tilePoints', JSON.stringify(tilePoints));
       localStorage.setItem('tilePointCount', String(tilePointCount));
@@ -1210,14 +1222,6 @@ export default function App() {
   }, [tileMode]);
 
   const [gridEditorMode, setGridEditorMode] = useState(false);
-    const [tileMode, setTileMode] = useState(false);
-  const [tilePoints, setTilePoints] = useState<{ x: number; y: number }[]>(() => {
-    try { const raw = localStorage.getItem('tilePoints'); return raw ? JSON.parse(raw) : []; } catch { return []; }
-  });
-  const [tilePointCount, setTilePointCount] = useState(() => {
-    try { const v = localStorage.getItem('tilePointCount'); return v ? Number(v) : 26; } catch { return 26; }
-  });
-  const [draggingTilePoint, setDraggingTilePoint] = useState<{ index: number; offsetX: number; offsetY: number } | null>(null);
   const [selectedHexKey, setSelectedHexKey] = useState<string | null>(null);
   const [hoveredHexKey, setHoveredHexKey] = useState<string | null>(null);
   const [defaultHexSize, setDefaultHexSize] = useState(() => {
@@ -1279,7 +1283,6 @@ export default function App() {
     if (saved) { setToken(saved); setStage('world'); }
   }, []);
 
-  // === АВТООБНОВЛЕНИЕ: единый refreshAll раз в 5 сек ===
   useEffect(() => {
     if (stage !== 'game' || !token) return;
     refreshAll();
@@ -1832,6 +1835,8 @@ export default function App() {
         setThEditorMode={setThEditorMode}
         gridEditorMode={gridEditorMode}
         setGridEditorMode={setGridEditorMode}
+        tileMode={tileMode}
+        setTileMode={setTileMode}
         isAdmin={isAdmin}
       />
 
@@ -2066,7 +2071,7 @@ export default function App() {
         );
       })()}
 
-            {enterModalType && (() => {
+      {enterModalType && (() => {
         const info = BUILDING_NAMES[enterModalType];
         const currentBuilding = enterModalBuildingId ? buildings.find(b => b.id === enterModalBuildingId) : undefined;
         const lvl = currentBuilding?.level ?? 1;
