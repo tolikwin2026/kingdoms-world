@@ -1539,50 +1539,16 @@ export default function App() {
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
-                                {tilePoints.length >= 3 && (
+                                                {tilePoints.length >= 3 && (
                   <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1, pointerEvents: 'none' }}>
                     <defs>
-                      <filter id="darkEarthFilter" x="-10%" y="-10%" width="120%" height="120%">
-                        {/* Крупный рельеф каменной/земляной поверхности */}
-                        <feTurbulence type="fractalNoise" baseFrequency="0.07 0.07" numOctaves="5" seed="11" result="heightMap" />
-                        <feDiffuseLighting in="heightMap" surfaceScale="2.4" diffuseConstant="1.1" lightingColor="#ffffff" result="lit">
-                          <feDistantLight azimuth="45" elevation="50" />
-                        </feDiffuseLighting>
-
-                        {/* Мелкая зернистость */}
-                        <feTurbulence type="fractalNoise" baseFrequency="0.35 0.35" numOctaves="3" seed="23" result="fineGrain" />
-                        <feColorMatrix in="fineGrain" type="matrix" values="
-                          0.7 0 0 0 0.45
-                          0.7 0 0 0 0.45
-                          0.7 0 0 0 0.45
-                          0 0 0 0 1" result="grayGrain" />
-
-                        {/* Смешиваем рельеф и мелкое зерно */}
-                        <feBlend in="lit" in2="grayGrain" mode="multiply" result="combined" />
-
-                        {/* Тёмно-коричневый цвет */}
-                        <feComponentTransfer in="combined" result="brown">
-                          <feFuncR type="linear" slope="0.42" intercept="0.11" />
-                          <feFuncG type="linear" slope="0.30" intercept="0.07" />
-                          <feFuncB type="linear" slope="0.20" intercept="0.04" />
-                        </feComponentTransfer>
-
-                        {/* Обрезаем строго по твоему контуру */}
-                        <feComposite in="brown" in2="SourceAlpha" operator="in" result="clipped" />
-
-                        {/* Тень по краю */}
-                        <feDropShadow in="clipped" dx="0" dy="3" stdDeviation="5" floodColor="#000" floodOpacity="0.55" />
-                      </filter>
+                      <pattern id="tileFloorPattern" width="256" height="256" patternUnits="userSpaceOnUse">
+                        <image href={tileFloorImg} x="0" y="0" width="256" height="256" preserveAspectRatio="none" />
+                      </pattern>
                     </defs>
-
                     <polygon
                       points={tilePoints.map(p => `${p.x},${p.y - 24}`).join(' ')}
-                      fill="#3b2a1d"
-                      filter="url(#darkEarthFilter)"
-                    />
-                    <polygon
-                      points={tilePoints.map(p => `${p.x},${p.y - 24}`).join(' ')}
-                      fill="none"
+                      fill="url(#tileFloorPattern)"
                       stroke="#4e3b27"
                       strokeWidth="3"
                       strokeLinejoin="round"
