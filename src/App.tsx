@@ -1538,28 +1538,41 @@ export default function App() {
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
-                                                {tilePoints.length >= 3 && (
+                               {tilePoints.length >= 3 && (
                   <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1, pointerEvents: 'none' }}>
                     <defs>
-                      <pattern id="medievalTilePattern" width="64" height="64" patternUnits="userSpaceOnUse">
-                        {/* основа */}
-                        <rect width="64" height="64" fill="#c2a674" />
-                        {/* тонкие швы-решётка (не толстые!) */}
-                        <rect x="0" y="0" width="64" height="1" fill="#8a6c40" opacity="0.45" />
-                        <rect x="0" y="0" width="1" height="64" fill="#8a6c40" opacity="0.45" />
-                        {/* внешний ромб */}
-                        <polygon points="32,5 59,32 32,59 5,32" fill="#b68752" stroke="#8c683b" strokeWidth="1.2" />
-                        {/* внутренний ромб */}
-                        <polygon points="32,15 49,32 32,49 15,32" fill="#cbaa74" stroke="#9e7a48" strokeWidth="1" />
-                        {/* круги в центре */}
-                        <circle cx="32" cy="32" r="9.5" fill="#a37646" stroke="#e2ca9a" strokeWidth="1" />
-                        <circle cx="32" cy="32" r="4.8" fill="#d6b886" stroke="#7a5a34" strokeWidth="1" />
-                        <circle cx="32" cy="32" r="1.6" fill="#6b4c26" />
-                        {/* лёгкая фактура */}
-                        <rect x="12" y="22" width="4" height="1.5" rx="0.7" fill="#6b4f2a" opacity="0.15" />
-                        <rect x="46" y="46" width="5" height="1.5" rx="0.7" fill="#6b4f2a" opacity="0.14" />
-                        <rect x="47" y="14" width="1.5" height="4" rx="0.7" fill="#fff2cc" opacity="0.18" />
-                        <rect x="18" y="48" width="1.5" height="4" rx="0.7" fill="#6b4f2a" opacity="0.13" />
+                      <pattern id="stoneTilePattern" width="120" height="120" patternUnits="userSpaceOnUse">
+                        {/* швы между камнями */}
+                        <rect width="120" height="120" fill="#7d6744" />
+
+                        {/* неровные камни */}
+                        <polygon points="15,8 45,12 52,35 38,55 12,48 5,28" fill="#bfa67b" stroke="#7d6744" strokeWidth="3" strokeLinejoin="round" />
+                        <polygon points="58,6 88,10 98,32 82,50 58,42 48,24" fill="#b39a6f" stroke="#7d6744" strokeWidth="3" strokeLinejoin="round" />
+                        <polygon points="102,8 118,15 115,45 96,55 86,35 94,16" fill="#c9b186" stroke="#7d6744" strokeWidth="3" strokeLinejoin="round" />
+
+                        <polygon points="6,54 35,58 48,78 36,102 10,98 2,76" fill="#b39a70" stroke="#7d6744" strokeWidth="3" strokeLinejoin="round" />
+                        <polygon points="42,52 72,48 88,68 78,92 52,96 36,78" fill="#c4ab80" stroke="#7d6744" strokeWidth="3" strokeLinejoin="round" />
+                        <polygon points="92,58 116,52 118,82 104,98 88,88 84,68" fill="#b0986e" stroke="#7d6744" strokeWidth="3" strokeLinejoin="round" />
+
+                        <polygon points="12,104 40,106 52,118 38,120 8,118" fill="#c7ae83" stroke="#7d6744" strokeWidth="3" strokeLinejoin="round" />
+                        <polygon points="56,100 84,98 96,112 82,120 54,118" fill="#bba277" stroke="#7d6744" strokeWidth="3" strokeLinejoin="round" />
+                        <polygon points="98,104 116,96 120,118 100,120" fill="#b39a6f" stroke="#7d6744" strokeWidth="3" strokeLinejoin="round" />
+
+                        {/* вставные камни в промежутках */}
+                        <polygon points="52,12 66,8 64,24 50,22" fill="#cbb389" stroke="#7d6744" strokeWidth="2.5" strokeLinejoin="round" />
+                        <polygon points="82,38 98,46 90,60 76,52" fill="#a68e64" stroke="#7d6744" strokeWidth="2.5" strokeLinejoin="round" />
+                        <polygon points="18,62 34,66 28,84 12,80" fill="#cbb48a" stroke="#7d6744" strokeWidth="2.5" strokeLinejoin="round" />
+                        <polygon points="64,68 80,64 84,82 68,86" fill="#ad956b" stroke="#7d6744" strokeWidth="2.5" strokeLinejoin="round" />
+                        <polygon points="44,96 58,92 60,108 46,110" fill="#c9b187" stroke="#7d6744" strokeWidth="2.5" strokeLinejoin="round" />
+                        <polygon points="92,94 108,88 112,104 96,108" fill="#c4ac82" stroke="#7d6744" strokeWidth="2.5" strokeLinejoin="round" />
+
+                        {/* мелкая фактура */}
+                        <circle cx="24" cy="26" r="2" fill="#8a7350" opacity="0.25" />
+                        <circle cx="70" cy="28" r="1.8" fill="#8a7350" opacity="0.22" />
+                        <circle cx="62" cy="74" r="2.2" fill="#8a7350" opacity="0.22" />
+                        <circle cx="102" cy="72" r="2" fill="#8a7350" opacity="0.25" />
+                        <circle cx="38" cy="82" r="1.6" fill="#e3cfa6" opacity="0.3" />
+                        <circle cx="80" cy="16" r="1.6" fill="#e3cfa6" opacity="0.28" />
                       </pattern>
                       <filter id="cobbleShadow">
                         <feDropShadow dx="0" dy="3" stdDeviation="5" floodColor="#000" floodOpacity="0.55" />
@@ -1567,8 +1580,8 @@ export default function App() {
                     </defs>
                     <polygon
                       points={tilePoints.map(p => `${p.x},${p.y - 24}`).join(' ')}
-                      fill="url(#medievalTilePattern)"
-                      stroke="#6d5330"
+                      fill="url(#stoneTilePattern)"
+                      stroke="#5c4a2e"
                       strokeWidth="4"
                       strokeLinejoin="round"
                       filter="url(#cobbleShadow)"
