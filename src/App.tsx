@@ -2078,6 +2078,47 @@ export default function App() {
               <p style={{ color: '#7ec8e3', fontSize: 12, marginBottom: 14 }}>Эффект: {getBuildingOutputText(enterModalType, lvl)}</p>
               <button onClick={() => setEnterModalType(null)} style={{ padding: '8px 18px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', cursor: 'pointer' }}>Закрыть</button>
             </div>
+                  {tileMode && (
+        <>
+          {tilePoints.map((p, i) => (
+            <div
+              key={i}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setDraggingTilePoint({ index: i, offsetX: e.clientX - p.x, offsetY: e.clientY - p.y });
+              }}
+              style={{
+                position: 'fixed',
+                left: p.x, top: p.y,
+                transform: 'translate(-50%, -50%)',
+                width: 20, height: 20,
+                borderRadius: '50%',
+                background: 'radial-gradient(circle at 35% 30%, #ffe08a, #c9972b 70%, #6b4f14)',
+                border: '2px solid #fff6c2',
+                boxShadow: '0 0 10px rgba(255,224,122,0.8), 0 2px 6px rgba(0,0,0,0.7)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 9, fontWeight: 700, color: '#1a1410',
+                fontFamily: 'Georgia, serif',
+                cursor: draggingTilePoint?.index === i ? 'grabbing' : 'grab',
+                zIndex: 500,
+                userSelect: 'none',
+              }}
+              title={`Точка ${i + 1} — тащи мышкой`}
+            >
+              {i + 1}
+            </div>
+          ))}
+
+          <div style={{ position: 'fixed', top: 60, left: '50%', transform: 'translateX(-50%)', zIndex: 600, background: 'rgba(20,14,8,0.95)', border: '2px solid #c9a227', borderRadius: 10, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'Georgia, serif', color: '#ffe07a', boxShadow: '0 0 20px rgba(255,224,122,0.4)' }}>
+            <span style={{ fontSize: 12, fontWeight: 700 }}>Точек: {tilePointCount}</span>
+            <button onClick={() => { const n = Math.max(10, tilePointCount - 1); setTilePointCount(n); setTilePoints(makePerimeterPoints(n)); }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>−</button>
+            <button onClick={() => { const n = Math.min(50, tilePointCount + 1); setTilePointCount(n); setTilePoints(makePerimeterPoints(n)); }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>+</button>
+            <button onClick={resetTilePoints} style={{ padding: '6px 12px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 12 }}>Сброс</button>
+            <button onClick={() => setTileMode(false)} style={{ padding: '6px 14px', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>Готово</button>
+          </div>
+        </>
+      )}
           </div>
         );
       })()}
