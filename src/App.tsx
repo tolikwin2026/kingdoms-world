@@ -1538,31 +1538,28 @@ export default function App() {
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
-                                {tilePoints.length >= 3 && (
+                                                {tilePoints.length >= 3 && (
                   <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1, pointerEvents: 'none' }}>
                     <defs>
-                      <pattern id="medievalTilePattern" width="100" height="100" patternUnits="userSpaceOnUse">
+                      <pattern id="medievalTilePattern" width="64" height="64" patternUnits="userSpaceOnUse">
                         {/* основа */}
-                        <rect width="100" height="100" fill="#b89a66" />
-                        {/* квадратная плита со швом */}
-                        <rect x="2" y="2" width="96" height="96" fill="#c6aa76" stroke="#6d5330" strokeWidth="4" />
-                        <rect x="6" y="6" width="88" height="88" fill="none" stroke="#dec595" strokeWidth="1.5" opacity="0.7" />
-                        {/* крупный ромб */}
-                        <polygon points="50,14 86,50 50,86 14,50" fill="#b2824d" stroke="#7a5932" strokeWidth="2.5" />
+                        <rect width="64" height="64" fill="#c2a674" />
+                        {/* тонкие швы-решётка (не толстые!) */}
+                        <rect x="0" y="0" width="64" height="1" fill="#8a6c40" opacity="0.45" />
+                        <rect x="0" y="0" width="1" height="64" fill="#8a6c40" opacity="0.45" />
+                        {/* внешний ромб */}
+                        <polygon points="32,5 59,32 32,59 5,32" fill="#b68752" stroke="#8c683b" strokeWidth="1.2" />
                         {/* внутренний ромб */}
-                        <polygon points="50,24 76,50 50,76 24,50" fill="#caa871" stroke="#8c683b" strokeWidth="2" />
+                        <polygon points="32,15 49,32 32,49 15,32" fill="#cbaa74" stroke="#9e7a48" strokeWidth="1" />
                         {/* круги в центре */}
-                        <circle cx="50" cy="50" r="15" fill="#9e6f3f" stroke="#e2ca9a" strokeWidth="1.5" />
-                        <circle cx="50" cy="50" r="7.5" fill="#d6b886" stroke="#785832" strokeWidth="1.5" />
-                        <circle cx="50" cy="50" r="2.5" fill="#6b4c26" />
-                        {/* узор на стыках плит */}
-                        <polygon points="0,11 11,0 22,11 11,22" fill="#8e6638" stroke="#5c4120" strokeWidth="2" />
-                        <polygon points="0,0 20,0 0,20" fill="#a37646" opacity="0.65" />
-                        {/* лёгкая каменная фактура */}
-                        <rect x="18" y="34" width="6" height="2" rx="1" fill="#6b4f2a" opacity="0.18" />
-                        <rect x="70" y="72" width="8" height="2" rx="1" fill="#6b4f2a" opacity="0.16" />
-                        <rect x="74" y="22" width="2" height="7" rx="1" fill="#fff2cc" opacity="0.18" />
-                        <rect x="28" y="76" width="2" height="6" rx="1" fill="#6b4f2a" opacity="0.15" />
+                        <circle cx="32" cy="32" r="9.5" fill="#a37646" stroke="#e2ca9a" strokeWidth="1" />
+                        <circle cx="32" cy="32" r="4.8" fill="#d6b886" stroke="#7a5a34" strokeWidth="1" />
+                        <circle cx="32" cy="32" r="1.6" fill="#6b4c26" />
+                        {/* лёгкая фактура */}
+                        <rect x="12" y="22" width="4" height="1.5" rx="0.7" fill="#6b4f2a" opacity="0.15" />
+                        <rect x="46" y="46" width="5" height="1.5" rx="0.7" fill="#6b4f2a" opacity="0.14" />
+                        <rect x="47" y="14" width="1.5" height="4" rx="0.7" fill="#fff2cc" opacity="0.18" />
+                        <rect x="18" y="48" width="1.5" height="4" rx="0.7" fill="#6b4f2a" opacity="0.13" />
                       </pattern>
                       <filter id="cobbleShadow">
                         <feDropShadow dx="0" dy="3" stdDeviation="5" floodColor="#000" floodOpacity="0.55" />
