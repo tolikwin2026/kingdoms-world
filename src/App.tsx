@@ -1160,6 +1160,14 @@ export default function App() {
   }, [draggingTh]);
 
   const [gridEditorMode, setGridEditorMode] = useState(false);
+    const [tileMode, setTileMode] = useState(false);
+  const [tilePoints, setTilePoints] = useState<{ x: number; y: number }[]>(() => {
+    try { const raw = localStorage.getItem('tilePoints'); return raw ? JSON.parse(raw) : []; } catch { return []; }
+  });
+  const [tilePointCount, setTilePointCount] = useState(() => {
+    try { const v = localStorage.getItem('tilePointCount'); return v ? Number(v) : 26; } catch { return 26; }
+  });
+  const [draggingTilePoint, setDraggingTilePoint] = useState<{ index: number; offsetX: number; offsetY: number } | null>(null);
   const [selectedHexKey, setSelectedHexKey] = useState<string | null>(null);
   const [hoveredHexKey, setHoveredHexKey] = useState<string | null>(null);
   const [defaultHexSize, setDefaultHexSize] = useState(() => {
