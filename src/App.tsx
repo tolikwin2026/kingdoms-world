@@ -8,6 +8,7 @@ import barbarianImg from './assets/barbarian.png';
 import orcImg from './assets/orc.png';
 import townhallImg from './assets/townhall.png';
 import cityBgHuman from './assets/bg-human.png';
+import tileFloorImg from './assets/tile-floor.png';
 
 // === СТЕНЫ ===
 import wallH from './assets/wall-h.png';
