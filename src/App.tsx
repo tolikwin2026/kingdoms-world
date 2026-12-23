@@ -1158,6 +1158,56 @@ export default function App() {
       window.removeEventListener('mouseup', onUp);
     };
   }, [draggingTh]);
+    useEffect(() => {
+    try {
+      localStorage.setItem('tilePoints', JSON.stringify(tilePoints));
+      localStorage.setItem('tilePointCount', String(tilePointCount));
+    } catch {}
+  }, [tilePoints, tilePointCount]);
+
+  useEffect(() => {
+    if (!draggingTilePoint) return;
+    const onMove = (e: MouseEvent) => {
+      setTilePoints(prev => {
+        const next = [...prev];
+        next[draggingTilePoint.index] = {
+          x: e.clientX - draggingTilePoint.offsetX,
+          y: e.clientY - draggingTilePoint.offsetY,
+        };
+        return next;
+      });
+    };
+    const onUp = () => setDraggingTilePoint(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [draggingTilePoint]);
+
+  const makePerimeterPoints = (count: number) => {
+    const w = typeof window !== 'undefined' ? window.innerWidth : 1200;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 800;
+    const cx = w / 2, cy = h / 2;
+    const rx = w / 2 - 60, ry = h / 2 - 60;
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count - Math.PI / 2;
+      pts.push({ x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry });
+    }
+    return pts;
+  };
+
+  const resetTilePoints = () => {
+    setTilePoints(makePerimeterPoints(tilePointCount));
+  };
+
+  useEffect(() => {
+    if (tileMode && tilePoints.length === 0) {
+      setTilePoints(makePerimeterPoints(tilePointCount));
+    }
+  }, [tileMode]);
 
   const [gridEditorMode, setGridEditorMode] = useState(false);
     const [tileMode, setTileMode] = useState(false);
