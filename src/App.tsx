@@ -1538,24 +1538,40 @@ export default function App() {
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
-                {tilePoints.length >= 3 && (
+                                {tilePoints.length >= 3 && (
                   <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1, pointerEvents: 'none' }}>
                     <defs>
-                      <pattern id="cobblePattern" width="40" height="40" patternUnits="userSpaceOnUse">
-                        <rect width="40" height="40" fill="#3a3a3a" />
-                        <rect x="1" y="1" width="18" height="18" rx="2" fill="#6b6b6b" stroke="#2a2a2a" strokeWidth="1.5" />
-                        <rect x="21" y="1" width="18" height="18" rx="2" fill="#5e5e5e" stroke="#2a2a2a" strokeWidth="1.5" />
-                        <rect x="1" y="21" width="18" height="18" rx="2" fill="#5e5e5e" stroke="#2a2a2a" strokeWidth="1.5" />
-                        <rect x="21" y="21" width="18" height="18" rx="2" fill="#707070" stroke="#2a2a2a" strokeWidth="1.5" />
+                      <pattern id="medievalTilePattern" width="100" height="100" patternUnits="userSpaceOnUse">
+                        {/* основа */}
+                        <rect width="100" height="100" fill="#b89a66" />
+                        {/* квадратная плита со швом */}
+                        <rect x="2" y="2" width="96" height="96" fill="#c6aa76" stroke="#6d5330" strokeWidth="4" />
+                        <rect x="6" y="6" width="88" height="88" fill="none" stroke="#dec595" strokeWidth="1.5" opacity="0.7" />
+                        {/* крупный ромб */}
+                        <polygon points="50,14 86,50 50,86 14,50" fill="#b2824d" stroke="#7a5932" strokeWidth="2.5" />
+                        {/* внутренний ромб */}
+                        <polygon points="50,24 76,50 50,76 24,50" fill="#caa871" stroke="#8c683b" strokeWidth="2" />
+                        {/* круги в центре */}
+                        <circle cx="50" cy="50" r="15" fill="#9e6f3f" stroke="#e2ca9a" strokeWidth="1.5" />
+                        <circle cx="50" cy="50" r="7.5" fill="#d6b886" stroke="#785832" strokeWidth="1.5" />
+                        <circle cx="50" cy="50" r="2.5" fill="#6b4c26" />
+                        {/* узор на стыках плит */}
+                        <polygon points="0,11 11,0 22,11 11,22" fill="#8e6638" stroke="#5c4120" strokeWidth="2" />
+                        <polygon points="0,0 20,0 0,20" fill="#a37646" opacity="0.65" />
+                        {/* лёгкая каменная фактура */}
+                        <rect x="18" y="34" width="6" height="2" rx="1" fill="#6b4f2a" opacity="0.18" />
+                        <rect x="70" y="72" width="8" height="2" rx="1" fill="#6b4f2a" opacity="0.16" />
+                        <rect x="74" y="22" width="2" height="7" rx="1" fill="#fff2cc" opacity="0.18" />
+                        <rect x="28" y="76" width="2" height="6" rx="1" fill="#6b4f2a" opacity="0.15" />
                       </pattern>
                       <filter id="cobbleShadow">
-                        <feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#000" floodOpacity="0.6" />
+                        <feDropShadow dx="0" dy="3" stdDeviation="5" floodColor="#000" floodOpacity="0.55" />
                       </filter>
                     </defs>
                     <polygon
                       points={tilePoints.map(p => `${p.x},${p.y - 24}`).join(' ')}
-                      fill="url(#cobblePattern)"
-                      stroke="#c9a227"
+                      fill="url(#medievalTilePattern)"
+                      stroke="#6d5330"
                       strokeWidth="4"
                       strokeLinejoin="round"
                       filter="url(#cobbleShadow)"
