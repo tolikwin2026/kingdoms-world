@@ -168,11 +168,11 @@ const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
 };
 
 const RESOURCE_NAMES: Record<string, string> = {
-  gold: 'Золото', wood: 'Дерево', stone: 'Камень', food: 'Еда', science: 'Наука', steel: 'Сталь',
+  gold: 'Золото', wood: 'Дерево', stone: 'Камень', food: 'Еда', science: 'Наука', steel: 'Сталь', population: 'Население',
 };
 
 const RESOURCE_ICONS: Record<string, string> = {
-  gold: iconGold, wood: iconWood, stone: iconStone, food: iconFood, steel: iconSteel, science: iconCrystal,
+  gold: iconGold, wood: iconWood, stone: iconStone, food: iconFood, steel: iconSteel, science: iconCrystal, population: iconPopulation,
 };
 
 async function api(path: string, method = 'GET', body?: any, token?: string) {
