@@ -1534,10 +1534,34 @@ export default function App() {
             ];
 
             return (
-              <div style={{
+                            <div style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
+                {tilePoints.length >= 3 && (
+                  <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1, pointerEvents: 'none' }}>
+                    <defs>
+                      <pattern id="cobblePattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                        <rect width="40" height="40" fill="#3a3a3a" />
+                        <rect x="1" y="1" width="18" height="18" rx="2" fill="#6b6b6b" stroke="#2a2a2a" strokeWidth="1.5" />
+                        <rect x="21" y="1" width="18" height="18" rx="2" fill="#5e5e5e" stroke="#2a2a2a" strokeWidth="1.5" />
+                        <rect x="1" y="21" width="18" height="18" rx="2" fill="#5e5e5e" stroke="#2a2a2a" strokeWidth="1.5" />
+                        <rect x="21" y="21" width="18" height="18" rx="2" fill="#707070" stroke="#2a2a2a" strokeWidth="1.5" />
+                      </pattern>
+                      <filter id="cobbleShadow">
+                        <feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#000" floodOpacity="0.6" />
+                      </filter>
+                    </defs>
+                    <polygon
+                      points={tilePoints.map(p => `${p.x},${p.y - 24}`).join(' ')}
+                      fill="url(#cobblePattern)"
+                      stroke="#c9a227"
+                      strokeWidth="4"
+                      strokeLinejoin="round"
+                      filter="url(#cobbleShadow)"
+                    />
+                  </svg>
+                )}
                 <div style={{ position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <div ref={gridRef} style={{ position: 'relative', width: gridW, height: gridH }}>
                     {grid.map((g, i) => {
