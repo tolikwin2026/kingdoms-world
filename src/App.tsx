@@ -2102,7 +2102,7 @@ export default function App() {
         );
       })()}
 
-                {enterModalType && (() => {
+                       {enterModalType && (() => {
             const info = BUILDING_NAMES[enterModalType];
             const currentBuilding = enterModalBuildingId ? buildings.find(b => b.id === enterModalBuildingId) : undefined;
             const lvl = currentBuilding?.level ?? 1;
@@ -2128,13 +2128,39 @@ export default function App() {
               incGold = Math.floor(incGold * raceMult('gold'));
               incWood = Math.floor(incWood * raceMult('wood'));
               incStone = Math.floor(incStone * raceMult('stone'));
+              incFood = Math.floor(incFood * raceMult('food'));
               incSteel = Math.floor(incSteel * raceMult('steel'));
+              incScience = Math.floor(incScience * raceMult('science'));
+
+              const storageLimit = city.storage_limit || 0;
+              const foodLimit = Math.floor(storageLimit * 0.3);
+              const steelLimit = Math.floor(storageLimit * 0.3);
+              const scienceLimit = storageLimit;
+
+              const calcRow = (current: number, limit: number, prod: number) => {
+                const over = limit > 0 && current >= limit;
+                const decay = over ? Math.ceil((current - limit) * 0.02) : 0;
+                const net = over ? -decay : prod;
+                return { current, limit, prod: over ? 0 : prod, decay, net, over };
+              };
+
+              const rows = [
+                { key: 'gold', name: 'Золото', icon: iconGold, ...calcRow(city.gold, storageLimit, incGold) },
+                { key: 'wood', name: 'Дерево', icon: iconWood, ...calcRow(city.wood, storageLimit, incWood) },
+                { key: 'stone', name: 'Камень', icon: iconStone, ...calcRow(city.stone, storageLimit, incStone) },
+                { key: 'food', name: 'Еда', icon: iconFood, ...calcRow(city.food, foodLimit, incFood) },
+                { key: 'steel', name: 'Сталь', icon: iconSteel, ...calcRow(city.steel || 0, steelLimit, incSteel) },
+                { key: 'science', name: 'Наука', icon: iconCrystal, ...calcRow(city.science, scienceLimit, incScience) },
+              ];
+
               const totalArmy = army.reduce((s, a) => s + a.count, 0);
-              const popOver = city.max_population > 0 && city.population > city.max_population;
+              const popOver = city.max_population > 0 && city.population >= city.max_population;
+              const popDecay = popOver ? Math.ceil((city.population - city.max_population) * 0.05) : 0;
+              const popNet = popOver ? -popDecay : (city.population < city.max_population ? 1 : 0);
 
               return (
                 <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 16, padding: '18px 22px', width: 'min(680px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 14, color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+                  <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 16, padding: '18px 22px', width: 'min(760px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 14, color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
                       <div style={{ width: 28 }} />
                       <h3 style={{ color: '#ffe07a', fontSize: 20, textAlign: 'center', margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
@@ -2144,46 +2170,72 @@ export default function App() {
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
-                      <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: 130, height: 130, objectFit: 'contain', filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.7))' }} />
+                      <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: 120, height: 120, objectFit: 'contain', filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.7))' }} />
                       <div style={{ textAlign: 'left' }}>
                         <div style={{ fontSize: 16, color: '#ffe07a', fontWeight: 700 }}>{city.name}</div>
                         <div style={{ fontSize: 13, color: '#a8d8b8', marginTop: 4 }}>Уровень города: {city.level}</div>
                         <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Построек в городе: {buildings.length}</div>
                         <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Войск всего: {totalArmy}</div>
+                        <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Лимит склада: {storageLimit}</div>
                       </div>
                     </div>
 
-                    <div style={{ background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14 }}>
-                        <span style={{ color: '#e8c547', fontWeight: 700 }}>Население</span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: popOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
-                          <img src={iconPopulation} alt="Население" style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                    {/* Отдельный блок населения */}
+                    <div style={{ background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <img src={iconPopulation} alt="Население" style={{ width: 22, height: 22, objectFit: 'contain' }} />
+                        <span style={{ color: '#e8c547', fontWeight: 700, fontSize: 15 }}>Население</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 14 }}>
+                        <span style={{ color: popOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
                           {city.population} / {city.max_population}
                         </span>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14 }}>
-                        <span style={{ color: '#e8c547', fontWeight: 700 }}>Лимит склада</span>
-                        <span style={{ color: '#d8c8a8' }}>{city.storage_limit}</span>
+                        <span style={{ color: popNet >= 0 ? '#7dff8a' : '#ff5a4a', fontWeight: 700 }}>
+                          {popNet >= 0 ? `+${popNet}` : popNet} / час
+                        </span>
+                        {popOver && (
+                          <span style={{ color: '#ffb0a0', fontSize: 12 }}>
+                            (переполнено, расхищение −{popDecay}/час)
+                          </span>
+                        )}
                       </div>
                     </div>
 
-                    <div style={{ background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '12px 14px' }}>
-                      <div style={{ fontSize: 14, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center' }}>Добыча в час</div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-                        {[
-                          { icon: iconGold, label: 'Золото', val: incGold },
-                          { icon: iconWood, label: 'Дерево', val: incWood },
-                          { icon: iconStone, label: 'Камень', val: incStone },
-                          { icon: iconFood, label: 'Еда', val: incFood },
-                          { icon: iconSteel, label: 'Сталь', val: incSteel },
-                          { icon: iconCrystal, label: 'Наука', val: incScience },
-                        ].map(({ icon, label, val }) => (
-                          <div key={label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: 'rgba(0,0,0,0.3)', borderRadius: 8, padding: '6px 8px' }}>
-                            <img src={icon} alt={label} style={{ width: 18, height: 18, objectFit: 'contain' }} />
-                            <span style={{ fontSize: 13, color: '#a8d8b8', fontWeight: 700 }}>+{val}</span>
-                          </div>
-                        ))}
-                      </div>
+                    {/* Таблица ресурсов */}
+                    <div style={{ background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '10px 14px', overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                        <thead>
+                          <tr style={{ color: '#e8c547', borderBottom: '1px solid #5c4522' }}>
+                            <th style={{ textAlign: 'left', padding: '6px 4px' }}>Ресурс</th>
+                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Запас / Лимит</th>
+                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Добыча</th>
+                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Расхищение</th>
+                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Итого в час</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rows.map(r => (
+                            <tr key={r.key} style={{ borderBottom: '1px solid #2a2018' }}>
+                              <td style={{ padding: '6px 4px', display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <img src={r.icon} alt={r.name} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                                <span style={{ color: '#f0e6d2' }}>{r.name}</span>
+                              </td>
+                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.over ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
+                                {Math.floor(r.current)} / {r.limit}
+                              </td>
+                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.prod > 0 ? '#7dff8a' : '#a89878' }}>
+                                {r.prod > 0 ? `+${r.prod}` : '0'}
+                              </td>
+                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.decay > 0 ? '#ff5a4a' : '#a89878' }}>
+                                {r.decay > 0 ? `−${r.decay}` : '0'}
+                              </td>
+                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.net >= 0 ? '#7dff8a' : '#ff5a4a', fontWeight: 700 }}>
+                                {r.net >= 0 ? `+${r.net}` : r.net}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
 
                     <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
@@ -2207,7 +2259,6 @@ export default function App() {
               </div>
             );
           })()}
-
       {tileMode && (
         <>
           {tilePoints.map((p, i) => (
