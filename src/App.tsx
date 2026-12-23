@@ -1539,16 +1539,18 @@ export default function App() {
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
-                                {tilePoints.length >= 3 && (
+                                  {tilePoints.length >= 3 && (
                   <div
                     style={{
                       position: 'absolute',
                       inset: 0,
                       zIndex: 1,
                       pointerEvents: 'none',
+                      backgroundColor: '#5a4632',
                       backgroundImage: `url(${tileFloorImg})`,
                       backgroundRepeat: 'repeat',
-                      backgroundSize: '256px 256px',
+                      backgroundSize: '64px 64px',
+                      backgroundBlendMode: 'multiply',
                       backgroundPosition: 'center',
                       clipPath: `polygon(${tilePoints.map(p => `${p.x}px ${p.y - 24}px`).join(', ')})`,
                       WebkitClipPath: `polygon(${tilePoints.map(p => `${p.x}px ${p.y - 24}px`).join(', ')})`,
