@@ -756,7 +756,7 @@ function GameBottomPanel({
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 8 }}>
         {smallBtn('Редактор ратуши', '🏰', () => { setThEditorMode(!thEditorMode); setGridEditorMode(false); }, thEditorMode)}
         {smallBtn('Редактор сетки', '▦', () => { setGridEditorMode(!gridEditorMode); setThEditorMode(false); }, gridEditorMode)}
-
+        {smallBtn('Разметка плитки', '⬡', () => { setTileMode(!tileMode); setThEditorMode(false); setGridEditorMode(false); }, tileMode)}
         {bigBtn('Миссии', imgIcon(iconBtnMissions, 'Миссии', 52), () => onNav('missions'))}
         {bigBtn('Магазин', imgIcon(iconBtnShop, 'Магазин', 52), () => onNav('shop'))}
         {bigBtn('Наука', imgIcon(iconBtnScience, 'Наука', 52), () => onNav('science'))}
