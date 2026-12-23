@@ -1673,21 +1673,13 @@ export default function App() {
                       );
                     })}
 
-                    <div
+                                        <div
                       data-building-trigger="true"
                       onMouseDown={(e) => {
                         if (!thEditorMode) return;
                         e.preventDefault();
                         e.stopPropagation();
                         setDraggingTh({ startX: e.clientX - thX, startY: e.clientY - thY });
-                      }}
-                      onClick={(e) => {
-                        if (thEditorMode || gridEditorMode) return;
-                        e.stopPropagation();
-                        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                        const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
-                        const th = buildings.find(x => x.type === 'townhall');
-                        setRadialBuilding({ type: 'townhall', level: th?.level ?? 1, x: pos.x, y: pos.y, buildingId: th?.id ?? 0 });
                       }}
                       title="Ратуша"
                       style={{
@@ -1696,9 +1688,9 @@ export default function App() {
                         top: `calc(50% + ${thY}px)`,
                         transform: 'translate(-50%, -50%)',
                         width: thSize, height: thSize,
-                        cursor: thEditorMode ? 'grab' : 'pointer',
-                        zIndex: thEditorMode ? 100 : 0,
-                        pointerEvents: gridEditorMode ? 'none' : 'auto',
+                        cursor: thEditorMode ? 'grab' : 'default',
+                        zIndex: thEditorMode ? 100 : 15,
+                        pointerEvents: thEditorMode ? 'auto' : 'none',
                         outline: 'none',
                         border: 'none',
                         userSelect: 'none',
@@ -1708,6 +1700,29 @@ export default function App() {
                       <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(28, Math.round(thSize * 0.2)), color: '#fff', fontWeight: 700, textShadow: '0 2px 6px rgba(0,0,0,0.95)', pointerEvents: 'none', zIndex: 2 }}>
                         {buildings.find(x => x.type === 'townhall')?.level ?? 1}
                       </span>
+
+                      {!thEditorMode && !gridEditorMode && (
+                        <div
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                            const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                            const th = buildings.find(x => x.type === 'townhall');
+                            setRadialBuilding({ type: 'townhall', level: th?.level ?? 1, x: pos.x, y: pos.y, buildingId: th?.id ?? 0 });
+                          }}
+                          style={{
+                            position: 'absolute',
+                            left: '50%',
+                            top: '50%',
+                            transform: 'translate(-50%, -50%)',
+                            width: '55%',
+                            height: '55%',
+                            cursor: 'pointer',
+                            pointerEvents: 'auto',
+                            zIndex: 3,
+                          }}
+                        />
+                      )}
                     </div>
                   </div>
                 </div>
