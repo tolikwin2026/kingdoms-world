@@ -1539,7 +1539,7 @@ export default function App() {
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
-                                {tilePoints.length >= 3 && (
+                              {tilePoints.length >= 3 && (
                   <div
                     style={{
                       position: 'absolute',
@@ -1555,6 +1555,141 @@ export default function App() {
                     }}
                   />
                 )}
+
+                <style>{`
+                  @keyframes cartMoveLtoR {
+                    0% { left: -140px; }
+                    100% { left: calc(100% + 40px); }
+                  }
+                  @keyframes cartMoveRtoL {
+                    0% { left: calc(100% + 40px); }
+                    100% { left: -140px; }
+                  }
+                  @keyframes cartBounce {
+                    0%, 100% { transform: translateY(0px) rotate(-1deg); }
+                    25% { transform: translateY(-2.5px) rotate(0.8deg); }
+                    50% { transform: translateY(1px) rotate(1.2deg); }
+                    75% { transform: translateY(-1.5px) rotate(-0.6deg); }
+                  }
+                `}</style>
+
+                {/* Нижняя дорога: слева направо */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '78%',
+                    left: '-140px',
+                    zIndex: 1,
+                    pointerEvents: 'none',
+                    animation: 'cartMoveLtoR 55s linear infinite',
+                  }}
+                >
+                  <div style={{ animation: 'cartBounce 1.8s ease-in-out infinite', transformOrigin: 'center bottom' }}>
+                    <svg width="116" height="72" viewBox="0 0 120 76" fill="none">
+                      <ellipse cx="60" cy="70" rx="54" ry="5" fill="rgba(0,0,0,0.35)" />
+                      <g>
+                        <path d="M96 36 C102 38, 104 46, 100 52" stroke="#4a2d18" strokeWidth="3" strokeLinecap="round" />
+                        <path d="M94 50 L93 66 L90 66" stroke="#6b4226" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M100 50 L101 66 L104 66" stroke="#4a2d18" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <ellipse cx="99" cy="43" rx="11" ry="7" fill="#7a4e2d" stroke="#3f2512" strokeWidth="1.5" />
+                        <path d="M106 41 L112 28 L116 30 L111 44 Z" fill="#7a4e2d" stroke="#3f2512" strokeWidth="1.5" strokeLinejoin="round" />
+                        <path d="M111 27 L118 25 L117 31 L112 32 Z" fill="#8a5a36" stroke="#3f2512" strokeWidth="1.5" strokeLinejoin="round" />
+                        <path d="M112 26 L113 21 L115 25" fill="#7a4e2d" stroke="#3f2512" strokeWidth="1.2" />
+                        <circle cx="114.5" cy="27.5" r="1" fill="#1a0f08" />
+                        <path d="M106 39 C108 34, 110 30, 112 27" stroke="#2e1a0c" strokeWidth="2.5" strokeLinecap="round" />
+                        <path d="M104 49 L106 65 L109 65" stroke="#6b4226" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M108 47 L112 63 L115 63" stroke="#4a2d18" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M74 45 L95 43" stroke="#3b2310" strokeWidth="2.5" />
+                        <path d="M74 49 L95 48" stroke="#3b2310" strokeWidth="2.5" />
+                        <path d="M107 36 L111 44" stroke="#c9a227" strokeWidth="1.5" />
+                      </g>
+                      <g>
+                        <rect x="14" y="35" width="62" height="18" rx="2" fill="#7c4b27" stroke="#3d210d" strokeWidth="2" />
+                        <line x1="16" y1="41" x2="74" y2="41" stroke="#4d2c14" strokeWidth="1.2" />
+                        <line x1="16" y1="47" x2="74" y2="47" stroke="#4d2c14" strokeWidth="1.2" />
+                        <path d="M18 36 C20 16, 34 8, 45 8 C56 8, 70 16, 72 36 Z" fill="#e6d4a8" stroke="#7a6540" strokeWidth="2" />
+                        <path d="M45 8 L45 36" stroke="#c2ab78" strokeWidth="1.5" />
+                        <path d="M34 11 C32 20, 31 28, 31 36" stroke="#c2ab78" strokeWidth="1.5" />
+                        <path d="M56 11 C58 20, 59 28, 59 36" stroke="#c2ab78" strokeWidth="1.5" />
+                        <path d="M18 36 L72 36" stroke="#5a3b1e" strokeWidth="2.5" />
+                        <rect x="74" y="39" width="8" height="10" rx="1" fill="#5e3518" stroke="#3d210d" strokeWidth="1.5" />
+                      </g>
+                      <g>
+                        <circle cx="30" cy="57" r="11" fill="#2b190c" stroke="#6b4226" strokeWidth="3" />
+                        <circle cx="30" cy="57" r="3" fill="#c9a227" />
+                        <line x1="30" y1="46" x2="30" y2="68" stroke="#6b4226" strokeWidth="1.8" />
+                        <line x1="19" y1="57" x2="41" y2="57" stroke="#6b4226" strokeWidth="1.8" />
+                        <line x1="22" y1="49" x2="38" y2="65" stroke="#6b4226" strokeWidth="1.8" />
+                        <line x1="38" y1="49" x2="22" y2="65" stroke="#6b4226" strokeWidth="1.8" />
+                        <circle cx="62" cy="58" r="10" fill="#2b190c" stroke="#6b4226" strokeWidth="3" />
+                        <circle cx="62" cy="58" r="2.8" fill="#c9a227" />
+                        <line x1="62" y1="48" x2="62" y2="68" stroke="#6b4226" strokeWidth="1.8" />
+                        <line x1="52" y1="58" x2="72" y2="58" stroke="#6b4226" strokeWidth="1.8" />
+                        <line x1="55" y1="51" x2="69" y2="65" stroke="#6b4226" strokeWidth="1.8" />
+                        <line x1="69" y1="51" x2="55" y2="65" stroke="#6b4226" strokeWidth="1.8" />
+                      </g>
+                    </svg>
+                  </div>
+                </div>
+
+                {/* Верхняя дорога: справа налево */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '22%',
+                    left: 'calc(100% + 40px)',
+                    zIndex: 1,
+                    pointerEvents: 'none',
+                    animation: 'cartMoveRtoL 55s linear infinite',
+                  }}
+                >
+                  <div style={{ animation: 'cartBounce 1.9s ease-in-out infinite', transformOrigin: 'center bottom' }}>
+                    <svg width="106" height="66" viewBox="0 0 120 76" fill="none" style={{ transform: 'scaleX(-1)' }}>
+                      <ellipse cx="60" cy="70" rx="54" ry="5" fill="rgba(0,0,0,0.35)" />
+                      <g>
+                        <path d="M96 36 C102 38, 104 46, 100 52" stroke="#4a2d18" strokeWidth="3" strokeLinecap="round" />
+                        <path d="M94 50 L93 66 L90 66" stroke="#6b4226" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M100 50 L101 66 L104 66" stroke="#4a2d18" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <ellipse cx="99" cy="43" rx="11" ry="7" fill="#7a4e2d" stroke="#3f2512" strokeWidth="1.5" />
+                        <path d="M106 41 L112 28 L116 30 L111 44 Z" fill="#7a4e2d" stroke="#3f2512" strokeWidth="1.5" strokeLinejoin="round" />
+                        <path d="M111 27 L118 25 L117 31 L112 32 Z" fill="#8a5a36" stroke="#3f2512" strokeWidth="1.5" strokeLinejoin="round" />
+                        <path d="M112 26 L113 21 L115 25" fill="#7a4e2d" stroke="#3f2512" strokeWidth="1.2" />
+                        <circle cx="114.5" cy="27.5" r="1" fill="#1a0f08" />
+                        <path d="M106 39 C108 34, 110 30, 112 27" stroke="#2e1a0c" strokeWidth="2.5" strokeLinecap="round" />
+                        <path d="M104 49 L106 65 L109 65" stroke="#6b4226" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M108 47 L112 63 L115 63" stroke="#4a2d18" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M74 45 L95 43" stroke="#3b2310" strokeWidth="2.5" />
+                        <path d="M74 49 L95 48" stroke="#3b2310" strokeWidth="2.5" />
+                        <path d="M107 36 L111 44" stroke="#c9a227" strokeWidth="1.5" />
+                      </g>
+                      <g>
+                        <rect x="14" y="35" width="62" height="18" rx="2" fill="#7c4b27" stroke="#3d210d" strokeWidth="2" />
+                        <line x1="16" y1="41" x2="74" y2="41" stroke="#4d2c14" strokeWidth="1.2" />
+                        <line x1="16" y1="47" x2="74" y2="47" stroke="#4d2c14" strokeWidth="1.2" />
+                        <path d="M18 36 C20 16, 34 8, 45 8 C56 8, 70 16, 72 36 Z" fill="#e6d4a8" stroke="#7a6540" strokeWidth="2" />
+                        <path d="M45 8 L45 36" stroke="#c2ab78" strokeWidth="1.5" />
+                        <path d="M34 11 C32 20, 31 28, 31 36" stroke="#c2ab78" strokeWidth="1.5" />
+                        <path d="M56 11 C58 20, 59 28, 59 36" stroke="#c2ab78" strokeWidth="1.5" />
+                        <path d="M18 36 L72 36" stroke="#5a3b1e" strokeWidth="2.5" />
+                        <rect x="74" y="39" width="8" height="10" rx="1" fill="#5e3518" stroke="#3d210d" strokeWidth="1.5" />
+                      </g>
+                      <g>
+                        <circle cx="30" cy="57" r="11" fill="#2b190c" stroke="#6b4226" strokeWidth="3" />
+                        <circle cx="30" cy="57" r="3" fill="#c9a227" />
+                        <line x1="30" y1="46" x2="30" y2="68" stroke="#6b4226" strokeWidth="1.8" />
+                        <line x1="19" y1="57" x2="41" y2="57" stroke="#6b4226" strokeWidth="1.8" />
+                        <line x1="22" y1="49" x2="38" y2="65" stroke="#6b4226" strokeWidth="1.8" />
+                        <line x1="38" y1="49" x2="22" y2="65" stroke="#6b4226" strokeWidth="1.8" />
+                        <circle cx="62" cy="58" r="10" fill="#2b190c" stroke="#6b4226" strokeWidth="3" />
+                        <circle cx="62" cy="58" r="2.8" fill="#c9a227" />
+                        <line x1="62" y1="48" x2="62" y2="68" stroke="#6b4226" strokeWidth="1.8" />
+                        <line x1="52" y1="58" x2="72" y2="58" stroke="#6b4226" strokeWidth="1.8" />
+                        <line x1="55" y1="51" x2="69" y2="65" stroke="#6b4226" strokeWidth="1.8" />
+                        <line x1="69" y1="51" x2="55" y2="65" stroke="#6b4226" strokeWidth="1.8" />
+                      </g>
+                    </svg>
+                  </div>
+                </div>
                 <div style={{ position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <div ref={gridRef} style={{ position: 'relative', width: gridW, height: gridH }}>
                     {grid.map((g, i) => {
