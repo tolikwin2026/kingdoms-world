@@ -1405,40 +1405,6 @@ export default function App() {
   return (
     <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
 
-      {tilePoints.length >= 3 && (
-        <svg
-          style={{
-            position: 'fixed',
-            inset: 0,
-            width: '100vw',
-            height: '100vh',
-            zIndex: 4,
-            pointerEvents: 'none',
-          }}
-        >
-          <defs>
-            <pattern id="cobblePattern" width="40" height="40" patternUnits="userSpaceOnUse">
-              <rect width="40" height="40" fill="#3a3a3a" />
-              <rect x="1" y="1" width="18" height="18" rx="2" fill="#6b6b6b" stroke="#2a2a2a" strokeWidth="1.5" />
-              <rect x="21" y="1" width="18" height="18" rx="2" fill="#5e5e5e" stroke="#2a2a2a" strokeWidth="1.5" />
-              <rect x="1" y="21" width="18" height="18" rx="2" fill="#5e5e5e" stroke="#2a2a2a" strokeWidth="1.5" />
-              <rect x="21" y="21" width="18" height="18" rx="2" fill="#707070" stroke="#2a2a2a" strokeWidth="1.5" />
-            </pattern>
-            <filter id="cobbleShadow">
-              <feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#000" floodOpacity="0.6" />
-            </filter>
-          </defs>
-          <polygon
-            points={tilePoints.map(p => `${p.x},${p.y}`).join(' ')}
-            fill="url(#cobblePattern)"
-            stroke="#c9a227"
-            strokeWidth="4"
-            strokeLinejoin="round"
-            filter="url(#cobbleShadow)"
-          />
-        </svg>
-      )}
-
       {view !== 'map' && (
         <div style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px 10px', gap: 6, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderBottom: '2px solid #c9a227', boxShadow: '0 4px 16px rgba(0,0,0,0.6)', height: 24, boxSizing: 'border-box', overflow: 'hidden' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flex: 1 }}>
@@ -1486,7 +1452,7 @@ export default function App() {
       )}
 
       {view === 'city' && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 6, pointerEvents: 'none' }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
           {wallObjects.map(obj => {
             const isGate = obj.type === 'gate';
             const gateIsOpen = gateState === 'open' || gateState === 'closing';
@@ -1526,8 +1492,8 @@ export default function App() {
         </div>
       )}
 
-      <div style={{ position: 'relative', zIndex: 7, height: view !== 'map' ? 'calc(100vh - 24px)' : '100vh', display: 'flex' }}>
-        <div style={{ flex: 1, position: 'relative', overflow: 'hidden', zIndex: 7 }}>
+      <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 24px)' : '100vh', display: 'flex' }}>
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (() => {
             const COLS = 9, ROWS = 7;
