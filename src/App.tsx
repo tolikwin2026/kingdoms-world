@@ -10,6 +10,9 @@ import orcImg from './assets/orc.png';
 import townhallImg from './assets/townhall.png';
 import cityBgHuman from './assets/bg-human.png';
 import tileFloorImg from './assets/tile-floor.png';
+import panelMainImg from './assets/panel-main.png';
+import frameClockImg from './assets/frame-clock.png';
+import frameAdminImg from './assets/frame-admin.png';
 
 // === СТЕНЫ ===
 import wallH from './assets/wall-h.png';
@@ -1014,7 +1017,7 @@ function BuildingRadialMenu({
     </div>
   );
 }
-function ArmyBar({ army }: { army: Army[] }) {
+export function ArmyBar({ army }: { army: Army[] }) {
   const [notice, setNotice] = useState<string | null>(null);
 
   const getCount = (type: string) => {
@@ -1255,6 +1258,492 @@ function ArmyBar({ army }: { army: Army[] }) {
             }}
           >
             <div style={{ fontSize: 15, color: '#ffe07a', fontWeight: 700 }}>Армия</div>
+            <div style={{ fontSize: 13, color: '#d8c8a8' }}>{notice}</div>
+            <button
+              onClick={() => setNotice(null)}
+              style={{
+                alignSelf: 'center',
+                padding: '7px 26px',
+                background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+                color: '#1a1410',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              ОК
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
+
+function GraphicBottomPanel({
+  army, view, setView, isAdmin, onLogout,
+  thEditorMode, setThEditorMode,
+  gridEditorMode, setGridEditorMode,
+  tileMode, setTileMode,
+  now, selectedRegion, setSelectedRegion, ownRegion, totalRegions,
+}: any) {
+  const [notice, setNotice] = useState<string | null>(null);
+  const [editorsOpen, setEditorsOpen] = useState(false);
+
+  const getCount = (type: string) => {
+    const row = army?.find((a: any) => (a.unit_type as string) === type);
+    return row ? row.count : 0;
+  };
+
+  const Hotspot = ({ left, top, width, height, onClick, title, children, active }: any) => {
+    const [hov, setHov] = useState(false);
+    return (
+      <button
+        onClick={onClick}
+        onMouseEnter={() => setHov(true)}
+        onMouseLeave={() => setHov(false)}
+        title={title}
+        style={{
+          position: 'absolute',
+          left: `${left}%`,
+          top: `${top}%`,
+          width: `${width}%`,
+          height: `${height}%`,
+          backgroundColor: hov ? 'rgba(255,224,122,0.18)' : 'transparent',
+          border: hov ? '1.5px solid rgba(255,224,122,0.75)' : '1px solid transparent',
+          borderRadius: 6,
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'flex-end',
+          justifyContent: 'center',
+          padding: 0,
+          boxShadow: active ? 'inset 0 0 16px rgba(126,200,227,0.65)' : 'none',
+          transition: 'background 0.15s ease, border-color 0.15s ease',
+        }}
+      >
+        {children}
+      </button>
+    );
+  };
+
+  const unitSlots = [
+    { left: 24.3, name: 'Служитель', type: 'servants' },
+    { left: 34.8, name: 'Пехота', type: 'warrior' },
+    { left: 45.4, name: 'Всадник', type: 'cavalry' },
+    { left: 56.0, name: 'Летающий', type: 'sky' },
+    { left: 66.6, name: 'Стрелок', type: 'archer' },
+    { left: 77.2, name: 'Монах', type: 'monk' },
+  ];
+
+  return (
+    <>
+      {/* Фон-подложка, скрывающая старую нижнюю панель */}
+      <div
+        style={{
+          position: 'fixed',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 'clamp(200px, 26vh, 290px)',
+          zIndex: 305,
+          background: 'linear-gradient(180deg, rgba(18,13,8,0) 0%, rgba(18,13,8,0.9) 30%, #120d08 100%)',
+          pointerEvents: 'none',
+        }}
+      />
+
+      {/* Кнопка Админ в рамке */}
+      {isAdmin && (
+        <button
+          onClick={() => setView('admin')}
+          title="Панель администратора"
+          style={{
+            position: 'fixed',
+            left: 12,
+            bottom: 12,
+            width: 'clamp(52px, 4.5vw, 66px)',
+            height: 'clamp(52px, 4.5vw, 66px)',
+            backgroundImage: `url(${frameAdminImg})`,
+            backgroundSize: '100% 100%',
+            backgroundRepeat: 'no-repeat',
+            backgroundColor: 'transparent',
+            border: 'none',
+            cursor: 'pointer',
+            padding: 0,
+            zIndex: 325,
+            filter: view === 'admin' ? 'drop-shadow(0 0 10px #ffe07a)' : 'drop-shadow(0 3px 6px rgba(0,0,0,0.8))',
+          }}
+        />
+      )}
+
+      {/* Часы в рамке */}
+      <div
+        title="Время сервера"
+        style={{
+          position: 'fixed',
+          left: isAdmin ? 'clamp(72px, 5.6vw, 88px)' : 12,
+          bottom: 16,
+          width: 'clamp(170px, 14vw, 230px)',
+          aspectRatio: '2048 / 468',
+          backgroundImage: `url(${frameClockImg})`,
+          backgroundSize: '100% 100%',
+          backgroundRepeat: 'no-repeat',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 325,
+          pointerEvents: 'none',
+        }}
+      >
+        <span
+          style={{
+            color: '#fff6cc',
+            fontFamily: 'Georgia, serif',
+            fontWeight: 800,
+            fontSize: 'clamp(12px, 1.05vw, 15px)',
+            textShadow: '0 2px 4px rgba(0,0,0,0.95)',
+            letterSpacing: '0.03em',
+            marginTop: '-2%',
+          }}
+        >
+          {formatClock(now)}
+        </span>
+      </div>
+
+      {/* Сама панель */}
+      <div
+        style={{
+          position: 'fixed',
+          bottom: 4,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          width: 'min(56vw, 780px)',
+          aspectRatio: '2048 / 653',
+          zIndex: 320,
+          backgroundImage: `url(${panelMainImg})`,
+          backgroundSize: '100% 100%',
+          backgroundRepeat: 'no-repeat',
+          filter: 'drop-shadow(0 6px 18px rgba(0,0,0,0.85))',
+          fontFamily: 'Georgia, serif',
+        }}
+      >
+        {/* 1. Герой (Король) */}
+        <Hotspot
+          left={10.4} top={17} width={13.4} height={48}
+          title="Герой"
+          onClick={() => setNotice('Герой — раздел скоро появится в игре.')}
+        />
+
+        {/* 2–7. Войска */}
+        {unitSlots.map((u) => {
+          const cnt = getCount(u.type);
+          return (
+            <Hotspot
+              key={u.type}
+              left={u.left} top={21} width={10.0} height={43}
+              title={`${u.name} (${cnt})`}
+              onClick={() => setNotice(`${u.name}: ${cnt} чел.`)}
+            >
+              {cnt > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    bottom: '4%',
+                    right: '4%',
+                    fontSize: 'clamp(9px, 0.85vw, 13px)',
+                    fontWeight: 800,
+                    color: '#fff',
+                    textShadow: '0 1px 3px #000, 0 0 4px #000',
+                    lineHeight: 1,
+                    pointerEvents: 'none',
+                  }}
+                >
+                  {cnt}
+                </span>
+              )}
+            </Hotspot>
+          );
+        })}
+
+        {/* 8. Домик — Убежище */}
+        <Hotspot
+          left={88.2} top={22} width={6.6} height={18}
+          title="Убежище"
+          onClick={() => setNotice('Убежище — раздел скоро появится в игре.')}
+        />
+
+        {/* 9. Рукопожатие — Подмога */}
+        <Hotspot
+          left={88.2} top={42} width={6.6} height={18}
+          title="Подмога"
+          onClick={() => setNotice('Подмога — раздел скоро появится в игре.')}
+        />
+
+        {/* 10. Сетка — Редактор сетки */}
+        <Hotspot
+          left={10.3} top={67.5} width={6.8} height={18}
+          title="Редактор сетки"
+          active={gridEditorMode}
+          onClick={() => {
+            setGridEditorMode(!gridEditorMode);
+            setThEditorMode(false);
+            setTileMode(false);
+          }}
+        />
+
+        {/* 11. Кубок — Рейтинг */}
+        <Hotspot
+          left={17.5} top={67.5} width={6.2} height={18}
+          title="Рейтинг и достижения"
+          onClick={() => setNotice('Рейтинг и достижения — скоро.')}
+        />
+
+        {/* 12. Конверт — Сообщения */}
+        <Hotspot
+          left={28.2} top={67.5} width={7.0} height={18}
+          title="Сообщения"
+          onClick={() => setNotice('Сообщения — скоро.')}
+        />
+
+        {/* 13. Свиток — Миссии */}
+        <Hotspot
+          left={35.6} top={67.5} width={7.0} height={18}
+          title="Миссии"
+          onClick={() => setNotice('Миссии — скоро.')}
+        />
+
+        {/* 14. Лавка — Магазин */}
+        <Hotspot
+          left={43.0} top={67.5} width={7.0} height={18}
+          title="Магазин"
+          onClick={() => setNotice('Магазин — скоро.')}
+        />
+
+        {/* 15. Колба — Наука */}
+        <Hotspot
+          left={50.4} top={67.5} width={7.0} height={18}
+          title="Наука"
+          onClick={() => setNotice('Наука — скоро.')}
+        />
+
+        {/* 16. Карта — Карта мира / В город */}
+        <Hotspot
+          left={57.8} top={67.5} width={7.0} height={18}
+          title={view === 'map' ? 'В город' : 'Карта мира'}
+          active={view === 'map'}
+          onClick={() => setView(view === 'map' ? 'city' : 'map')}
+        />
+
+        {/* 17. Шестерёнка — Редакторы */}
+        <Hotspot
+          left={74.2} top={67.5} width={6.8} height={18}
+          title="Редакторы / Настройки"
+          active={thEditorMode || gridEditorMode || tileMode}
+          onClick={() => setEditorsOpen(true)}
+        />
+
+        {/* 18. Выход */}
+        <Hotspot
+          left={81.6} top={67.5} width={6.8} height={18}
+          title="Выйти из игры"
+          onClick={onLogout}
+        />
+      </div>
+
+      {/* Если открыта карта — кнопка возврата в город и мини-карта */}
+      {view === 'map' && (
+        <>
+          <button
+            onClick={() => setView('city')}
+            style={{
+              position: 'fixed',
+              top: 54,
+              left: 16,
+              zIndex: 325,
+              padding: '8px 16px',
+              background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+              color: '#1a1410',
+              border: '2px solid #ffe9a0',
+              borderRadius: 10,
+              fontFamily: 'Georgia, serif',
+              fontWeight: 800,
+              fontSize: 14,
+              cursor: 'pointer',
+              boxShadow: '0 4px 14px rgba(0,0,0,0.7)',
+            }}
+          >
+            🏰 В город
+          </button>
+
+          <div
+            style={{
+              position: 'fixed',
+              left: 16,
+              bottom: 270,
+              zIndex: 320,
+              background: 'rgba(20,14,8,0.9)',
+              border: '2px solid #c9a227',
+              borderRadius: 10,
+              padding: 8,
+              boxShadow: '0 6px 18px rgba(0,0,0,0.8)',
+            }}
+          >
+            <MiniMap
+              selectedRegion={selectedRegion}
+              ownRegion={ownRegion}
+              onPick={(idx: number) => setSelectedRegion(idx)}
+              cellSize={26}
+            />
+          </div>
+        </>
+      )}
+
+      {/* Меню редакторов */}
+      {editorsOpen && createPortal(
+        <div
+          onClick={() => setEditorsOpen(false)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 999999,
+            background: 'rgba(0,0,0,0.72)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(340px, 92vw)',
+              background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+              border: '2px solid #c9a227',
+              borderRadius: 12,
+              padding: '16px 18px',
+              color: '#f0e6d2',
+              fontFamily: 'Georgia, serif',
+              display: 'flex', flexDirection: 'column', gap: 10,
+              boxShadow: '0 12px 40px rgba(0,0,0,0.9)',
+            }}
+          >
+            <div style={{ fontSize: 16, color: '#ffe07a', fontWeight: 700, textAlign: 'center', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
+              ⚙ Редакторы и настройки
+            </div>
+
+            <button
+              onClick={() => {
+                setThEditorMode(!thEditorMode);
+                setGridEditorMode(false);
+                setTileMode(false);
+                setEditorsOpen(false);
+              }}
+              style={{
+                padding: '10px 14px',
+                background: thEditorMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#2a1d10',
+                color: thEditorMode ? '#1a1410' : '#ffe07a',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              🏰 Редактор ратуши {thEditorMode ? '✓' : ''}
+            </button>
+
+            <button
+              onClick={() => {
+                setGridEditorMode(!gridEditorMode);
+                setThEditorMode(false);
+                setTileMode(false);
+                setEditorsOpen(false);
+              }}
+              style={{
+                padding: '10px 14px',
+                background: gridEditorMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#2a1d10',
+                color: gridEditorMode ? '#1a1410' : '#ffe07a',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              ▦ Редактор сетки {gridEditorMode ? '✓' : ''}
+            </button>
+
+            <button
+              onClick={() => {
+                setTileMode(!tileMode);
+                setThEditorMode(false);
+                setGridEditorMode(false);
+                setEditorsOpen(false);
+              }}
+              style={{
+                padding: '10px 14px',
+                background: tileMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#2a1d10',
+                color: tileMode ? '#1a1410' : '#ffe07a',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              ⬡ Разметка плитки {tileMode ? '✓' : ''}
+            </button>
+
+            <button
+              onClick={() => setEditorsOpen(false)}
+              style={{
+                marginTop: 4,
+                padding: '8px 0',
+                background: 'rgba(60,40,20,0.8)',
+                color: '#e8c547',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Закрыть
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Всплывающее окошко-уведомление */}
+      {notice && createPortal(
+        <div
+          onClick={() => setNotice(null)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 999999,
+            background: 'rgba(0,0,0,0.72)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(360px, 92vw)',
+              background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+              border: '2px solid #c9a227',
+              borderRadius: 12,
+              padding: '16px 18px',
+              color: '#f0e6d2',
+              fontFamily: 'Georgia, serif',
+              textAlign: 'center',
+              boxShadow: '0 12px 40px rgba(0,0,0,0.9)',
+              display: 'flex', flexDirection: 'column', gap: 12,
+            }}
+          >
+            <div style={{ fontSize: 15, color: '#ffe07a', fontWeight: 700 }}>Королевство</div>
             <div style={{ fontSize: 13, color: '#d8c8a8' }}>{notice}</div>
             <button
               onClick={() => setNotice(null)}
@@ -2238,8 +2727,26 @@ export default function App() {
             );
           })()}
 
-                   {view === 'map' && <WorldMap />}
-          {view === 'city' && <ArmyBar army={army} />}
+                             {view === 'map' && <WorldMap />}
+
+          <GraphicBottomPanel
+            army={army}
+            view={view}
+            setView={setView}
+            isAdmin={isAdmin}
+            onLogout={handleLogout}
+            thEditorMode={thEditorMode}
+            setThEditorMode={setThEditorMode}
+            gridEditorMode={gridEditorMode}
+            setGridEditorMode={setGridEditorMode}
+            tileMode={tileMode}
+            setTileMode={setTileMode}
+            now={now}
+            selectedRegion={selectedRegion}
+            setSelectedRegion={setSelectedRegion}
+            ownRegion={ownRegion}
+            totalRegions={totalRegions}
+          />
 
           {buildProgressBuilding && (() => {
             const info = BUILDING_NAMES[buildProgressBuilding.bType];
