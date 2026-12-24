@@ -626,12 +626,22 @@ function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => voi
     setLoading(false);
   };
 
-  const cleanupOrphans = async () => {
+    const cleanupOrphans = async () => {
     if (!confirm('Удалить «мусорные» здания, которые не привязаны ни к одной клетке? (Ратуша и нормальные здания не тронутся.)')) return;
     setError(''); setMessage(''); setLoading(true);
     try {
       const data = await api('/api/admin/cleanup-orphan-buildings', 'POST', {}, token);
       setMessage(`Удалено мусорных зданий: ${data.deleted || 0}`);
+      if (onRefresh) onRefresh();
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
+  const finishAllBuildings = async () => {
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      const data = await api('/api/admin/finish-buildings', 'POST', {}, token);
+      setMessage(`Завершено строек: ${data.finished || 0}`);
       if (onRefresh) onRefresh();
     } catch (err: any) { setError(err.message); }
     setLoading(false);
@@ -673,9 +683,10 @@ function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => voi
 
       <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #b84a3a', borderRadius: 12, padding: 14 }}>
         <div style={{ fontSize: 15, color: '#ffb0a0', fontWeight: 700, marginBottom: 10 }}>🧹 Обслуживание</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <button onClick={clearBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Очистить все здания (кроме ратуши)</button>
           <button onClick={cleanupOrphans} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #c9a227, #8a6d1a)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Удалить мусорные здания</button>
+          <button onClick={finishAllBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #ffd24a, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>⚡ Завершить все стройки</button>
         </div>
       </div>
 
@@ -1039,7 +1050,8 @@ export default function App() {
   const [buildLoading, setBuildLoading] = useState(false);
     const [buildHoverKey, setBuildHoverKey] = useState<BuildingKey | null>(null);
   const [buildHoverPos, setBuildHoverPos] = useState<{ left: number; top: number } | null>(null);
-  const [buildBuilders, setBuildBuilders] = useState<number>(0);
+    const [buildBuilders, setBuildBuilders] = useState<number>(0);
+  const [buildInstant, setBuildInstant] = useState<boolean>(false);А
 
     useEffect(() => {
     if (!buildSelected) { setBuildBuilders(0); return; }
@@ -1144,10 +1156,11 @@ export default function App() {
     return () => document.removeEventListener('pointerdown', onDocDown);
   }, [radialBuilding]);
 
-  useEffect(() => {
+    useEffect(() => {
     if (modalHex) {
       setBuildModalTab('dobyvayushchie');
       setBuildSelected(null);
+      setBuildInstant(false);
     }
   }, [modalHex]);
 
@@ -1418,7 +1431,7 @@ export default function App() {
     if (!token) return;
     setBuildLoading(true); setError('');
     try {
-      await api('/api/build', 'POST', { type, cellId, gridX, gridY, buildersUsed }, token);
+           await api('/api/build', 'POST', { type, cellId, gridX, gridY, buildersUsed, instant: buildInstant }, token);
       await refreshAll();
       setModalHex(null);
     } catch (err: any) {
@@ -1982,9 +1995,22 @@ export default function App() {
               } catch (err: any) {
                 setBuildProgressError(err.message || 'Ошибка');
               }
+                            setBuildProgressLoading(false);
+            };
+            const finishBuildingNow = async () => {
+              if (!token) return;
+              setBuildProgressLoading(true);
+              setBuildProgressError('');
+              try {
+                await api('/api/admin/finish-building', 'POST', { buildingId: buildProgressBuilding.buildingId }, token);
+                await refreshAll();
+                setBuildProgressBuilding(null);
+              } catch (err: any) {
+                setBuildProgressError(err.message || 'Ошибка');
+              }
               setBuildProgressLoading(false);
             };
-                            return createPortal(
+            return createPortal(
                   <div
                     onClick={(e) => { e.stopPropagation(); setBuildProgressBuilding(null); }}
                     style={{
@@ -2050,10 +2076,20 @@ export default function App() {
                     </div>
                   </div>
 
-                  {buildProgressError && (
+                                    {buildProgressError && (
                     <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>
                       {buildProgressError}
                     </div>
+                  )}
+
+                  {isAdmin && (
+                    <button
+                      onClick={finishBuildingNow}
+                      disabled={buildProgressLoading}
+                      style={{ padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #ffd24a, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, cursor: buildProgressLoading ? 'wait' : 'pointer' }}
+                    >
+                      {buildProgressLoading ? '...' : '⚡ Достроить сейчас (админ)'}
+                    </button>
                   )}
 
                   <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
@@ -2432,10 +2468,17 @@ export default function App() {
                       {selectedInfo.limit}. Постройка здесь невозможна.
                     </div>
                   )}
-                  {!blockedByLimit && buildersUsed === 0 && (
+                                    {!blockedByLimit && buildersUsed === 0 && (
                     <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>
                       Нужно выделить хотя бы одного строителя.
                     </div>
+                  )}
+
+                  {isAdmin && (
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', background: 'rgba(201,162,39,0.12)', border: '1px solid #6a5432', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>
+                      <input type="checkbox" checked={buildInstant} onChange={(e) => setBuildInstant(e.target.checked)} style={{ cursor: 'pointer', accentColor: '#c9a227', width: 16, height: 16 }} />
+                      ⚡ Построить мгновенно (админ)
+                    </label>
                   )}
 
                   <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 4 }}>
