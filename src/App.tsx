@@ -1354,7 +1354,7 @@ function GraphicBottomPanel({
         }}
       />
 
-      {/* Кнопка Админ в рамке */}
+            {/* Кнопка Админ в рамке */}
       {isAdmin && (
         <button
           onClick={() => setView('admin')}
@@ -1373,9 +1373,26 @@ function GraphicBottomPanel({
             cursor: 'pointer',
             padding: 0,
             zIndex: 325,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
             filter: view === 'admin' ? 'drop-shadow(0 0 10px #ffe07a)' : 'drop-shadow(0 3px 6px rgba(0,0,0,0.8))',
           }}
-        />
+        >
+          <img
+            src={iconBtnAdmin}
+            alt="Админ"
+            draggable={false}
+            style={{
+              width: '52%',
+              height: '52%',
+              objectFit: 'contain',
+              pointerEvents: 'none',
+              marginTop: '5%',
+              filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.9))',
+            }}
+          />
+        </button>
       )}
 
       {/* Часы в рамке */}
@@ -1416,7 +1433,7 @@ function GraphicBottomPanel({
       <div
         style={{
           position: 'fixed',
-          bottom: 4,
+          bottom: -14,
           left: '50%',
           transform: 'translateX(-50%)',
           width: 'min(56vw, 780px)',
