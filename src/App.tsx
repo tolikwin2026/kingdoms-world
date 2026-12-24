@@ -54,6 +54,11 @@ import iconMerchantSchool from './assets/icon-merchant-school.png';
 import iconScoutHouse from './assets/icon-scout-house.png';
 import iconWatchYard from './assets/icon-watch-yard.png';
 import iconDiscoveryAcademy from './assets/icon-discovery-academy.png';
+import iconArcherBarracks from './assets/icon-archer-barracks.png';
+import iconVisionSanctuary from './assets/icon-vision-sanctuary.png';
+import iconReflectionChamber from './assets/icon-reflection-chamber.png';
+import iconFortification from './assets/icon-fortification.png';
+import iconMagicBastion from './assets/icon-magic-bastion.png';
 
 // === РЕСУРСЫ ===
 import iconGold from './assets/icon-gold.png';
@@ -84,8 +89,9 @@ const API_URL = 'https://kingdoms-world-server.onrender.com';
 type BuildingKey =
   | 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy'
   | 'house' | 'diplomacy' | 'temple' | 'clan' | 'vault' | 'tavern' | 'dungeon'
-  | 'servants' | 'sword_academy' | 'cavalry_barracks' | 'sky_academy' | 'monastery'
-  | 'construction_academy' | 'merchant_school' | 'scout_house' | 'watch_yard' | 'discovery_academy';
+  | 'servants' | 'sword_academy' | 'cavalry_barracks' | 'sky_academy' | 'archer_barracks' | 'monastery'
+  | 'construction_academy' | 'merchant_school' | 'scout_house' | 'watch_yard' | 'discovery_academy'
+  | 'vision_sanctuary' | 'reflection_chamber' | 'fortification' | 'magic_bastion';
 
 type UnitKey = 'warrior' | 'archer' | 'cavalry';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
@@ -144,6 +150,7 @@ const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Re
   sword_academy:        { name: 'Академия меча',       desc: 'Обучение воинов', cost: { wood: 180, stone: 150, gold: 150 } },
   cavalry_barracks:     { name: 'Кавалерийские казармы', desc: 'Обучение кавалерии', cost: { wood: 200, stone: 180, gold: 160 } },
   sky_academy:          { name: 'Академия небес',      desc: 'Элитное обучение', cost: { wood: 220, stone: 200, gold: 200 } },
+  archer_barracks:      { name: 'Казарма стрелков',    desc: 'Обучение стрелков', cost: { wood: 190, stone: 160, gold: 150 } },
   monastery:            { name: 'Монастырь',           desc: 'Духовная и боевая подготовка', cost: { wood: 160, stone: 200, gold: 120 } },
 
   merchant_school:      { name: 'Купеческое училище',  desc: 'Обучение купцов', cost: { wood: 150, stone: 120, gold: 100 } },
@@ -151,14 +158,19 @@ const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Re
   watch_yard:           { name: 'Двор дозорных',       desc: 'Подготовка дозорных', cost: { wood: 140, stone: 140, gold: 110 } },
   discovery_academy:    { name: 'Академия открытий',   desc: 'Исследования и открытия', cost: { wood: 200, stone: 180, gold: 170 } },
   construction_academy: { name: 'Строительная академия', desc: 'Обучение строителей', cost: { wood: 180, stone: 160, gold: 130 } },
+
+  vision_sanctuary:     { name: 'Святилище видений',   desc: 'Святилище видений и предсказаний', cost: { wood: 170, stone: 150, gold: 140 } },
+  reflection_chamber:   { name: 'Палата отражений',    desc: 'Палата отражений и тайных знаний', cost: { wood: 180, stone: 160, gold: 150 } },
+  fortification:        { name: 'Укрепление',          desc: 'Укрепление обороны города', cost: { wood: 100, stone: 150, gold: 70 } },
+  magic_bastion:        { name: 'Магический бастион',  desc: 'Магическая защита города', cost: { wood: 120, stone: 180, gold: 100 } },
 };
 
 const BUILD_TABS: { key: string; label: string; items: BuildingKey[] }[] = [
   { key: 'dobyvayushchie', label: 'Добывающие', items: ['alchemist', 'sawmill', 'quarry', 'goldmine', 'farm', 'steelmine'] },
   { key: 'municipalnye', label: 'Муниципальные', items: ['house', 'market', 'warehouse', 'diplomacy', 'temple', 'clan', 'vault', 'tavern', 'dungeon'] },
-  { key: 'boevye', label: 'Боевые', items: ['servants', 'sword_academy', 'cavalry_barracks', 'sky_academy', 'monastery'] },
-  { key: 'specialnye', label: 'Специальные', items: ['merchant_school', 'scout_house', 'watch_yard', 'discovery_academy', 'construction_academy'] },
-  { key: 'zashchitnye', label: 'Защитные', items: ['tower'] },
+  { key: 'boevye', label: 'Боевые', items: ['servants', 'sword_academy', 'cavalry_barracks', 'sky_academy', 'archer_barracks', 'monastery'] },
+  { key: 'specialnye', label: 'Специальные', items: ['merchant_school', 'scout_house', 'watch_yard', 'discovery_academy', 'construction_academy', 'vision_sanctuary', 'reflection_chamber'] },
+  { key: 'zashchitnye', label: 'Защитные', items: ['tower', 'fortification', 'magic_bastion'] },
 ];
 
 const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
@@ -215,12 +227,17 @@ function getBuildingOutputText(type: BuildingKey, level: number): string {
     case 'sword_academy':        return 'Воины';
     case 'cavalry_barracks':     return 'Кавалерия';
     case 'sky_academy':          return 'Элита';
+    case 'archer_barracks':      return 'Стрелки';
     case 'monastery':            return 'Монастырь';
     case 'merchant_school':      return 'Купцы';
     case 'scout_house':          return 'Разведчики';
     case 'watch_yard':           return 'Дозорные';
     case 'discovery_academy':    return 'Открытия';
     case 'construction_academy': return 'Строители';
+    case 'vision_sanctuary':     return 'Видения';
+    case 'reflection_chamber':   return 'Отражения';
+    case 'fortification':        return 'Оборона';
+    case 'magic_bastion':        return 'Маг. защита';
     default:          return '—';
   }
 }
@@ -247,12 +264,17 @@ const BUILDING_IMAGE: Partial<Record<BuildingKey, string>> = {
   sword_academy: iconSwordAcademy,
   cavalry_barracks: iconCavalryBarracks,
   sky_academy: iconSkyAcademy,
+  archer_barracks: iconArcherBarracks,
   monastery: iconMonastery,
   merchant_school: iconMerchantSchool,
   scout_house: iconScoutHouse,
   watch_yard: iconWatchYard,
   discovery_academy: iconDiscoveryAcademy,
   construction_academy: iconConstructionAcademy,
+  vision_sanctuary: iconVisionSanctuary,
+  reflection_chamber: iconReflectionChamber,
+  fortification: iconFortification,
+  magic_bastion: iconMagicBastion,
 };
 
 function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey; size?: number; forHex?: boolean }) {
