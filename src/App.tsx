@@ -338,6 +338,19 @@ function getWallImage(type: 'straight' | 'corner' | 'gate', angle: number, gateO
   return gateOpen ? wallGateOpen : wallGateClosed;
 }
 
+let SERVER_CLOCK_OFFSET = 0;
+
+function formatClock(ms: number) {
+  const d = new Date(ms);
+  const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+  const day = d.getDate();
+  const mon = months[d.getMonth()];
+  const h = String(d.getHours()).padStart(2, '0');
+  const m = String(d.getMinutes()).padStart(2, '0');
+  const s = String(d.getSeconds()).padStart(2, '0');
+  return `${day} ${mon} ${h}:${m}:${s}`;
+}
+
 function formatTime(ms: number) {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(totalSec / 3600);
@@ -804,11 +817,15 @@ function GameBottomPanel({
         {bigBtn(view === 'city' ? 'На карту' : 'В город', imgIcon(view === 'city' ? iconBtnMap : iconBtnCity, 'Карта', 52), () => onNav(view === 'city' ? 'map' : 'city'))}
       </div>
 
-      {isAdmin && (
+           {isAdmin && (
         <button onClick={() => onNav('ratings')} title="Админ" style={{ position: 'absolute', left: 14, bottom: 12, width: 54, height: 54, borderRadius: 10, border: '2px solid #c9a227', background: 'linear-gradient(180deg, #3a2a18, #1f1408)', cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
           {imgIcon(iconBtnAdmin, 'Админ', 48)}
         </button>
       )}
+
+      <div title="Время сервера" style={{ position: 'absolute', left: 78, bottom: 16, padding: '8px 14px', background: 'linear-gradient(180deg, #3a2414 0%, #1a0e06 100%)', border: '2px solid #c9a227', borderRadius: 8, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.65)', color: '#ffe07a', fontFamily: 'Georgia, serif', fontSize: 15, fontWeight: 700, letterSpacing: '0.03em', textShadow: '0 1px 3px rgba(0,0,0,0.95)', whiteSpace: 'nowrap', zIndex: 310, pointerEvents: 'none' }}>
+        {formatClock(Date.now() + SERVER_CLOCK_OFFSET)}
+      </div>
 
       <button onClick={onLogout} title="Выйти" style={{ position: 'absolute', right: 14, bottom: 12, width: 54, height: 54, borderRadius: 10, border: '2px solid #ff8a7a', background: 'radial-gradient(circle at 30% 25%, #e06a5a, #7a2a20 75%)', cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
         {imgIcon(iconBtnExit, 'Выход', 48)}
@@ -1024,12 +1041,12 @@ export default function App() {
   const [buildHoverPos, setBuildHoverPos] = useState<{ left: number; top: number } | null>(null);
   const [buildBuilders, setBuildBuilders] = useState<number>(0);
 
-  useEffect(() => {
+    useEffect(() => {
     if (!buildSelected) { setBuildBuilders(0); return; }
     const info = BUILDING_NAMES[buildSelected];
     const avail = state?.city?.population ?? 0;
     setBuildBuilders(Math.min(avail, info.builders));
-  }, [buildSelected, modalHex]);
+  }, [buildSelected, modalHex, state?.city?.population]);
 
   const refreshInFlightRef = useRef<Promise<void> | null>(null);
   const refreshQueuedRef = useRef(false);
@@ -1063,8 +1080,11 @@ export default function App() {
             return;
           }
 
-          if (stateRes.ok) {
+                    if (stateRes.ok) {
             const data = await stateRes.json();
+            if (typeof data.server_now === 'number') {
+              SERVER_CLOCK_OFFSET = data.server_now - Date.now();
+            }
             setState(prev => {
               if (!prev) return data;
               if (
@@ -1156,9 +1176,9 @@ export default function App() {
     } catch {}
   }, [gateState, gateEndTime]);
 
-  useEffect(() => {
+    useEffect(() => {
     const tick = () => {
-      const t = Date.now();
+      const t = Date.now() + SERVER_CLOCK_OFFSET;
       setNow(t);
       if ((gateState === 'closing' || gateState === 'opening') && gateEndTime && t >= gateEndTime) {
         setGateState(gateState === 'closing' ? 'closed' : 'open');
