@@ -1006,10 +1006,14 @@ export default function App() {
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
 
-  const [radialBuilding, setRadialBuilding] = useState<{ type: BuildingKey; level: number; x: number; y: number; buildingId: number } | null>(null);
+   const [radialBuilding, setRadialBuilding] = useState<{ type: BuildingKey; level: number; x: number; y: number; buildingId: number } | null>(null);
   const [upgradeModalType, setUpgradeModalType] = useState<BuildingKey | null>(null);
   const [enterModalType, setEnterModalType] = useState<BuildingKey | null>(null);
   const [enterModalBuildingId, setEnterModalBuildingId] = useState<number | null>(null);
+  const [buildProgressBuilding, setBuildProgressBuilding] = useState<{ buildingId: number; bType: BuildingKey; bLevel: number; cell: any } | null>(null);
+  const [buildProgressBuilders, setBuildProgressBuilders] = useState<number>(1);
+  const [buildProgressError, setBuildProgressError] = useState<string>('');
+  const [buildProgressLoading, setBuildProgressLoading] = useState<boolean>(false);
 
    const [buildModalTab, setBuildModalTab] = useState<string>('dobyvayushchie');
   const [buildSelected, setBuildSelected] = useState<BuildingKey | null>(null);
@@ -1654,11 +1658,17 @@ export default function App() {
                               offsetY: e.clientY - rect.top - cur.y,
                             });
                           }}
-                                                    onClick={(e) => {
+                          onClick={(e) => {
                             if (gridEditorMode) return;
                             e.stopPropagation();
                             setError('');
                             if (cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now) {
+                              const bId = cityBuilding?.id ?? cell.building_id;
+                              if (bId && bType) {
+                                setBuildProgressError('');
+                                setBuildProgressBuilders(cell.build_builders || 1);
+                                setBuildProgressBuilding({ buildingId: bId, bType, bLevel, cell });
+                              }
                               return;
                             }
                             if (hasBuilding && bType && cell?.building_id) {
@@ -1676,15 +1686,33 @@ export default function App() {
                               + Построить
                             </span>
                           )}
-                                                    {hasBuilding && bType && (
+                          {hasBuilding && bType && (
                             <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
                               <BuildingVisual type={bType} size={Math.round(edit.size * 0.95)} forHex />
                               <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
                                 {bLevel}
                               </span>
                               {cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now && (
-                                <div style={{ position: 'absolute', top: -10, left: '50%', transform: 'translateX(-50%)', background: 'rgba(20,14,8,0.92)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 10, color: '#ffe07a', fontWeight: 700, whiteSpace: 'nowrap', zIndex: 5 }}>
-                                  🏗 {formatTime(new Date(cell.build_ends_at).getTime() - now)}
+                                <div style={{
+                                  position: 'absolute',
+                                  top: -18,
+                                  left: '50%',
+                                  transform: 'translateX(-50%)',
+                                  background: 'linear-gradient(180deg, #3a2808, #140c04)',
+                                  border: '2px solid #ffd24a',
+                                  borderRadius: 8,
+                                  padding: '2px 8px',
+                                  fontSize: 13,
+                                  color: '#ffe066',
+                                  fontWeight: 800,
+                                  fontFamily: 'Georgia, serif',
+                                  whiteSpace: 'nowrap',
+                                  zIndex: 10,
+                                  boxShadow: '0 2px 8px rgba(0,0,0,0.85)',
+                                  pointerEvents: 'none',
+                                  lineHeight: 1.2,
+                                }}>
+                                  ⏳ {formatTime(new Date(cell.build_ends_at).getTime() - now)}
                                 </div>
                               )}
                             </div>
@@ -1693,7 +1721,7 @@ export default function App() {
                       );
                     })}
 
-                                        <div
+                    <div
                       data-building-trigger="true"
                       onMouseDown={(e) => {
                         if (!thEditorMode) return;
@@ -1804,11 +1832,17 @@ export default function App() {
                                   offsetY: e.clientY - rect.top - cur.y,
                                 });
                               }}
-                                                            onClick={(e) => {
+                              onClick={(e) => {
                                 if (gridEditorMode) return;
                                 e.stopPropagation();
                                 setError('');
                                 if (cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now) {
+                                  const bId = buildingFromState?.id ?? cell.building_id;
+                                  if (bId && bType) {
+                                    setBuildProgressError('');
+                                    setBuildProgressBuilders(cell.build_builders || 1);
+                                    setBuildProgressBuilding({ buildingId: bId, bType, bLevel, cell });
+                                  }
                                   return;
                                 }
                                 if (hasBuilding && bType && cell?.building_id) {
@@ -1838,15 +1872,33 @@ export default function App() {
                                   )}
                                 </div>
                               )}
-                                                            {hasBuilding && bType && (
+                              {hasBuilding && bType && (
                                 <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
                                   <BuildingVisual type={bType} size={Math.round(edit.size * 0.95)} forHex />
                                   <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
                                     {bLevel}
                                   </span>
                                   {cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now && (
-                                    <div style={{ position: 'absolute', top: -10, left: '50%', transform: 'translateX(-50%)', background: 'rgba(20,14,8,0.92)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 10, color: '#ffe07a', fontWeight: 700, whiteSpace: 'nowrap', zIndex: 5 }}>
-                                      🏗 {formatTime(new Date(cell.build_ends_at).getTime() - now)}
+                                    <div style={{
+                                      position: 'absolute',
+                                      top: -18,
+                                      left: '50%',
+                                      transform: 'translateX(-50%)',
+                                      background: 'linear-gradient(180deg, #3a2808, #140c04)',
+                                      border: '2px solid #ffd24a',
+                                      borderRadius: 8,
+                                      padding: '2px 8px',
+                                      fontSize: 13,
+                                      color: '#ffe066',
+                                      fontWeight: 800,
+                                      fontFamily: 'Georgia, serif',
+                                      whiteSpace: 'nowrap',
+                                      zIndex: 10,
+                                      boxShadow: '0 2px 8px rgba(0,0,0,0.85)',
+                                      pointerEvents: 'none',
+                                      lineHeight: 1.2,
+                                    }}>
+                                      ⏳ {formatTime(new Date(cell.build_ends_at).getTime() - now)}
                                     </div>
                                   )}
                                 </div>
@@ -1879,6 +1931,122 @@ export default function App() {
           })()}
 
           {view === 'map' && <WorldMap />}
+
+          {buildProgressBuilding && (() => {
+            const info = BUILDING_NAMES[buildProgressBuilding.bType];
+            const cell = buildProgressBuilding.cell;
+            const need = cell?.build_needed || 1;
+            const oldBuilders = cell?.build_builders || 1;
+            const maxPossible = Math.max(1, Math.min(need, oldBuilders + (city.population || 0)));
+            const remainMs = cell?.build_ends_at ? new Date(cell.build_ends_at).getTime() - now : 0;
+            const applyWorkers = async () => {
+              if (!token) return;
+              setBuildProgressLoading(true);
+              setBuildProgressError('');
+              try {
+                await api('/api/build-workers', 'POST', {
+                  buildingId: buildProgressBuilding.buildingId,
+                  builders: buildProgressBuilders,
+                }, token);
+                await refreshAll();
+                setBuildProgressBuilding(null);
+              } catch (err: any) {
+                setBuildProgressError(err.message || 'Ошибка');
+              }
+              setBuildProgressLoading(false);
+            };
+            return (
+              <div
+                onClick={(e) => { e.stopPropagation(); setBuildProgressBuilding(null); }}
+                style={{
+                  position: 'fixed', inset: 0, zIndex: 2500,
+                  background: 'rgba(0,0,0,0.75)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  padding: 16,
+                }}
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    width: 'min(420px, 94vw)',
+                    background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+                    border: '2px solid #c9a227',
+                    borderRadius: 14,
+                    padding: '18px 20px',
+                    boxShadow: '0 12px 40px rgba(0,0,0,0.9), 0 0 24px rgba(201,162,39,0.25)',
+                    color: '#f0e6d2',
+                    fontFamily: 'Georgia, serif',
+                    display: 'flex', flexDirection: 'column', gap: 12,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: '#ffe07a' }}>🏗 Прогресс стройки</div>
+                    <button onClick={() => setBuildProgressBuilding(null)} style={{ background: 'transparent', border: 'none', color: '#ffb0a0', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>✕</button>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div style={{ width: 56, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.35)', borderRadius: 10, border: '1px solid #6b4f14' }}>
+                      <BuildingVisual type={buildProgressBuilding.bType} size={46} />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: '#ffe07a' }}>{info?.name || buildProgressBuilding.bType}</div>
+                      <div style={{ fontSize: 12, color: '#c8b898' }}>Уровень {buildProgressBuilding.bLevel}</div>
+                    </div>
+                  </div>
+
+                  <div style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid #4a3a26', borderRadius: 8, padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: 13, color: '#c8b898' }}>Осталось времени:</span>
+                    <span style={{ fontSize: 16, fontWeight: 700, color: '#7dff8a', fontVariantNumeric: 'tabular-nums' }}>
+                      {formatTime(remainMs)}
+                    </span>
+                  </div>
+
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6 }}>
+                      <span style={{ color: '#c8b898' }}>Строители:</span>
+                      <span style={{ color: '#ffe07a', fontWeight: 700 }}>
+                        {buildProgressBuilders} / {need} (было {oldBuilders})
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1}
+                      max={Math.max(1, maxPossible)}
+                      value={buildProgressBuilders}
+                      onChange={(e) => setBuildProgressBuilders(Number(e.target.value))}
+                      style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }}
+                    />
+                    <div style={{ fontSize: 11, color: '#a89878', marginTop: 4 }}>
+                      Свободных жителей: {city.population}. Чем больше строителей, тем быстрее стройка.
+                    </div>
+                  </div>
+
+                  {buildProgressError && (
+                    <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>
+                      {buildProgressError}
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+                    <button
+                      onClick={applyWorkers}
+                      disabled={buildProgressLoading}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 8, cursor: buildProgressLoading ? 'wait' : 'pointer' }}
+                    >
+                      {buildProgressLoading ? '...' : 'Применить'}
+                    </button>
+                    <button
+                      onClick={() => setBuildProgressBuilding(null)}
+                      disabled={buildProgressLoading}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'rgba(60,40,20,0.8)', color: '#e8c547', border: '1px solid #c9a227', borderRadius: 8, cursor: 'pointer' }}
+                    >
+                      Закрыть
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {view === 'army' && (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, gap: 16, overflowY: 'auto' }}>
