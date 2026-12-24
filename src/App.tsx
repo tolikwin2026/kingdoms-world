@@ -1009,10 +1009,19 @@ export default function App() {
   const [enterModalType, setEnterModalType] = useState<BuildingKey | null>(null);
   const [enterModalBuildingId, setEnterModalBuildingId] = useState<number | null>(null);
 
-  const [buildModalTab, setBuildModalTab] = useState<string>('dobyvayushchie');
+   const [buildModalTab, setBuildModalTab] = useState<string>('dobyvayushchie');
   const [buildSelected, setBuildSelected] = useState<BuildingKey | null>(null);
   const [modalHex, setModalHex] = useState<{ cell: any; area: 'city' | 'settlement'; index: number } | null>(null);
   const [buildLoading, setBuildLoading] = useState(false);
+  const [buildHoverKey, setBuildHoverKey] = useState<BuildingKey | null>(null);
+  const [buildBuilders, setBuildBuilders] = useState<number>(0);
+
+  useEffect(() => {
+    if (!buildSelected) { setBuildBuilders(0); return; }
+    const info = BUILDING_NAMES[buildSelected];
+    const avail = state?.city?.population ?? 0;
+    setBuildBuilders(Math.min(avail, info.builders));
+  }, [buildSelected, modalHex]);
 
   const refreshInFlightRef = useRef<Promise<void> | null>(null);
   const refreshQueuedRef = useRef(false);
@@ -2006,13 +2015,35 @@ export default function App() {
         />
       )}
 
-      {modalHex && (() => {
+            {modalHex && (() => {
         const tabData = BUILD_TABS.find(t => t.key === buildModalTab) || BUILD_TABS[0];
         const selectedInfo = buildSelected ? BUILDING_NAMES[buildSelected] : null;
 
+        const fmt = (sec: number) => {
+          const s = Math.max(0, Math.round(sec));
+          const h = Math.floor(s / 3600);
+          const m = Math.floor((s % 3600) / 60);
+          const ss = s % 60;
+          if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+          return `${m}:${String(ss).padStart(2, '0')}`;
+        };
+
+        const availPop = state?.city?.population ?? 0;
+        const needBuilders = selectedInfo?.builders ?? 0;
+        const buildersUsed = Math.min(buildBuilders, needBuilders);
+        const baseTime = selectedInfo?.buildTime ?? 0;
+        const actualTime = baseTime > 0 && buildersUsed > 0 ? Math.round(baseTime * needBuilders / buildersUsed) : baseTime;
+        const isCity = modalHex.area === 'city';
+        const blockedByLimit = !!selectedInfo?.limit && (
+          (selectedInfo.limit === 'Строится только в посёлке' && isCity) ||
+          (selectedInfo.limit === 'Строится только в столице' && !isCity)
+        );
+        const canBuild = !!buildSelected && !blockedByLimit && buildersUsed > 0;
+
         return (
           <div onClick={() => setModalHex(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '16px 18px', width: 'min(720px, 94vw)', maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '14px 16px', width: 'min(780px, 95vw)', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <h3 style={{ color: '#ffe07a', fontSize: 18 }}>Построить здание</h3>
                 <button onClick={() => setModalHex(null)} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', fontFamily: 'Georgia, serif' }}>✕</button>
@@ -2020,19 +2051,20 @@ export default function App() {
 
               {error && <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>{error}</div>}
 
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
                 {BUILD_TABS.map(t => (
                   <button
                     key={t.key}
-                    onClick={() => { setBuildModalTab(t.key); setBuildSelected(null); }}
+                    onClick={() => { setBuildModalTab(t.key); setBuildSelected(null); setBuildHoverKey(null); }}
                     style={{
                       padding: '6px 12px',
                       borderRadius: 8,
-                      border: buildModalTab === t.key ? '1px solid #7ec8e3' : '1px solid #4a3a26',
-                      background: buildModalTab === t.key ? 'rgba(74,127,184,0.4)' : '#1f160d',
-                      color: buildModalTab === t.key ? '#e8f6ff' : '#c8b898',
+                      border: buildModalTab === t.key ? '1px solid #e8c547' : '1px solid #4a3a26',
+                      background: buildModalTab === t.key ? 'linear-gradient(180deg, #e8d08a, #b8963b)' : '#2a1d10',
+                      color: buildModalTab === t.key ? '#1a1410' : '#e8d0a0',
                       fontFamily: 'Georgia, serif',
                       fontSize: 12,
+                      fontWeight: 700,
                       cursor: 'pointer',
                     }}
                   >
@@ -2041,17 +2073,22 @@ export default function App() {
                 ))}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 10, minHeight: 120 }}>
                 {tabData.items.map(itemKey => {
                   const info = BUILDING_NAMES[itemKey];
                   const active = buildSelected === itemKey;
+                  const hovered = buildHoverKey === itemKey;
+                  const hoverLines = info.hover.split('\n');
                   return (
                     <button
                       key={itemKey}
                       onClick={() => setBuildSelected(itemKey)}
+                      onMouseEnter={() => setBuildHoverKey(itemKey)}
+                      onMouseLeave={() => setBuildHoverKey(prev => prev === itemKey ? null : prev)}
                       style={{
+                        position: 'relative',
                         background: active ? 'rgba(143,209,143,0.2)' : 'rgba(14,26,20,0.7)',
-                        border: active ? '2px solid #8fd18f' : '1px solid #4a7a5a',
+                        border: active ? '2px solid #e8c547' : '1px solid #6a5432',
                         borderRadius: 10,
                         padding: 8,
                         cursor: 'pointer',
@@ -2060,48 +2097,138 @@ export default function App() {
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',
-                        gap: 6,
+                        gap: 4,
                       }}
                     >
-                      <BuildingVisual type={itemKey} size={48} />
-                      <div style={{ fontSize: 12, fontWeight: 700, color: '#ffe07a', textAlign: 'center' }}>{info.name}</div>
+                      <BuildingVisual type={itemKey} size={52} />
+                      <div style={{ fontSize: 11, fontWeight: 700, color: '#ffe07a', textAlign: 'center', lineHeight: 1.15 }}>{info.name}</div>
+
+                      {hovered && (
+                        <div style={{
+                          position: 'absolute', top: '100%', left: '50%', transform: 'translateX(-50%)', marginTop: 4,
+                          zIndex: 80, minWidth: 220, maxWidth: 280,
+                          background: 'rgba(18,14,10,0.96)', border: '1px solid #9a8a6a', borderRadius: 8, padding: '8px 10px',
+                          textAlign: 'left', pointerEvents: 'none',
+                          boxShadow: '0 8px 24px rgba(0,0,0,0.75)',
+                        }}>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: '#ffffff', marginBottom: 4 }}>{info.name}</div>
+                          {hoverLines.map((line, i) => (
+                            <div key={i} style={{ fontSize: 11, color: '#d0e0e8', lineHeight: 1.35 }}>
+                              {itemKey === 'alchemist' && line.includes('+5/час') ? (
+                                <>
+                                  {line.split('+5/час')[0]}
+                                  <svg width="13" height="13" viewBox="0 0 24 24" style={{ verticalAlign: 'middle', margin: '0 2px' }}>
+                                    <path d="M9 3h6v2l-1 1v4l5 9a2 2 0 0 1-1.7 3H6.7A2 2 0 0 1 5 19l5-9V6L9 5V3z" fill="#4aa3ff" stroke="#a0d8ff" strokeWidth="1.4" strokeLinejoin="round" />
+                                    <circle cx="12" cy="17" r="2" fill="#cfe8ff" opacity="0.85" />
+                                  </svg>
+                                  +5/час
+                                </>
+                              ) : line}
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </button>
                   );
                 })}
               </div>
 
               {selectedInfo && buildSelected && (
-                <div style={{ background: 'rgba(14,26,20,0.85)', border: '1px solid #4a7a5a', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ fontSize: 14, color: '#8fd18f', fontWeight: 700 }}>{selectedInfo.name}</div>
-                  <div style={{ fontSize: 12, color: '#a8d8b8' }}>{selectedInfo.desc}</div>
-                  <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+                <div style={{ borderTop: '1px solid #5c4522', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <div style={{ fontSize: 15, color: '#ffe07a', fontWeight: 700 }}>{selectedInfo.name}</div>
+                    {selectedInfo.limit && (
+                      <div style={{ fontSize: 12, color: '#ff5a4a', fontWeight: 700 }}>{selectedInfo.limit}</div>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 13 }}>
+                    <span style={{ color: '#e8c547' }}>Необходимо</span>
                     {Object.entries(selectedInfo.cost).map(([res, val]) => (
-                      <div key={res} style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontSize: 12 }}>
-                        <img src={RESOURCE_ICONS[res]} alt={RESOURCE_NAMES[res]} style={{ width: 16, height: 16, objectFit: 'contain' }} />
+                      <span key={res} style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a' }}>
+                        {RESOURCE_ICONS[res] && (
+                          <img src={RESOURCE_ICONS[res]} alt={res} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                        )}
                         <span>{val}</span>
-                      </div>
+                      </span>
                     ))}
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#7ec8e3' }}>
+                      <span style={{ fontSize: 15 }}>⏳</span>
+                      <span>{fmt(actualTime)}</span>
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ color: '#e8c547', fontSize: 13 }}>Строители</span>
+                      <span style={{ color: '#d8c8a8', fontSize: 13, fontWeight: 700 }}>{buildersUsed} / {needBuilders}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={Math.max(0, Math.min(availPop, needBuilders))}
+                      value={buildersUsed}
+                      onChange={(e) => setBuildBuilders(Number(e.target.value))}
+                      style={{ width: '100%', cursor: 'pointer' }}
+                    />
+                    <div style={{ fontSize: 11, color: '#a89878' }}>
+                      Свободно населения: {availPop}. Если взять меньше строителей — время увеличится.
+                    </div>
+                  </div>
+
+                  {blockedByLimit && (
+                    <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>
+                      {selectedInfo.limit}. Постройка здесь невозможна.
+                    </div>
+                  )}
+                  {!blockedByLimit && buildersUsed === 0 && (
+                    <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>
+                      Нужно выделить хотя бы одного строителя.
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 4 }}>
                     <button
-                      disabled={buildLoading}
-                      onClick={() => handleBuild(
-                        buildSelected,
-                        modalHex.cell?.id ?? 0,
-                        modalHex.cell?.local_x ?? 0,
-                        modalHex.cell?.local_y ?? 0
-                      )}
+                      disabled={buildLoading || !canBuild}
+                      onClick={() => {
+                        if (!canBuild || !buildSelected) return;
+                        handleBuild(
+                          buildSelected,
+                          modalHex.cell?.id ?? 0,
+                          modalHex.cell?.local_x ?? 0,
+                          modalHex.cell?.local_y ?? 0
+                        );
+                      }}
                       style={{
-                        marginLeft: 'auto',
-                        padding: '8px 18px',
-                        background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)',
-                        color: '#0a1a10',
-                        border: '2px solid #7ec8e3',
+                        padding: '8px 22px',
+                        background: canBuild ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#3a2a18',
+                        color: canBuild ? '#1a1410' : '#8a7a5a',
+                        border: '2px solid #c9a227',
                         borderRadius: 8,
                         fontFamily: 'Georgia, serif',
                         fontWeight: 700,
-                        cursor: buildLoading ? 'wait' : 'pointer',
+                        fontSize: 14,
+                        cursor: (buildLoading || !canBuild) ? 'not-allowed' : 'pointer',
+                        opacity: (buildLoading || !canBuild) ? 0.6 : 1,
                       }}
                     >
-                      {buildLoading ? 'Строим...' : 'Построить'}
+                      {buildLoading ? 'Строим...' : 'Строить'}
+                    </button>
+                    <button
+                      onClick={() => setModalHex(null)}
+                      style={{
+                        padding: '8px 22px',
+                        background: '#3a2a18',
+                        color: '#ffe07a',
+                        border: '2px solid #c9a227',
+                        borderRadius: 8,
+                        fontFamily: 'Georgia, serif',
+                        fontWeight: 700,
+                        fontSize: 14,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Отмена
                     </button>
                   </div>
                 </div>
