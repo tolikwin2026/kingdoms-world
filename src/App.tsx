@@ -1290,7 +1290,6 @@ function GraphicBottomPanel({
   tileMode, setTileMode,
    now, selectedRegion, setSelectedRegion, ownRegion,
 }: any) {
-}: any) {
   const [notice, setNotice] = useState<string | null>(null);
   const [editorsOpen, setEditorsOpen] = useState(false);
 
