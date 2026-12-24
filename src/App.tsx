@@ -133,15 +133,17 @@ type BuildingInfo = {
   builders: number;
   limit?: string;
   maxPerCity?: number;
+  onlySettlement?: boolean;
+  onlyCity?: boolean;
 };
 
 const BUILDING_NAMES: Record<BuildingKey, BuildingInfo> = {
   townhall:  { name: 'Ратуша', desc: 'Увеличивает лимит построек и населения', hover: 'Увеличивает лимит построек и населения', cost: { wood: 100, stone: 80, gold: 50 }, buildTime: 0, builders: 0 },
   sawmill:   { name: 'Лесопилка', desc: '+30 дерева/час (+30 за уровень)', hover: 'Добавляет дерево: +15/час', cost: { gold: 500 }, buildTime: 80, builders: 50 },
   quarry:    { name: 'Карьер', desc: '+30 камня/час (+30 за уровень)', hover: 'Добавляет камень: +15/час', cost: { wood: 600 }, buildTime: 80, builders: 50 },
-  farm:      { name: 'Ферма', desc: '+15 еды/час (+15 за уровень)', hover: 'Добавляет еду: +14/час', cost: { wood: 2000, stone: 1000 }, buildTime: 3600, builders: 50, limit: 'Строится только в посёлке' },
+  farm:      { name: 'Ферма', desc: '+15 еды/час (+15 за уровень)', hover: 'Добавляет еду: +14/час', cost: { wood: 2000, stone: 1000 }, buildTime: 3600, builders: 50, limit: 'Строится только в посёлке', onlySettlement: true },
   goldmine:  { name: 'Золотая шахта', desc: '+50 золота/час (+50 за уровень)', hover: 'Приносит золото: +45/час', cost: { wood: 300, stone: 50 }, buildTime: 100, builders: 25 },
-  steelmine: { name: 'Стальная шахта', desc: '+5 стали/час (+5 за уровень)', hover: 'Добывает сталь: +6/час', cost: { gold: 150, wood: 1500, stone: 1500 }, buildTime: 3600, builders: 85, limit: 'Строится только в посёлке' },
+  steelmine: { name: 'Стальная шахта', desc: '+5 стали/час (+5 за уровень)', hover: 'Добывает сталь: +6/час', cost: { gold: 150, wood: 1500, stone: 1500 }, buildTime: 3600, builders: 85, limit: 'Строится только в посёлке', onlySettlement: true },
   barracks:  { name: 'Казарма', desc: 'Позволяет нанимать войска', hover: 'Позволяет нанимать войска', cost: { wood: 120, stone: 100, gold: 80 }, buildTime: 21600, builders: 200 },
   warehouse: { name: 'Склад', desc: 'Лимит хранения всех ресурсов: +100% на 1 ур., +50% за уровень', hover: 'Увеличивает количество хранимых ресурсов на 10000 (+10000 за ур.)', cost: { gold: 1000, wood: 2000, stone: 1000, steel: 100 }, buildTime: 90, builders: 50 },
   alchemist: { name: 'Лаборатория', desc: '+5 науки/час (+15 за уровень)', hover: 'Позволяет Вашим ученым изучать науки: +5/час', cost: { wood: 100, stone: 300 }, buildTime: 80, builders: 75 },
@@ -150,11 +152,11 @@ const BUILDING_NAMES: Record<BuildingKey, BuildingInfo> = {
   spy:       { name: 'Разведка', desc: 'Шпионаж: разведка и тайные операции', hover: 'Шпионаж: разведка и тайные операции', cost: { wood: 90, stone: 60, gold: 120 }, buildTime: 21600, builders: 200 },
 
   house:     { name: 'Жилище', desc: 'Увеличивает население', hover: 'Увеличивает количество жилых мест для населения на 100\nУвеличивает прирост населения в жилищах на 2/час', cost: { wood: 500 }, buildTime: 80, builders: 50 },
-  diplomacy: { name: 'Дипломатический корпус', desc: 'Дипломатические связи', hover: 'Позволяет заключать союзы', cost: { gold: 5000 }, buildTime: 3600, builders: 100, limit: 'Строится только в столице', maxPerCity: 1 },
+  diplomacy: { name: 'Дипломатический корпус', desc: 'Дипломатические связи', hover: 'Позволяет заключать союзы', cost: { gold: 5000 }, buildTime: 3600, builders: 100, limit: 'Строится только в столице', maxPerCity: 1, onlyCity: true },
   temple:    { name: 'Храм', desc: 'Духовный центр города', hover: 'Позволяет воскрешать погибших защитников: 30%', cost: { stone: 800 }, buildTime: 3600, builders: 200, maxPerCity: 1 },
   clan:      { name: 'Владения клана', desc: 'Клановые владения', hover: 'Позволяет распределять захваченные кланом ресурсы между членами клана\nХранит клановые ресурсы: 100000', cost: { stone: 30000, steel: 5000 }, buildTime: 21600, builders: 200, limit: 'Строится только главой зарегистрированного клана' },
-  vault:     { name: 'Хранилище ценностей', desc: 'Хранилище ценностей', hover: 'Хранит артефакты\nВместимость: 10', cost: { wood: 100 }, buildTime: 80, builders: 200, limit: 'Строится только в столице', maxPerCity: 1 },
-  tavern:    { name: 'Трактир', desc: 'Отдых и слухи', hover: 'Позволяет нанимать героев', cost: { gold: 10000, wood: 20000, stone: 20000, steel: 3000 }, buildTime: 86400, builders: 2000, limit: 'Строится только в столице', maxPerCity: 1 },
+  vault:     { name: 'Хранилище ценностей', desc: 'Хранилище ценностей', hover: 'Хранит артефакты\nВместимость: 10', cost: { wood: 100 }, buildTime: 80, builders: 200, limit: 'Строится только в столице', maxPerCity: 1, onlyCity: true },
+  tavern:    { name: 'Трактир', desc: 'Отдых и слухи', hover: 'Позволяет нанимать героев', cost: { gold: 10000, wood: 20000, stone: 20000, steel: 3000 }, buildTime: 86400, builders: 2000, limit: 'Строится только в столице', maxPerCity: 1, onlyCity: true },
   dungeon:   { name: 'Казематы', desc: 'Темница для пленников', hover: 'Позволяет захватывать в плен вражеских героев\nШанс захвата зависит от доли потерь атакующего и уровня Казематов\nВместимость: 1', cost: { wood: 100000, stone: 5000 }, buildTime: 216000, builders: 2000, maxPerCity: 1 },
 
   servants:             { name: 'Училище служителей',  desc: 'Обучение служителей', hover: 'Позволяет тренировать служителей\nСтоимость тренировки: 10 золота, 8 дерева, 1 еда, 4 населения\nЖалование: 0.1/час\nВремя: 20:00\nОчередь заказа: 30', cost: { gold: 500, wood: 1000 }, buildTime: 21600, builders: 200 },
@@ -168,9 +170,9 @@ const BUILDING_NAMES: Record<BuildingKey, BuildingInfo> = {
   scout_house:          { name: 'Дом разведчиков',     desc: 'Подготовка разведчиков', hover: 'Позволяет тренировать разведчиков\nСтоимость тренировки: 50 золота, 5 населения\nВремя: 7:00\nПодготавливает: 10', cost: { gold: 500, stone: 400 }, buildTime: 3600, builders: 200 },
   watch_yard:           { name: 'Двор дозорных',       desc: 'Подготовка дозорных', hover: 'Позволяет тренировать дозорных\nСтоимость тренировки: 300 золота, 20 населения\nВремя: 3:00:00\nПодготавливает: 10', cost: { gold: 2000, stone: 2000 }, buildTime: 3600, builders: 250 },
   discovery_academy:    { name: 'Академия открытий',   desc: 'Исследования и открытия', hover: 'Позволяет тренировать исследователей\nСтоимость тренировки: 10 золота, 250 еды, 50 населения\nВремя: 1:30:00\nПодготавливает: 1', cost: { gold: 4000, stone: 1000 }, buildTime: 21600, builders: 200 },
-  construction_academy: { name: 'Строительная академия', desc: 'Обучение строителей', hover: 'Позволяет тренировать застройщиков\nСтоимость тренировки: 1000 золота, 1000 дерева, 1000 камня, 200 населения\nВремя: 72:00:00\nПодготавливает: 1', cost: { gold: 2000, wood: 4000, stone: 2000, steel: 250 }, buildTime: 21600, builders: 200, limit: 'Строится только в столице' },
-  vision_sanctuary:     { name: 'Святилище видений',   desc: 'Святилище видений и предсказаний', hover: 'Позволяет тренировать провидцев\nСтоимость тренировки: 10 золота, 10 еды, 20 населения\nВремя: 8:20\nПодготавливает: 4', cost: { stone: 400 }, buildTime: 21600, builders: 200, limit: 'Строится только в посёлке' },
-  reflection_chamber:   { name: 'Палата отражений',    desc: 'Палата отражений и тайных знаний', hover: 'Позволяет тренировать отражателей\nСтоимость тренировки: 50 золота, 50 еды, 50 населения\nВремя: 4:00:00\nПодготавливает: 4', cost: { stone: 800 }, buildTime: 21600, builders: 200, limit: 'Строится только в посёлке' },
+  construction_academy: { name: 'Строительная академия', desc: 'Обучение строителей', hover: 'Позволяет тренировать застройщиков\nСтоимость тренировки: 1000 золота, 1000 дерева, 1000 камня, 200 населения\nВремя: 72:00:00\nПодготавливает: 1', cost: { gold: 2000, wood: 4000, stone: 2000, steel: 250 }, buildTime: 21600, builders: 200, limit: 'Строится только в столице', onlyCity: true },
+  vision_sanctuary:     { name: 'Святилище видений',   desc: 'Святилище видений и предсказаний', hover: 'Позволяет тренировать провидцев\nСтоимость тренировки: 10 золота, 10 еды, 20 населения\nВремя: 8:20\nПодготавливает: 4', cost: { stone: 400 }, buildTime: 21600, builders: 200, limit: 'Строится только в посёлке, подземном владении, гарнизоне', onlySettlement: true },
+  reflection_chamber:   { name: 'Палата отражений',    desc: 'Палата отражений и тайных знаний', hover: 'Позволяет тренировать отражателей\nСтоимость тренировки: 50 золота, 50 еды, 50 населения\nВремя: 4:00:00\nПодготавливает: 4', cost: { stone: 800 }, buildTime: 21600, builders: 200, limit: 'Строится только в клановой крепости, посёлке, подземном владении, гарнизоне', onlySettlement: true },
 
   fortification:        { name: 'Укрепление',          desc: 'Укрепление обороны города', hover: 'Увеличивает защиту Вашего гарнизона: +2\nДо боя уничтожает вражеские войска при осаде Вашего владения: 30 войск', cost: { gold: 500, wood: 5000, stone: 1000 }, buildTime: 21600, builders: 250 },
   magic_bastion:        { name: 'Магический бастион',  desc: 'Магическая защита города', hover: 'В бою атакует вражеские войска при осаде Вашего владения\nСила атаки зависит от общей атаки Вашего гарнизона: 50%', cost: { wood: 20000, stone: 10000, steel: 500 }, buildTime: 43200, builders: 1000 },
@@ -1013,7 +1015,8 @@ export default function App() {
   const [buildSelected, setBuildSelected] = useState<BuildingKey | null>(null);
   const [modalHex, setModalHex] = useState<{ cell: any; area: 'city' | 'settlement'; index: number } | null>(null);
   const [buildLoading, setBuildLoading] = useState(false);
-  const [buildHoverKey, setBuildHoverKey] = useState<BuildingKey | null>(null);
+    const [buildHoverKey, setBuildHoverKey] = useState<BuildingKey | null>(null);
+  const [buildHoverPos, setBuildHoverPos] = useState<{ left: number; top: number } | null>(null);
   const [buildBuilders, setBuildBuilders] = useState<number>(0);
 
   useEffect(() => {
@@ -2015,7 +2018,7 @@ export default function App() {
         />
       )}
 
-            {modalHex && (() => {
+                 {modalHex && (() => {
         const tabData = BUILD_TABS.find(t => t.key === buildModalTab) || BUILD_TABS[0];
         const selectedInfo = buildSelected ? BUILDING_NAMES[buildSelected] : null;
 
@@ -2034,19 +2037,22 @@ export default function App() {
         const baseTime = selectedInfo?.buildTime ?? 0;
         const actualTime = baseTime > 0 && buildersUsed > 0 ? Math.round(baseTime * needBuilders / buildersUsed) : baseTime;
         const isCity = modalHex.area === 'city';
-        const blockedByLimit = !!selectedInfo?.limit && (
-          (selectedInfo.limit === 'Строится только в посёлке' && isCity) ||
-          (selectedInfo.limit === 'Строится только в столице' && !isCity)
+        const blockedByLimit = !!selectedInfo && (
+          (selectedInfo.onlySettlement && isCity) ||
+          (selectedInfo.onlyCity && !isCity)
         );
         const canBuild = !!buildSelected && !blockedByLimit && buildersUsed > 0;
 
+        const hoveredInfo = buildHoverKey ? BUILDING_NAMES[buildHoverKey] : null;
+        const hoverLines = hoveredInfo ? hoveredInfo.hover.split('\n') : [];
+
         return (
-          <div onClick={() => setModalHex(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={() => { setModalHex(null); setBuildHoverKey(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '14px 16px', width: 'min(780px, 95vw)', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', display: 'flex', flexDirection: 'column', gap: 12 }}>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <h3 style={{ color: '#ffe07a', fontSize: 18 }}>Построить здание</h3>
-                <button onClick={() => setModalHex(null)} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', fontFamily: 'Georgia, serif' }}>✕</button>
+                <button onClick={() => { setModalHex(null); setBuildHoverKey(null); }} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', fontFamily: 'Georgia, serif' }}>✕</button>
               </div>
 
               {error && <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>{error}</div>}
@@ -2077,14 +2083,23 @@ export default function App() {
                 {tabData.items.map(itemKey => {
                   const info = BUILDING_NAMES[itemKey];
                   const active = buildSelected === itemKey;
-                  const hovered = buildHoverKey === itemKey;
-                  const hoverLines = info.hover.split('\n');
                   return (
                     <button
                       key={itemKey}
                       onClick={() => setBuildSelected(itemKey)}
-                      onMouseEnter={() => setBuildHoverKey(itemKey)}
-                      onMouseLeave={() => setBuildHoverKey(prev => prev === itemKey ? null : prev)}
+                      onMouseEnter={(e) => {
+                        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                        const w = 260;
+                        const h = 130;
+                        let left = rect.left + rect.width / 2 - w / 2;
+                        left = Math.max(10, Math.min(window.innerWidth - w - 10, left));
+                        let top = rect.bottom + 8;
+                        if (top + h > window.innerHeight - 10) top = rect.top - h - 8;
+                        top = Math.max(10, top);
+                        setBuildHoverKey(itemKey);
+                        setBuildHoverPos({ left, top });
+                      }}
+                      onMouseLeave={() => { setBuildHoverKey(null); setBuildHoverPos(null); }}
                       style={{
                         position: 'relative',
                         background: active ? 'rgba(143,209,143,0.2)' : 'rgba(14,26,20,0.7)',
@@ -2102,32 +2117,6 @@ export default function App() {
                     >
                       <BuildingVisual type={itemKey} size={52} />
                       <div style={{ fontSize: 11, fontWeight: 700, color: '#ffe07a', textAlign: 'center', lineHeight: 1.15 }}>{info.name}</div>
-
-                      {hovered && (
-                        <div style={{
-                          position: 'absolute', top: '100%', left: '50%', transform: 'translateX(-50%)', marginTop: 4,
-                          zIndex: 80, minWidth: 220, maxWidth: 280,
-                          background: 'rgba(18,14,10,0.96)', border: '1px solid #9a8a6a', borderRadius: 8, padding: '8px 10px',
-                          textAlign: 'left', pointerEvents: 'none',
-                          boxShadow: '0 8px 24px rgba(0,0,0,0.75)',
-                        }}>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: '#ffffff', marginBottom: 4 }}>{info.name}</div>
-                          {hoverLines.map((line, i) => (
-                            <div key={i} style={{ fontSize: 11, color: '#d0e0e8', lineHeight: 1.35 }}>
-                              {itemKey === 'alchemist' && line.includes('+5/час') ? (
-                                <>
-                                  {line.split('+5/час')[0]}
-                                  <svg width="13" height="13" viewBox="0 0 24 24" style={{ verticalAlign: 'middle', margin: '0 2px' }}>
-                                    <path d="M9 3h6v2l-1 1v4l5 9a2 2 0 0 1-1.7 3H6.7A2 2 0 0 1 5 19l5-9V6L9 5V3z" fill="#4aa3ff" stroke="#a0d8ff" strokeWidth="1.4" strokeLinejoin="round" />
-                                    <circle cx="12" cy="17" r="2" fill="#cfe8ff" opacity="0.85" />
-                                  </svg>
-                                  +5/час
-                                </>
-                              ) : line}
-                            </div>
-                          ))}
-                        </div>
-                      )}
                     </button>
                   );
                 })}
@@ -2215,7 +2204,7 @@ export default function App() {
                       {buildLoading ? 'Строим...' : 'Строить'}
                     </button>
                     <button
-                      onClick={() => setModalHex(null)}
+                      onClick={() => { setModalHex(null); setBuildHoverKey(null); }}
                       style={{
                         padding: '8px 22px',
                         background: '#3a2a18',
@@ -2234,6 +2223,41 @@ export default function App() {
                 </div>
               )}
             </div>
+
+            {buildHoverKey && hoveredInfo && buildHoverPos && (
+              <div
+                style={{
+                  position: 'fixed',
+                  left: buildHoverPos.left,
+                  top: buildHoverPos.top,
+                  width: 260,
+                  zIndex: 2000,
+                  background: 'rgba(18,14,10,0.97)',
+                  border: '1px solid #9a8a6a',
+                  borderRadius: 8,
+                  padding: '8px 10px',
+                  textAlign: 'left',
+                  pointerEvents: 'none',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.8)',
+                }}
+              >
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#ffffff', marginBottom: 4 }}>{hoveredInfo.name}</div>
+                {hoverLines.map((line, i) => (
+                  <div key={i} style={{ fontSize: 11, color: '#d0e0e8', lineHeight: 1.35 }}>
+                    {buildHoverKey === 'alchemist' && line.includes('+5/час') ? (
+                      <>
+                        {line.split('+5/час')[0]}
+                        <svg width="13" height="13" viewBox="0 0 24 24" style={{ verticalAlign: 'middle', margin: '0 2px' }}>
+                          <path d="M9 3h6v2l-1 1v4l5 9a2 2 0 0 1-1.7 3H6.7A2 2 0 0 1 5 19l5-9V6L9 5V3z" fill="#4aa3ff" stroke="#a0d8ff" strokeWidth="1.4" strokeLinejoin="round" />
+                          <circle cx="12" cy="17" r="2" fill="#cfe8ff" opacity="0.85" />
+                        </svg>
+                        +5/час
+                      </>
+                    ) : line}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         );
       })()}
