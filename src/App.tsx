@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useId } from 'react';
+import { createPortal } from 'react-dom';
 import WorldMap from './components/WorldMap';
 import castleVideo from './assets/castle.mp4';
 import raceBg from './assets/race-bg.jpg';
@@ -1692,29 +1693,29 @@ export default function App() {
                               <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
                                 {bLevel}
                               </span>
-                              {cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now && (
-                                <div style={{
-                                  position: 'absolute',
-                                  top: -18,
-                                  left: '50%',
-                                  transform: 'translateX(-50%)',
-                                  background: 'linear-gradient(180deg, #3a2808, #140c04)',
-                                  border: '2px solid #ffd24a',
-                                  borderRadius: 8,
-                                  padding: '2px 8px',
-                                  fontSize: 13,
-                                  color: '#ffe066',
-                                  fontWeight: 800,
-                                  fontFamily: 'Georgia, serif',
-                                  whiteSpace: 'nowrap',
-                                  zIndex: 10,
-                                  boxShadow: '0 2px 8px rgba(0,0,0,0.85)',
-                                  pointerEvents: 'none',
-                                  lineHeight: 1.2,
-                                }}>
-                                  ⏳ {formatTime(new Date(cell.build_ends_at).getTime() - now)}
-                                </div>
-                              )}
+                                                               {cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now && (
+                                    <div style={{
+                                      position: 'absolute',
+                                      top: '27%',
+                                      left: '50%',
+                                      transform: 'translateX(-50%)',
+                                      background: 'linear-gradient(180deg, #3a2808, #140c04)',
+                                      border: '2px solid #ffd24a',
+                                      borderRadius: 6,
+                                      padding: '1px 4px',
+                                      fontSize: Math.max(8, Math.round(edit.size * 0.16)),
+                                      color: '#ffe066',
+                                      fontWeight: 800,
+                                      fontFamily: 'Georgia, serif',
+                                      whiteSpace: 'nowrap',
+                                      zIndex: 10,
+                                      boxShadow: '0 2px 8px rgba(0,0,0,0.85)',
+                                      pointerEvents: 'none',
+                                      lineHeight: 1.1,
+                                    }}>
+                                      ⏳ {formatTime(new Date(cell.build_ends_at).getTime() - now)}
+                                    </div>
+                                  )}
                             </div>
                           )}
                         </div>
@@ -1955,16 +1956,16 @@ export default function App() {
               }
               setBuildProgressLoading(false);
             };
-            return (
-              <div
-                onClick={(e) => { e.stopPropagation(); setBuildProgressBuilding(null); }}
-                style={{
-                  position: 'fixed', inset: 0, zIndex: 2500,
-                  background: 'rgba(0,0,0,0.75)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  padding: 16,
-                }}
-              >
+                            return createPortal(
+                  <div
+                    onClick={(e) => { e.stopPropagation(); setBuildProgressBuilding(null); }}
+                    style={{
+                      position: 'fixed', inset: 0, zIndex: 999999,
+                      background: 'rgba(0,0,0,0.75)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      padding: 16,
+                    }}
+                  >
                 <div
                   onClick={(e) => e.stopPropagation()}
                   style={{
@@ -2035,7 +2036,7 @@ export default function App() {
                     >
                       {buildProgressLoading ? '...' : 'Применить'}
                     </button>
-                    <button
+                                        <button
                       onClick={() => setBuildProgressBuilding(null)}
                       disabled={buildProgressLoading}
                       style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'rgba(60,40,20,0.8)', color: '#e8c547', border: '1px solid #c9a227', borderRadius: 8, cursor: 'pointer' }}
@@ -2044,7 +2045,8 @@ export default function App() {
                     </button>
                   </div>
                 </div>
-              </div>
+              </div>,
+              document.body
             );
           })()}
 
