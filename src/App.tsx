@@ -1288,7 +1288,8 @@ function GraphicBottomPanel({
   thEditorMode, setThEditorMode,
   gridEditorMode, setGridEditorMode,
   tileMode, setTileMode,
-  now, selectedRegion, setSelectedRegion, ownRegion, totalRegions,
+   now, selectedRegion, setSelectedRegion, ownRegion,
+}: any) {
 }: any) {
   const [notice, setNotice] = useState<string | null>(null);
   const [editorsOpen, setEditorsOpen] = useState(false);
@@ -2744,8 +2745,7 @@ export default function App() {
             now={now}
             selectedRegion={selectedRegion}
             setSelectedRegion={setSelectedRegion}
-            ownRegion={ownRegion}
-            totalRegions={totalRegions}
+                        ownRegion={ownRegion}
           />
 
           {buildProgressBuilding && (() => {
