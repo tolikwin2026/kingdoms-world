@@ -1381,11 +1381,11 @@ export default function App() {
     setLoading(false);
   };
 
-  const handleBuild = async (type: BuildingKey, cellId: number, gridX: number, gridY: number) => {
+   const handleBuild = async (type: BuildingKey, cellId: number, gridX: number, gridY: number, buildersUsed?: number) => {
     if (!token) return;
     setBuildLoading(true); setError('');
     try {
-      await api('/api/build', 'POST', { type, cellId, gridX, gridY }, token);
+      await api('/api/build', 'POST', { type, cellId, gridX, gridY, buildersUsed }, token);
       await refreshAll();
       setModalHex(null);
     } catch (err: any) {
@@ -1654,10 +1654,13 @@ export default function App() {
                               offsetY: e.clientY - rect.top - cur.y,
                             });
                           }}
-                          onClick={(e) => {
+                                                    onClick={(e) => {
                             if (gridEditorMode) return;
                             e.stopPropagation();
                             setError('');
+                            if (cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now) {
+                              return;
+                            }
                             if (hasBuilding && bType && cell?.building_id) {
                               const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                               const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -1673,12 +1676,17 @@ export default function App() {
                               + Построить
                             </span>
                           )}
-                          {hasBuilding && bType && (
+                                                    {hasBuilding && bType && (
                             <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
                               <BuildingVisual type={bType} size={Math.round(edit.size * 0.95)} forHex />
                               <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
                                 {bLevel}
                               </span>
+                              {cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now && (
+                                <div style={{ position: 'absolute', top: -10, left: '50%', transform: 'translateX(-50%)', background: 'rgba(20,14,8,0.92)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 10, color: '#ffe07a', fontWeight: 700, whiteSpace: 'nowrap', zIndex: 5 }}>
+                                  🏗 {formatTime(new Date(cell.build_ends_at).getTime() - now)}
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
@@ -1796,10 +1804,13 @@ export default function App() {
                                   offsetY: e.clientY - rect.top - cur.y,
                                 });
                               }}
-                              onClick={(e) => {
+                                                            onClick={(e) => {
                                 if (gridEditorMode) return;
                                 e.stopPropagation();
                                 setError('');
+                                if (cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now) {
+                                  return;
+                                }
                                 if (hasBuilding && bType && cell?.building_id) {
                                   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                                   const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -1827,12 +1838,17 @@ export default function App() {
                                   )}
                                 </div>
                               )}
-                              {hasBuilding && bType && (
+                                                            {hasBuilding && bType && (
                                 <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
                                   <BuildingVisual type={bType} size={Math.round(edit.size * 0.95)} forHex />
                                   <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
                                     {bLevel}
                                   </span>
+                                  {cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now && (
+                                    <div style={{ position: 'absolute', top: -10, left: '50%', transform: 'translateX(-50%)', background: 'rgba(20,14,8,0.92)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 10, color: '#ffe07a', fontWeight: 700, whiteSpace: 'nowrap', zIndex: 5 }}>
+                                      🏗 {formatTime(new Date(cell.build_ends_at).getTime() - now)}
+                                    </div>
+                                  )}
                                 </div>
                               )}
                               {hasBuilding && gateState === 'closed' && (
@@ -2177,7 +2193,7 @@ export default function App() {
                   )}
 
                   <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 4 }}>
-                    <button
+                                        <button
                       disabled={buildLoading || !canBuild}
                       onClick={() => {
                         if (!canBuild || !buildSelected) return;
@@ -2185,7 +2201,8 @@ export default function App() {
                           buildSelected,
                           modalHex.cell?.id ?? 0,
                           modalHex.cell?.local_x ?? 0,
-                          modalHex.cell?.local_y ?? 0
+                          modalHex.cell?.local_y ?? 0,
+                          buildersUsed
                         );
                       }}
                       style={{
