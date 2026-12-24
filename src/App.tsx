@@ -1390,9 +1390,17 @@ export default function App() {
     setLoading(false);
   };
 
+    const [demolishConfirm, setDemolishConfirm] = useState<{ type: BuildingKey; buildingId?: number } | null>(null);
+
   const handleDemolish = async (type: BuildingKey, buildingId?: number) => {
     if (!token) return;
-    if (!confirm(`Снести «${BUILDING_NAMES[type].name}»? Это действие нельзя отменить.`)) return;
+    setDemolishConfirm({ type, buildingId });
+  };
+
+  const doDemolish = async () => {
+    if (!token || !demolishConfirm) return;
+    const { type, buildingId } = demolishConfirm;
+    setDemolishConfirm(null);
     setLoading(true); setError('');
     try {
       await api('/api/demolish', 'POST', { type, buildingId }, token);
@@ -2056,7 +2064,7 @@ export default function App() {
                     >
                       {buildProgressLoading ? '...' : 'Применить'}
                     </button>
-                                        <button
+                                                            <button
                       onClick={() => setBuildProgressBuilding(null)}
                       disabled={buildProgressLoading}
                       style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'rgba(60,40,20,0.8)', color: '#e8c547', border: '1px solid #c9a227', borderRadius: 8, cursor: 'pointer' }}
@@ -2064,6 +2072,54 @@ export default function App() {
                       Закрыть
                     </button>
                   </div>
+                </div>
+              </div>,
+              document.body
+            );
+          })()}
+
+          {demolishConfirm && (() => {
+            const info = BUILDING_NAMES[demolishConfirm.type];
+            return createPortal(
+              <div onClick={() => setDemolishConfirm(null)} style={{ position: 'fixed', inset: 0, zIndex: 999999, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+                <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(420px, 92vw)', background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 20px', boxShadow: '0 12px 40px rgba(0,0,0,0.9), 0 0 24px rgba(201,162,39,0.25)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 14 }}>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: '#ffb0a0' }}>🗑 Снести здание?</div>
+                    <button onClick={() => setDemolishConfirm(null)} style={{ background: 'transparent', border: 'none', color: '#ffb0a0', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>✕</button>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div style={{ width: 56, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.35)', borderRadius: 10, border: '1px solid #6b4f14' }}>
+                      <BuildingVisual type={demolishConfirm.type} size={46} />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: '#ffe07a' }}>{info.name}</div>
+                      <div style={{ fontSize: 12, color: '#c8b898' }}>Здание будет снесено</div>
+                    </div>
+                  </div>
+
+                  <div style={{ fontSize: 13, color: '#ffd0c8', textAlign: 'center', background: 'rgba(184,74,58,0.25)', border: '1px solid #b84a3a', borderRadius: 8, padding: '8px 12px' }}>
+                    Это действие нельзя отменить. Здание будет снесено безвозвратно.
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+                    <button
+                      onClick={doDemolish}
+                      disabled={loading}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #e06a5a, #7a2a20)', color: '#fff', border: '2px solid #ffb0a0', borderRadius: 8, cursor: loading ? 'wait' : 'pointer' }}
+                    >
+                      {loading ? '...' : 'Снести'}
+                    </button>
+                    <button
+                      onClick={() => setDemolishConfirm(null)}
+                      disabled={loading}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'rgba(60,40,20,0.8)', color: '#e8c547', border: '1px solid #c9a227', borderRadius: 8, cursor: 'pointer' }}
+                    >
+                      Отмена
+                    </button>
+                  </div>
+
                 </div>
               </div>,
               document.body
