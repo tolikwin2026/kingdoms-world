@@ -124,45 +124,56 @@ const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonu
   orc:       { name: 'Орки',     image: orcImg,       bonus1: 'Сталь +20%',   bonus2: '', desc: 'Лесные и быстрые' },
 };
 
-const BUILDING_NAMES: Record<BuildingKey, { name: string; desc: string; cost: Record<string, number> }> = {
-  townhall:  { name: 'Ратуша',        desc: 'Увеличивает лимит построек и населения', cost: { wood: 100, stone: 80, gold: 50 } },
-  sawmill:   { name: 'Лесопилка',     desc: '+30 дерева/час (+30 за уровень)', cost: { wood: 60,  stone: 40 } },
-  quarry:    { name: 'Карьер',         desc: '+30 камня/час (+30 за уровень)', cost: { wood: 60,  stone: 40 } },
-  farm:      { name: 'Ферма',         desc: '+15 еды/час (+15 за уровень)', cost: { wood: 50,  stone: 30 } },
-  goldmine:  { name: 'Золотая шахта', desc: '+50 золота/час (+50 за уровень)', cost: { wood: 80,  stone: 60 } },
-  steelmine: { name: 'Стальная шахта', desc: '+5 стали/час (+5 за уровень)', cost: { wood: 100, stone: 90, gold: 60 } },
-  barracks:  { name: 'Казарма',       desc: 'Позволяет нанимать войска',  cost: { wood: 120, stone: 100, gold: 80 } },
-  warehouse: { name: 'Склад',         desc: 'Лимит хранения всех ресурсов: +100% на 1 ур., +50% за уровень', cost: { wood: 70,  stone: 50 } },
-  alchemist: { name: 'Лаборатория',   desc: '+5 науки/час (+15 за уровень)', cost: { wood: 100, stone: 80, gold: 60 } },
-  market:    { name: 'Рынок',         desc: 'Торговля: обмен ресурсами, доход с торговли', cost: { wood: 120, stone: 80, gold: 100 } },
-  tower:     { name: 'Башня',         desc: 'Защита города: увеличивает оборону', cost: { wood: 80,  stone: 120, gold: 60 } },
-  spy:       { name: 'Разведка',      desc: 'Шпионаж: разведка и тайные операции', cost: { wood: 90,  stone: 60, gold: 120 } },
+type BuildingInfo = {
+  name: string;
+  desc: string;
+  hover: string;
+  cost: Record<string, number>;
+  buildTime: number;
+  builders: number;
+  limit?: string;
+  maxPerCity?: number;
+};
 
-  house:     { name: 'Жилище',        desc: 'Увеличивает население', cost: { wood: 100, stone: 60, gold: 40 } },
-  diplomacy: { name: 'Дипкорпус',     desc: 'Дипломатические связи', cost: { wood: 120, stone: 100, gold: 100 } },
-  temple:    { name: 'Храм',          desc: 'Духовный центр города', cost: { wood: 150, stone: 150, gold: 100 } },
-  clan:      { name: 'Владения клана', desc: 'Клановые владения', cost: { wood: 140, stone: 120, gold: 120 } },
-  vault:     { name: 'Хранилище ценностей', desc: 'Хранилище ценностей', cost: { wood: 120, stone: 140, gold: 80 } },
-  tavern:    { name: 'Трактир',       desc: 'Отдых и слухи', cost: { wood: 100, stone: 80, gold: 60 } },
-  dungeon:   { name: 'Казематы',      desc: 'Темница для пленников', cost: { wood: 90, stone: 150, gold: 50 } },
+const BUILDING_NAMES: Record<BuildingKey, BuildingInfo> = {
+  townhall:  { name: 'Ратуша', desc: 'Увеличивает лимит построек и населения', hover: 'Увеличивает лимит построек и населения', cost: { wood: 100, stone: 80, gold: 50 }, buildTime: 0, builders: 0 },
+  sawmill:   { name: 'Лесопилка', desc: '+30 дерева/час (+30 за уровень)', hover: 'Добавляет дерево: +15/час', cost: { gold: 500 }, buildTime: 80, builders: 50 },
+  quarry:    { name: 'Карьер', desc: '+30 камня/час (+30 за уровень)', hover: 'Добавляет камень: +15/час', cost: { wood: 600 }, buildTime: 80, builders: 50 },
+  farm:      { name: 'Ферма', desc: '+15 еды/час (+15 за уровень)', hover: 'Добавляет еду: +14/час', cost: { wood: 2000, stone: 1000 }, buildTime: 3600, builders: 50, limit: 'Строится только в посёлке' },
+  goldmine:  { name: 'Золотая шахта', desc: '+50 золота/час (+50 за уровень)', hover: 'Приносит золото: +45/час', cost: { wood: 300, stone: 50 }, buildTime: 100, builders: 25 },
+  steelmine: { name: 'Стальная шахта', desc: '+5 стали/час (+5 за уровень)', hover: 'Добывает сталь: +6/час', cost: { gold: 150, wood: 1500, stone: 1500 }, buildTime: 3600, builders: 85, limit: 'Строится только в посёлке' },
+  barracks:  { name: 'Казарма', desc: 'Позволяет нанимать войска', hover: 'Позволяет нанимать войска', cost: { wood: 120, stone: 100, gold: 80 }, buildTime: 21600, builders: 200 },
+  warehouse: { name: 'Склад', desc: 'Лимит хранения всех ресурсов: +100% на 1 ур., +50% за уровень', hover: 'Увеличивает количество хранимых ресурсов на 10000 (+10000 за ур.)', cost: { gold: 1000, wood: 2000, stone: 1000, steel: 100 }, buildTime: 90, builders: 50 },
+  alchemist: { name: 'Лаборатория', desc: '+5 науки/час (+15 за уровень)', hover: 'Позволяет Вашим ученым изучать науки: +5/час', cost: { wood: 100, stone: 300 }, buildTime: 80, builders: 75 },
+  market:    { name: 'Рынок', desc: 'Торговля: обмен ресурсами, доход с торговли', hover: 'Позволяет продавать ресурсы\nВместимость рынка: 3000\nПозволяет мгновенно обменивать ресурсы\nДает доступ к аукциону кристаллов', cost: { gold: 200, wood: 200, stone: 200 }, buildTime: 90, builders: 50, maxPerCity: 1 },
+  tower:     { name: 'Башня', desc: 'Защита города: увеличивает оборону', hover: 'В бою атакует вражеские войска при осаде Вашего владения: 600 - 700', cost: { gold: 2000, wood: 8000, stone: 3000, steel: 200 }, buildTime: 21600, builders: 500 },
+  spy:       { name: 'Разведка', desc: 'Шпионаж: разведка и тайные операции', hover: 'Шпионаж: разведка и тайные операции', cost: { wood: 90, stone: 60, gold: 120 }, buildTime: 21600, builders: 200 },
 
-  servants:             { name: 'Училище служителей',  desc: 'Обучение служителей', cost: { wood: 150, stone: 120, gold: 100 } },
-  sword_academy:        { name: 'Академия меча',       desc: 'Обучение воинов', cost: { wood: 180, stone: 150, gold: 150 } },
-  cavalry_barracks:     { name: 'Кавалерийские казармы', desc: 'Обучение кавалерии', cost: { wood: 200, stone: 180, gold: 160 } },
-  sky_academy:          { name: 'Академия небес',      desc: 'Элитное обучение', cost: { wood: 220, stone: 200, gold: 200 } },
-  archer_barracks:      { name: 'Казарма стрелков',    desc: 'Обучение стрелков', cost: { wood: 190, stone: 160, gold: 150 } },
-  monastery:            { name: 'Монастырь',           desc: 'Духовная и боевая подготовка', cost: { wood: 160, stone: 200, gold: 120 } },
+  house:     { name: 'Жилище', desc: 'Увеличивает население', hover: 'Увеличивает количество жилых мест для населения на 100\nУвеличивает прирост населения в жилищах на 2/час', cost: { wood: 500 }, buildTime: 80, builders: 50 },
+  diplomacy: { name: 'Дипломатический корпус', desc: 'Дипломатические связи', hover: 'Позволяет заключать союзы', cost: { gold: 5000 }, buildTime: 3600, builders: 100, limit: 'Строится только в столице', maxPerCity: 1 },
+  temple:    { name: 'Храм', desc: 'Духовный центр города', hover: 'Позволяет воскрешать погибших защитников: 30%', cost: { stone: 800 }, buildTime: 3600, builders: 200, maxPerCity: 1 },
+  clan:      { name: 'Владения клана', desc: 'Клановые владения', hover: 'Позволяет распределять захваченные кланом ресурсы между членами клана\nХранит клановые ресурсы: 100000', cost: { stone: 30000, steel: 5000 }, buildTime: 21600, builders: 200, limit: 'Строится только главой зарегистрированного клана' },
+  vault:     { name: 'Хранилище ценностей', desc: 'Хранилище ценностей', hover: 'Хранит артефакты\nВместимость: 10', cost: { wood: 100 }, buildTime: 80, builders: 200, limit: 'Строится только в столице', maxPerCity: 1 },
+  tavern:    { name: 'Трактир', desc: 'Отдых и слухи', hover: 'Позволяет нанимать героев', cost: { gold: 10000, wood: 20000, stone: 20000, steel: 3000 }, buildTime: 86400, builders: 2000, limit: 'Строится только в столице', maxPerCity: 1 },
+  dungeon:   { name: 'Казематы', desc: 'Темница для пленников', hover: 'Позволяет захватывать в плен вражеских героев\nШанс захвата зависит от доли потерь атакующего и уровня Казематов\nВместимость: 1', cost: { wood: 100000, stone: 5000 }, buildTime: 216000, builders: 2000, maxPerCity: 1 },
 
-  merchant_school:      { name: 'Купеческое училище',  desc: 'Обучение купцов', cost: { wood: 150, stone: 120, gold: 100 } },
-  scout_house:          { name: 'Дом разведчиков',     desc: 'Подготовка разведчиков', cost: { wood: 160, stone: 130, gold: 120 } },
-  watch_yard:           { name: 'Двор дозорных',       desc: 'Подготовка дозорных', cost: { wood: 140, stone: 140, gold: 110 } },
-  discovery_academy:    { name: 'Академия открытий',   desc: 'Исследования и открытия', cost: { wood: 200, stone: 180, gold: 170 } },
-  construction_academy: { name: 'Строительная академия', desc: 'Обучение строителей', cost: { wood: 180, stone: 160, gold: 130 } },
+  servants:             { name: 'Училище служителей',  desc: 'Обучение служителей', hover: 'Позволяет тренировать служителей\nСтоимость тренировки: 10 золота, 8 дерева, 1 еда, 4 населения\nЖалование: 0.1/час\nВремя: 20:00\nОчередь заказа: 30', cost: { gold: 500, wood: 1000 }, buildTime: 21600, builders: 200 },
+  sword_academy:        { name: 'Академия меча',       desc: 'Обучение воинов', hover: 'Позволяет тренировать воинов\nСтоимость тренировки: 15 золота, 15 дерева, 20 еды, 25 населения\nЖалование: 0.4/час\nВремя: 30:00\nОчередь заказа: 20', cost: { gold: 500, wood: 3000 }, buildTime: 21600, builders: 200 },
+  cavalry_barracks:     { name: 'Кавалерийские казармы', desc: 'Обучение кавалерии', hover: 'Позволяет тренировать всадников\nСтоимость тренировки: 35 золота, 45 дерева, 3 стали, 35 населения\nЖалование: 0.6/час\nВремя: 1:00:00\nОчередь заказа: 10', cost: { gold: 5000, wood: 5000, stone: 2500 }, buildTime: 21600, builders: 800 },
+  sky_academy:          { name: 'Академия небес',      desc: 'Элитное обучение', hover: 'Позволяет тренировать летающих\nСтоимость тренировки: 40 золота, 40 еды, 10 стали, 40 населения\nЖалование: 0.7/час\nВремя: 2:00:00\nОчередь заказа: 5', cost: { gold: 5000, wood: 10000, stone: 10000 }, buildTime: 21600, builders: 1200 },
+  archer_barracks:      { name: 'Казарма стрелков',    desc: 'Обучение стрелков', hover: 'Позволяет тренировать стрелков\nСтоимость тренировки: 35 золота, 25 еды, 35 стали, 15 населения\nЖалование: 0.9/час\nВремя: 3:00:00\nОчередь заказа: 4', cost: { gold: 10000, wood: 15000, stone: 15000 }, buildTime: 43200, builders: 1400 },
+  monastery:            { name: 'Монастырь',           desc: 'Духовная и боевая подготовка', hover: 'Позволяет тренировать монахов\nСтоимость тренировки: 60 золота, 450 еды, 70 стали, 20 населения\nЖалование: 6.1/час\nВремя: 7:30:00\nОчередь заказа: 3', cost: { gold: 5000, stone: 20000, steel: 2000 }, buildTime: 86400, builders: 2000 },
 
-  vision_sanctuary:     { name: 'Святилище видений',   desc: 'Святилище видений и предсказаний', cost: { wood: 170, stone: 150, gold: 140 } },
-  reflection_chamber:   { name: 'Палата отражений',    desc: 'Палата отражений и тайных знаний', cost: { wood: 180, stone: 160, gold: 150 } },
-  fortification:        { name: 'Укрепление',          desc: 'Укрепление обороны города', cost: { wood: 100, stone: 150, gold: 70 } },
-  magic_bastion:        { name: 'Магический бастион',  desc: 'Магическая защита города', cost: { wood: 120, stone: 180, gold: 100 } },
+  merchant_school:      { name: 'Купеческое училище',  desc: 'Обучение купцов', hover: 'Позволяет тренировать торговцев\nСтоимость тренировки: 1000 золота, 100 населения\nВремя: 1:00:00\nПодготавливает: 1', cost: { gold: 1000 }, buildTime: 3600, builders: 200 },
+  scout_house:          { name: 'Дом разведчиков',     desc: 'Подготовка разведчиков', hover: 'Позволяет тренировать разведчиков\nСтоимость тренировки: 50 золота, 5 населения\nВремя: 7:00\nПодготавливает: 10', cost: { gold: 500, stone: 400 }, buildTime: 3600, builders: 200 },
+  watch_yard:           { name: 'Двор дозорных',       desc: 'Подготовка дозорных', hover: 'Позволяет тренировать дозорных\nСтоимость тренировки: 300 золота, 20 населения\nВремя: 3:00:00\nПодготавливает: 10', cost: { gold: 2000, stone: 2000 }, buildTime: 3600, builders: 250 },
+  discovery_academy:    { name: 'Академия открытий',   desc: 'Исследования и открытия', hover: 'Позволяет тренировать исследователей\nСтоимость тренировки: 10 золота, 250 еды, 50 населения\nВремя: 1:30:00\nПодготавливает: 1', cost: { gold: 4000, stone: 1000 }, buildTime: 21600, builders: 200 },
+  construction_academy: { name: 'Строительная академия', desc: 'Обучение строителей', hover: 'Позволяет тренировать застройщиков\nСтоимость тренировки: 1000 золота, 1000 дерева, 1000 камня, 200 населения\nВремя: 72:00:00\nПодготавливает: 1', cost: { gold: 2000, wood: 4000, stone: 2000, steel: 250 }, buildTime: 21600, builders: 200, limit: 'Строится только в столице' },
+  vision_sanctuary:     { name: 'Святилище видений',   desc: 'Святилище видений и предсказаний', hover: 'Позволяет тренировать провидцев\nСтоимость тренировки: 10 золота, 10 еды, 20 населения\nВремя: 8:20\nПодготавливает: 4', cost: { stone: 400 }, buildTime: 21600, builders: 200, limit: 'Строится только в посёлке' },
+  reflection_chamber:   { name: 'Палата отражений',    desc: 'Палата отражений и тайных знаний', hover: 'Позволяет тренировать отражателей\nСтоимость тренировки: 50 золота, 50 еды, 50 населения\nВремя: 4:00:00\nПодготавливает: 4', cost: { stone: 800 }, buildTime: 21600, builders: 200, limit: 'Строится только в посёлке' },
+
+  fortification:        { name: 'Укрепление',          desc: 'Укрепление обороны города', hover: 'Увеличивает защиту Вашего гарнизона: +2\nДо боя уничтожает вражеские войска при осаде Вашего владения: 30 войск', cost: { gold: 500, wood: 5000, stone: 1000 }, buildTime: 21600, builders: 250 },
+  magic_bastion:        { name: 'Магический бастион',  desc: 'Магическая защита города', hover: 'В бою атакует вражеские войска при осаде Вашего владения\nСила атаки зависит от общей атаки Вашего гарнизона: 50%', cost: { wood: 20000, stone: 10000, steel: 500 }, buildTime: 43200, builders: 1000 },
 };
 
 const BUILD_TABS: { key: string; label: string; items: BuildingKey[] }[] = [
@@ -209,7 +220,7 @@ function getBuildingOutputText(type: BuildingKey, level: number): string {
     case 'farm':      return `${15 * lvl}/час`;
     case 'goldmine':  return `${50 * lvl}/час`;
     case 'steelmine': return `${5 * lvl}/час`;
-    case 'alchemist': return `${5 + 15 * (lvl - 1)}/час`;
+    case 'alchemist': return `${5 * lvl}/час`;
     case 'warehouse': return `${Math.floor(10000 * (2 + 0.5 * (lvl - 1)))}`;
     case 'townhall':  return `${300 + (lvl - 1) * 100} чел.`;
     case 'barracks':  return 'Найм войск';
