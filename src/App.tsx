@@ -750,7 +750,7 @@ function MiniMap({ selectedRegion, ownRegion, onPick, cellSize = 30 }: { selecte
   );
 }
 
-function GameBottomPanel({
+export function GameBottomPanel({
   view, selectedRegion, ownRegion, totalRegions,
   onNav, onLogout, onPickRegion,
   thEditorMode, setThEditorMode,
@@ -2964,28 +2964,7 @@ export default function App() {
         </div>
       </div>
 
-      <GameBottomPanel
-        view={view}
-        selectedRegion={effectiveSelectedRegion}
-        ownRegion={ownRegion}
-        totalRegions={totalRegions}
-        onNav={(tab) => {
-          if (tab === 'city') setView('city');
-          else if (tab === 'map') setView('map');
-          else if (tab === 'army') setView('army');
-          else if (tab === 'ratings') { if (isAdmin) setView('admin'); }
-          else alert('В разработке: ' + tab);
-        }}
-        onLogout={handleLogout}
-        onPickRegion={(idx) => setSelectedRegion(Math.max(0, Math.min(totalRegions - 1, idx)))}
-        thEditorMode={thEditorMode}
-        setThEditorMode={setThEditorMode}
-        gridEditorMode={gridEditorMode}
-        setGridEditorMode={setGridEditorMode}
-        tileMode={tileMode}
-        setTileMode={setTileMode}
-        isAdmin={isAdmin}
-      />
+            {/* Старая нижняя панель удалена — используется новая GraphicBottomPanel */}
 
       {thEditorMode && view === 'city' && (
         <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 170 }}>
