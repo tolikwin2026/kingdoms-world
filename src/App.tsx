@@ -1014,6 +1014,272 @@ function BuildingRadialMenu({
     </div>
   );
 }
+function ArmyBar({ army }: { army: Army[] }) {
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const getCount = (type: string) => {
+    const row = army?.find(a => (a.unit_type as string) === type);
+    return row ? row.count : 0;
+  };
+
+  const slots: { key: string; name: string; type: string; icon: React.ReactNode }[] = [
+    {
+      key: 'servants',
+      name: 'Служитель',
+      type: 'servants',
+      icon: (
+        <svg width="36" height="36" viewBox="0 0 64 64">
+          <circle cx="32" cy="18" r="9" fill="#d8c8a8" stroke="#e8c547" strokeWidth="2.5" />
+          <path d="M18 54 L22 30 L42 30 L46 54 Z" fill="#6a4a2b" stroke="#e8c547" strokeWidth="2.5" />
+          <line x1="26" y1="36" x2="38" y2="36" stroke="#ffe07a" strokeWidth="2" />
+        </svg>
+      ),
+    },
+    {
+      key: 'warrior',
+      name: 'Пехота',
+      type: 'warrior',
+      icon: (
+        <svg width="36" height="36" viewBox="0 0 64 64">
+          <path d="M32 8 L52 16 L52 34 C52 46 42 54 32 58 C22 54 12 46 12 34 L12 16 Z" fill="#3b6ea5" stroke="#e8c547" strokeWidth="3" />
+          <path d="M32 16 L32 50 M20 28 L44 28" stroke="#e8c547" strokeWidth="4" strokeLinecap="round" />
+        </svg>
+      ),
+    },
+    {
+      key: 'cavalry',
+      name: 'Всадник',
+      type: 'cavalry',
+      icon: (
+        <svg width="36" height="36" viewBox="0 0 64 64">
+          <path d="M16 48 L20 26 L30 18 L42 18 L50 28 L46 48 L38 48 L36 36 L26 36 L24 48 Z" fill="#8a5a2b" stroke="#e8c547" strokeWidth="2.5" />
+          <circle cx="42" cy="25" r="2.5" fill="#ffe07a" />
+        </svg>
+      ),
+    },
+    {
+      key: 'sky',
+      name: 'Летающий',
+      type: 'sky',
+      icon: (
+        <svg width="36" height="36" viewBox="0 0 64 64">
+          <path d="M8 34 C20 18 44 18 56 34 C44 30 40 42 32 48 C24 42 20 30 8 34 Z" fill="#e8c547" stroke="#fff6c2" strokeWidth="2.5" />
+          <circle cx="32" cy="30" r="4" fill="#1a1410" />
+        </svg>
+      ),
+    },
+    {
+      key: 'archer',
+      name: 'Стрелок',
+      type: 'archer',
+      icon: (
+        <svg width="36" height="36" viewBox="0 0 64 64">
+          <path d="M18 12 C42 12 48 28 48 32 C48 36 42 52 18 52" fill="none" stroke="#c98a2b" strokeWidth="5" strokeLinecap="round" />
+          <line x1="18" y1="12" x2="18" y2="52" stroke="#d8c8a8" strokeWidth="2" />
+          <line x1="16" y1="32" x2="50" y2="32" stroke="#7dff8a" strokeWidth="3" />
+          <polygon points="52,32 44,28 44,36" fill="#e8c547" />
+        </svg>
+      ),
+    },
+    {
+      key: 'monk',
+      name: 'Монах',
+      type: 'monk',
+      icon: (
+        <svg width="36" height="36" viewBox="0 0 64 64">
+          <path d="M32 10 L44 26 L48 54 L16 54 L20 26 Z" fill="#4a3a6a" stroke="#e8c547" strokeWidth="2.5" />
+          <circle cx="32" cy="18" r="6" fill="#d8c8a8" />
+          <line x1="32" y1="26" x2="32" y2="54" stroke="#ffe07a" strokeWidth="2" />
+        </svg>
+      ),
+    },
+  ];
+
+  return (
+    <>
+      <div
+        style={{
+          position: 'fixed',
+          bottom: 84,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 290,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 6,
+          padding: '6px 10px',
+          background: 'linear-gradient(180deg, #3a2414 0%, #1a0e06 100%)',
+          border: '2px solid #c9a227',
+          borderRadius: 14,
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 6px 20px rgba(0,0,0,0.75)',
+          fontFamily: 'Georgia, serif',
+        }}
+      >
+        <button
+          onClick={() => setNotice('Герой — раздел скоро появится в игре.')}
+          title="Герой"
+          style={{
+            width: 66,
+            height: 66,
+            borderRadius: 8,
+            border: '2px solid #e8c547',
+            background: 'radial-gradient(circle at 50% 35%, #3a4250, #141820 80%)',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 0,
+            boxShadow: 'inset 0 0 12px rgba(0,0,0,0.8), 0 2px 8px rgba(0,0,0,0.6)',
+          }}
+        >
+          <svg width="48" height="48" viewBox="0 0 64 64">
+            <path d="M32 6 L54 15 L54 35 C54 48 43 56 32 60 C21 56 10 48 10 35 L10 15 Z" fill="#2a3038" stroke="#d8d8d8" strokeWidth="3" />
+            <path d="M24 22 L32 16 L40 22 L38 28 L32 25 L26 28 Z" fill="#e8c547" />
+            <path d="M32 26 C38 26 42 32 38 38 C36 42 28 42 26 38 C22 32 26 26 32 26 Z" fill="#c8c8c8" />
+          </svg>
+        </button>
+
+        {slots.map((s) => {
+          const cnt = getCount(s.type);
+          const hasTroops = cnt > 0;
+          return (
+            <button
+              key={s.key}
+              onClick={() => setNotice(`${s.name}: ${cnt} чел.`)}
+              title={`${s.name} (${cnt})`}
+              style={{
+                position: 'relative',
+                width: 50,
+                height: 66,
+                borderRadius: 8,
+                border: '2px solid #c9a227',
+                background: hasTroops
+                  ? 'linear-gradient(180deg, #2c3a4a, #141a22)'
+                  : 'linear-gradient(180deg, #221a12, #120c08)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: 0,
+                boxShadow: 'inset 0 0 8px rgba(0,0,0,0.75)',
+              }}
+            >
+              {s.icon}
+              {hasTroops && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    bottom: 2,
+                    right: 3,
+                    fontSize: 11,
+                    fontWeight: 800,
+                    color: '#fff',
+                    textShadow: '0 1px 3px #000, 0 0 4px #000',
+                    lineHeight: 1,
+                  }}
+                >
+                  {cnt}
+                </span>
+              )}
+            </button>
+          );
+        })}
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginLeft: 2 }}>
+          <button
+            onClick={() => setNotice('Убежище — раздел скоро появится в игре.')}
+            title="Убежище"
+            style={{
+              width: 28,
+              height: 30,
+              borderRadius: 6,
+              border: '1.5px solid #c9a227',
+              background: 'linear-gradient(180deg, #4a2a1a, #1e0e06)',
+              color: '#ffe07a',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 14,
+              padding: 0,
+            }}
+          >
+            🛡
+          </button>
+          <button
+            onClick={() => setNotice('Подмога — раздел скоро появится в игре.')}
+            title="Подмога"
+            style={{
+              width: 28,
+              height: 30,
+              borderRadius: 6,
+              border: '1.5px solid #c9a227',
+              background: 'linear-gradient(180deg, #4a2a1a, #1e0e06)',
+              color: '#ffe07a',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 13,
+              padding: 0,
+            }}
+          >
+            🤝
+          </button>
+        </div>
+      </div>
+
+      {notice && createPortal(
+        <div
+          onClick={() => setNotice(null)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 999999,
+            background: 'rgba(0,0,0,0.7)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(360px, 92vw)',
+              background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+              border: '2px solid #c9a227',
+              borderRadius: 12,
+              padding: '16px 18px',
+              color: '#f0e6d2',
+              fontFamily: 'Georgia, serif',
+              textAlign: 'center',
+              boxShadow: '0 12px 40px rgba(0,0,0,0.9)',
+              display: 'flex', flexDirection: 'column', gap: 12,
+            }}
+          >
+            <div style={{ fontSize: 15, color: '#ffe07a', fontWeight: 700 }}>Армия</div>
+            <div style={{ fontSize: 13, color: '#d8c8a8' }}>{notice}</div>
+            <button
+              onClick={() => setNotice(null)}
+              style={{
+                alignSelf: 'center',
+                padding: '7px 26px',
+                background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+                color: '#1a1410',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              ОК
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
+
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [tileMode, setTileMode] = useState(false);
@@ -1972,7 +2238,8 @@ export default function App() {
             );
           })()}
 
-          {view === 'map' && <WorldMap />}
+                   {view === 'map' && <WorldMap />}
+          {view === 'city' && <ArmyBar army={army} />}
 
           {buildProgressBuilding && (() => {
             const info = BUILDING_NAMES[buildProgressBuilding.bType];
