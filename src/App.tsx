@@ -1317,7 +1317,7 @@ export default function App() {
     const [buildHoverKey, setBuildHoverKey] = useState<BuildingKey | null>(null);
   const [buildHoverPos, setBuildHoverPos] = useState<{ left: number; top: number } | null>(null);
     const [buildBuilders, setBuildBuilders] = useState<number>(0);
-  const [buildInstant, setBuildInstant] = useState<boolean>(false);А
+  const [buildInstant, setBuildInstant] = useState<boolean>(false);
 
     useEffect(() => {
     if (!buildSelected) { setBuildBuilders(0); return; }
