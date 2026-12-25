@@ -2875,11 +2875,31 @@ export default function App() {
     setGateModal(false);
   };
 
-  const [thEditorMode, setThEditorMode] = useState(false);
+    const [thEditorMode, setThEditorMode] = useState(false);
   const [thX, setThX] = useState(() => { try { const v = localStorage.getItem('thX'); return v ? Number(v) : 0; } catch { return 0; } });
   const [thY, setThY] = useState(() => { try { const v = localStorage.getItem('thY'); return v ? Number(v) : 0; } catch { return 0; } });
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
   const [draggingTh, setDraggingTh] = useState<{ startX: number; startY: number } | null>(null);
+
+  const cityAreaRef = useRef<HTMLDivElement | null>(null);
+  const [frozenGridPos, setFrozenGridPos] = useState<{ left: number; top: number } | null>(null);
+
+  useEffect(() => {
+    if (view !== 'city') return;
+    if (frozenGridPos) return;
+    const t = window.setTimeout(() => {
+      const area = cityAreaRef.current;
+      const grid = gridRef.current;
+      if (!area || !grid) return;
+      const ar = area.getBoundingClientRect();
+      const gr = grid.getBoundingClientRect();
+      setFrozenGridPos({
+        left: Math.round(gr.left - ar.left),
+        top: Math.round(gr.top - ar.top),
+      });
+    }, 100);
+    return () => window.clearTimeout(t);
+  }, [view, frozenGridPos]);
 
   useEffect(() => {
     try {
@@ -3275,8 +3295,10 @@ export default function App() {
               { right: 20, bottom: 100 },
             ];
 
-            return (
-                            <div style={{
+                        return (
+                            <div
+                ref={cityAreaRef}
+                style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
@@ -3296,8 +3318,19 @@ export default function App() {
                     }}
                   />
                 )}
-                <div style={{ position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div ref={gridRef} style={{ position: 'relative', width: gridW, height: gridH }}>
+                <div style={
+                  frozenGridPos
+                    ? { position: 'absolute', inset: 0, zIndex: 2 }
+                    : { position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }
+                }>
+                  <div
+                    ref={gridRef}
+                    style={
+                      frozenGridPos
+                        ? { position: 'absolute', left: frozenGridPos.left, top: frozenGridPos.top, width: gridW, height: gridH }
+                        : { position: 'relative', width: gridW, height: gridH }
+                    }
+                  >
                     {grid.map((g, i) => {
                       const key = `city-${i}`;
                       const edit = hexEdit[key] || { x: g.x, y: g.y, size: baseSize, rot: 0 };
