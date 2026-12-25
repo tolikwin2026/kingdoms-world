@@ -3334,22 +3334,36 @@ useEffect(() => {
                 overflow: 'hidden',
                 zIndex: 1,
               }}>
-                                {tilePoints.length >= 3 && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      zIndex: 1,
-                      pointerEvents: 'none',
-                      backgroundImage: `url(${tileFloorImg})`,
-                      backgroundRepeat: 'repeat',
-                      backgroundSize: '128px 128px',
-                      backgroundPosition: 'center',
-                      clipPath: `polygon(${tilePoints.map(p => `${p.x}px ${p.y - 24}px`).join(', ')})`,
-                      WebkitClipPath: `polygon(${tilePoints.map(p => `${p.x}px ${p.y - 24}px`).join(', ')})`,
-                    }}
-                  />
-                )}
+                                                {(() => {
+                  const contour = (() => {
+                    if (wallObjects.length >= 3) {
+                      const cx = wallObjects.reduce((s, o) => s + o.x, 0) / wallObjects.length;
+                      const cy = wallObjects.reduce((s, o) => s + o.y, 0) / wallObjects.length;
+                      return [...wallObjects]
+                        .sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx))
+                        .map(o => ({ x: o.x, y: o.y }));
+                    }
+                    return tilePoints.map(p => ({ x: p.x, y: p.y - 24 }));
+                  })();
+                  if (contour.length < 3) return null;
+                  const poly = `polygon(${contour.map(p => `${Math.round(p.x)}px ${Math.round(p.y)}px`).join(', ')})`;
+                  return (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        zIndex: 1,
+                        pointerEvents: 'none',
+                        backgroundImage: `url(${tileFloorImg})`,
+                        backgroundRepeat: 'repeat',
+                        backgroundSize: '128px 128px',
+                        backgroundPosition: 'center',
+                        clipPath: poly,
+                        WebkitClipPath: poly,
+                      }}
+                    />
+                  );
+                })()}
                 <div style={{ position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <div
                     ref={gridRef}
