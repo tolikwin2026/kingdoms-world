@@ -2828,20 +2828,7 @@ export default function App() {
   }, [wallObjects]);
 
   useEffect(() => {
-    if (!draggingWall) return;
-    const onMove = (e: MouseEvent) => {
-      const xScene = (e.clientX - sceneLeft) / sceneScale;
-      const yScene = (e.clientY - sceneTop) / sceneScale;
-      setWallObjects(prev => prev.map(o => o.id === draggingWall.id ? { ...o, x: xScene - draggingWall.offsetX, y: yScene - draggingWall.offsetY } : o));
-    };
-    const onUp = () => setDraggingWall(null);
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-    };
-  }, [draggingWall, sceneLeft, sceneTop, sceneScale]);
+    
 
   const addWall = (type: 'straight' | 'corner' | 'gate') => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -2969,6 +2956,21 @@ export default function App() {
   const sceneScale = Math.min(viewport.w / Math.max(sceneW, 1), viewport.h / Math.max(sceneH, 1));
   const sceneLeft = (viewport.w - sceneW * sceneScale) / 2;
   const sceneTop = (viewport.h - sceneH * sceneScale) / 2;
+  useEffect(() => {
+    if (!draggingWall) return;
+    const onMove = (e: MouseEvent) => {
+      const xScene = (e.clientX - sceneLeft) / sceneScale;
+      const yScene = (e.clientY - sceneTop) / sceneScale;
+      setWallObjects(prev => prev.map(o => o.id === draggingWall.id ? { ...o, x: xScene - draggingWall.offsetX, y: yScene - draggingWall.offsetY } : o));
+    };
+    const onUp = () => setDraggingWall(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [draggingWall, sceneLeft, sceneTop, sceneScale]);
 
   useEffect(() => {
     try {
@@ -3995,6 +3997,27 @@ export default function App() {
           </div>
           <button onClick={() => { setHexEdit({}); setSelectedHexKey(null); }} style={{ padding: '6px 0', background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сбросить все гексы</button>
         </div>
+      )}
+      {wallEditorMode && view === 'city' && (
+        <>
+          <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
+            🧱 Редактор стен: тащи стены мышкой, выбирай и крути
+          </div>
+          <div style={{ position: 'fixed', top: 80, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 170 }}>
+            <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>🧱 Стены</div>
+            <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+              <button onClick={() => addWall('straight')} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Стена</button>
+              <button onClick={() => addWall('corner')} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Угол</button>
+              <button onClick={() => addWall('gate')} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Ворота</button>
+            </div>
+            <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+              <button onClick={rotateSelectedWall} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>↻ Крутить</button>
+              <button onClick={changeWallVariant} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>🖼 Вид</button>
+            </div>
+            <button onClick={deleteSelectedWall} style={{ padding: '6px 0', background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>🗑 Удалить</button>
+            <button onClick={() => { setWallEditorMode(false); setSelectedWallId(null); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Готово</button>
+          </div>
+        </>
       )}
 
       {gridEditorMode && selectedHexKey !== null && (() => {
