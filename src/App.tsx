@@ -1283,60 +1283,219 @@ export function ArmyBar({ army }: { army: Army[] }) {
   );
 }
 
+type HotspotKey =
+  | 'hero'
+  | 'servants' | 'warrior' | 'cavalry' | 'sky' | 'archer' | 'monk'
+  | 'shelter' | 'help'
+  | 'grid' | 'cup' | 'mail' | 'scroll' | 'shop' | 'flask' | 'map' | 'gear' | 'exit';
+
+type HotspotBox = { left: number; top: number; width: number; height: number };
+
+const DEFAULT_HOTSPOTS: Record<HotspotKey, HotspotBox> = {
+  hero:     { left: 10.4, top: 17,   width: 13.4, height: 48 },
+  servants: { left: 24.3, top: 21,   width: 10.0, height: 43 },
+  warrior:  { left: 34.8, top: 21,   width: 10.0, height: 43 },
+  cavalry:  { left: 45.4, top: 21,   width: 10.0, height: 43 },
+  sky:      { left: 56.0, top: 21,   width: 10.0, height: 43 },
+  archer:   { left: 66.6, top: 21,   width: 10.0, height: 43 },
+  monk:     { left: 77.2, top: 21,   width: 10.0, height: 43 },
+  shelter:  { left: 88.2, top: 22,   width: 6.6,  height: 18 },
+  help:     { left: 88.2, top: 42,   width: 6.6,  height: 18 },
+  grid:     { left: 10.3, top: 67.5, width: 6.8,  height: 18 },
+  cup:      { left: 17.5, top: 67.5, width: 6.2,  height: 18 },
+  mail:     { left: 28.2, top: 67.5, width: 7.0,  height: 18 },
+  scroll:   { left: 35.6, top: 67.5, width: 7.0,  height: 18 },
+  shop:     { left: 43.0, top: 67.5, width: 7.0,  height: 18 },
+  flask:    { left: 50.4, top: 67.5, width: 7.0,  height: 18 },
+  map:      { left: 57.8, top: 67.5, width: 7.0,  height: 18 },
+  gear:     { left: 74.2, top: 67.5, width: 6.8,  height: 18 },
+  exit:     { left: 81.6, top: 67.5, width: 6.8,  height: 18 },
+};
+
+const HOTSPOT_LABELS: Record<HotspotKey, string> = {
+  hero: 'Герой',
+  servants: 'Служитель',
+  warrior: 'Пехота',
+  cavalry: 'Всадник',
+  sky: 'Летающий',
+  archer: 'Стрелок',
+  monk: 'Монах',
+  shelter: 'Убежище',
+  help: 'Подмога',
+  grid: 'Редактор сетки',
+  cup: 'Рейтинг',
+  mail: 'Сообщения',
+  scroll: 'Миссии',
+  shop: 'Магазин',
+  flask: 'Наука',
+  map: 'Карта',
+  gear: 'Редакторы',
+  exit: 'Выход',
+};
+
 function GraphicBottomPanel({
   army, view, setView, isAdmin, onLogout,
   thEditorMode, setThEditorMode,
   gridEditorMode, setGridEditorMode,
   tileMode, setTileMode,
-   now, selectedRegion, setSelectedRegion, ownRegion,
+  now, selectedRegion, setSelectedRegion, ownRegion,
 }: any) {
   const [notice, setNotice] = useState<string | null>(null);
   const [editorsOpen, setEditorsOpen] = useState(false);
+
+  const [panelEditMode, setPanelEditMode] = useState(false);
+  const [panelSelected, setPanelSelected] = useState<HotspotKey | null>(null);
+  const [panelShowSettings, setPanelShowSettings] = useState(false);
+  const [panelHotspots, setPanelHotspots] = useState<Record<HotspotKey, HotspotBox>>(() => {
+    try {
+      const raw = localStorage.getItem('panelHotspotsEdit');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return { ...DEFAULT_HOTSPOTS, ...parsed };
+      }
+    } catch {}
+    return DEFAULT_HOTSPOTS;
+  });
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const [panelDrag, setPanelDrag] = useState<{ key: HotspotKey; startX: number; startY: number; origLeft: number; origTop: number } | null>(null);
+
+  useEffect(() => {
+    try { localStorage.setItem('panelHotspotsEdit', JSON.stringify(panelHotspots)); } catch {}
+  }, [panelHotspots]);
+
+  useEffect(() => {
+    if (!panelDrag) return;
+    const onMove = (e: MouseEvent) => {
+      const el = panelRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const dxPct = ((e.clientX - panelDrag.startX) / rect.width) * 100;
+      const dyPct = ((e.clientY - panelDrag.startY) / rect.height) * 100;
+      setPanelHotspots(prev => ({
+        ...prev,
+        [panelDrag.key]: {
+          ...prev[panelDrag.key],
+          left: Math.round((panelDrag.origLeft + dxPct) * 10) / 10,
+          top: Math.round((panelDrag.origTop + dyPct) * 10) / 10,
+        },
+      }));
+    };
+    const onUp = () => setPanelDrag(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [panelDrag]);
 
   const getCount = (type: string) => {
     const row = army?.find((a: any) => (a.unit_type as string) === type);
     return row ? row.count : 0;
   };
 
-  const Hotspot = ({ left, top, width, height, onClick, title, children, active }: any) => {
+  const Hotspot = ({ hkey, onClick, title, children, active }: any) => {
     const [hov, setHov] = useState(false);
+    const box = panelHotspots[hkey as HotspotKey] || { left: 0, top: 0, width: 0, height: 0 };
+    const isSelected = panelEditMode && panelSelected === hkey;
     return (
       <button
-        onClick={onClick}
+        onClick={(e) => {
+          if (panelEditMode) { e.stopPropagation(); return; }
+          onClick && onClick();
+        }}
+        onMouseDown={(e) => {
+          if (!panelEditMode) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setPanelSelected(hkey);
+          setPanelDrag({ key: hkey, startX: e.clientX, startY: e.clientY, origLeft: box.left, origTop: box.top });
+        }}
         onMouseEnter={() => setHov(true)}
         onMouseLeave={() => setHov(false)}
         title={title}
         style={{
           position: 'absolute',
-          left: `${left}%`,
-          top: `${top}%`,
-          width: `${width}%`,
-          height: `${height}%`,
-          backgroundColor: hov ? 'rgba(255,224,122,0.18)' : 'transparent',
-          border: hov ? '1.5px solid rgba(255,224,122,0.75)' : '1px solid transparent',
+          left: `${box.left}%`,
+          top: `${box.top}%`,
+          width: `${box.width}%`,
+          height: `${box.height}%`,
+          backgroundColor: panelEditMode
+            ? (isSelected ? 'rgba(255,140,60,0.35)' : 'rgba(255,224,122,0.15)')
+            : (hov ? 'rgba(255,224,122,0.18)' : 'transparent'),
+          border: panelEditMode
+            ? (isSelected ? '2px solid #ff9a3c' : '1.5px dashed rgba(255,224,122,0.85)')
+            : (hov ? '1.5px solid rgba(255,224,122,0.75)' : '1px solid transparent'),
           borderRadius: 6,
-          cursor: 'pointer',
+          cursor: panelEditMode ? (panelDrag?.key === hkey ? 'grabbing' : 'grab') : 'pointer',
           display: 'flex',
           alignItems: 'flex-end',
           justifyContent: 'center',
           padding: 0,
-          boxShadow: active ? 'inset 0 0 16px rgba(126,200,227,0.65)' : 'none',
-          transition: 'background 0.15s ease, border-color 0.15s ease',
+          boxShadow: active && !panelEditMode ? 'inset 0 0 16px rgba(126,200,227,0.65)' : 'none',
+          transition: panelEditMode ? 'none' : 'background 0.15s ease, border-color 0.15s ease',
+          zIndex: panelEditMode ? (isSelected ? 50 : 40) : 1,
         }}
       >
+        {panelEditMode && (
+          <span style={{
+            position: 'absolute',
+            top: '-18px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            background: isSelected ? '#ff9a3c' : 'rgba(20,14,8,0.95)',
+            color: isSelected ? '#1a1410' : '#ffe07a',
+            border: '1px solid #c9a227',
+            borderRadius: 4,
+            padding: '1px 5px',
+            fontSize: 10,
+            fontWeight: 700,
+            whiteSpace: 'nowrap',
+            pointerEvents: 'none',
+            zIndex: 100,
+          }}>
+            {title}
+          </span>
+        )}
         {children}
       </button>
     );
   };
 
-  const unitSlots = [
-    { left: 24.3, name: 'Служитель', type: 'servants' },
-    { left: 34.8, name: 'Пехота', type: 'warrior' },
-    { left: 45.4, name: 'Всадник', type: 'cavalry' },
-    { left: 56.0, name: 'Летающий', type: 'sky' },
-    { left: 66.6, name: 'Стрелок', type: 'archer' },
-    { left: 77.2, name: 'Монах', type: 'monk' },
+  const unitSlots: { hkey: HotspotKey; name: string; type: string }[] = [
+    { hkey: 'servants', name: 'Служитель', type: 'servants' },
+    { hkey: 'warrior',  name: 'Пехота',    type: 'warrior' },
+    { hkey: 'cavalry',  name: 'Всадник',   type: 'cavalry' },
+    { hkey: 'sky',      name: 'Летающий',  type: 'sky' },
+    { hkey: 'archer',   name: 'Стрелок',   type: 'archer' },
+    { hkey: 'monk',     name: 'Монах',     type: 'monk' },
   ];
+
+  const smallBtn: React.CSSProperties = {
+    padding: '5px 10px',
+    background: '#3a2a18',
+    color: '#ffe07a',
+    border: '1px solid #c9a227',
+    borderRadius: 6,
+    fontFamily: 'Georgia, serif',
+    fontWeight: 700,
+    fontSize: 12,
+    cursor: 'pointer',
+    minWidth: 34,
+  };
+
+  const adjustSelected = (dl: number, dt: number, dw: number, dh: number) => {
+    if (!panelSelected) return;
+    setPanelHotspots(prev => ({
+      ...prev,
+      [panelSelected]: {
+        left: Math.round((prev[panelSelected].left + dl) * 10) / 10,
+        top: Math.round((prev[panelSelected].top + dt) * 10) / 10,
+        width: Math.round((prev[panelSelected].width + dw) * 10) / 10,
+        height: Math.round((prev[panelSelected].height + dh) * 10) / 10,
+      },
+    }));
+  };
 
   return (
     <>
@@ -1354,7 +1513,7 @@ function GraphicBottomPanel({
         }}
       />
 
-          {/* Кнопка Админ в рамке */}
+      {/* Кнопка Админ в рамке */}
       {isAdmin && (
         <button
           onClick={() => setView('admin')}
@@ -1429,8 +1588,9 @@ function GraphicBottomPanel({
         </span>
       </div>
 
-            {/* Сама панель */}
+      {/* Сама панель */}
       <div
+        ref={panelRef}
         style={{
           position: 'fixed',
           bottom: -38,
@@ -1448,7 +1608,7 @@ function GraphicBottomPanel({
       >
         {/* 1. Герой (Король) */}
         <Hotspot
-          left={10.4} top={17} width={13.4} height={48}
+          hkey="hero"
           title="Герой"
           onClick={() => setNotice('Герой — раздел скоро появится в игре.')}
         />
@@ -1458,8 +1618,8 @@ function GraphicBottomPanel({
           const cnt = getCount(u.type);
           return (
             <Hotspot
-              key={u.type}
-              left={u.left} top={21} width={10.0} height={43}
+              key={u.hkey}
+              hkey={u.hkey}
               title={`${u.name} (${cnt})`}
               onClick={() => setNotice(`${u.name}: ${cnt} чел.`)}
             >
@@ -1486,21 +1646,21 @@ function GraphicBottomPanel({
 
         {/* 8. Домик — Убежище */}
         <Hotspot
-          left={88.2} top={22} width={6.6} height={18}
+          hkey="shelter"
           title="Убежище"
           onClick={() => setNotice('Убежище — раздел скоро появится в игре.')}
         />
 
         {/* 9. Рукопожатие — Подмога */}
         <Hotspot
-          left={88.2} top={42} width={6.6} height={18}
+          hkey="help"
           title="Подмога"
           onClick={() => setNotice('Подмога — раздел скоро появится в игре.')}
         />
 
         {/* 10. Сетка — Редактор сетки */}
         <Hotspot
-          left={10.3} top={67.5} width={6.8} height={18}
+          hkey="grid"
           title="Редактор сетки"
           active={gridEditorMode}
           onClick={() => {
@@ -1512,42 +1672,42 @@ function GraphicBottomPanel({
 
         {/* 11. Кубок — Рейтинг */}
         <Hotspot
-          left={17.5} top={67.5} width={6.2} height={18}
+          hkey="cup"
           title="Рейтинг и достижения"
           onClick={() => setNotice('Рейтинг и достижения — скоро.')}
         />
 
         {/* 12. Конверт — Сообщения */}
         <Hotspot
-          left={28.2} top={67.5} width={7.0} height={18}
+          hkey="mail"
           title="Сообщения"
           onClick={() => setNotice('Сообщения — скоро.')}
         />
 
         {/* 13. Свиток — Миссии */}
         <Hotspot
-          left={35.6} top={67.5} width={7.0} height={18}
+          hkey="scroll"
           title="Миссии"
           onClick={() => setNotice('Миссии — скоро.')}
         />
 
         {/* 14. Лавка — Магазин */}
         <Hotspot
-          left={43.0} top={67.5} width={7.0} height={18}
+          hkey="shop"
           title="Магазин"
           onClick={() => setNotice('Магазин — скоро.')}
         />
 
         {/* 15. Колба — Наука */}
         <Hotspot
-          left={50.4} top={67.5} width={7.0} height={18}
+          hkey="flask"
           title="Наука"
           onClick={() => setNotice('Наука — скоро.')}
         />
 
         {/* 16. Карта — Карта мира / В город */}
         <Hotspot
-          left={57.8} top={67.5} width={7.0} height={18}
+          hkey="map"
           title={view === 'map' ? 'В город' : 'Карта мира'}
           active={view === 'map'}
           onClick={() => setView(view === 'map' ? 'city' : 'map')}
@@ -1555,7 +1715,7 @@ function GraphicBottomPanel({
 
         {/* 17. Шестерёнка — Редакторы */}
         <Hotspot
-          left={74.2} top={67.5} width={6.8} height={18}
+          hkey="gear"
           title="Редакторы / Настройки"
           active={thEditorMode || gridEditorMode || tileMode}
           onClick={() => setEditorsOpen(true)}
@@ -1563,7 +1723,7 @@ function GraphicBottomPanel({
 
         {/* 18. Выход */}
         <Hotspot
-          left={81.6} top={67.5} width={6.8} height={18}
+          hkey="exit"
           title="Выйти из игры"
           onClick={onLogout}
         />
@@ -1715,6 +1875,28 @@ function GraphicBottomPanel({
             </button>
 
             <button
+              onClick={() => {
+                setEditorsOpen(false);
+                setPanelEditMode(true);
+                setPanelSelected(null);
+              }}
+              style={{
+                padding: '10px 14px',
+                background: '#2a1d10',
+                color: '#ff9a3c',
+                border: '1px solid #ff9a3c',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              🎯 Двигать кнопки панели
+            </button>
+
+            <button
               onClick={() => setEditorsOpen(false)}
               style={{
                 marginTop: 4,
@@ -1730,6 +1912,167 @@ function GraphicBottomPanel({
             >
               Закрыть
             </button>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Панель управления редактора кнопок */}
+      {panelEditMode && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 42,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 9990,
+            background: 'rgba(20,14,8,0.96)',
+            border: '2px solid #ff9a3c',
+            borderRadius: 12,
+            padding: '10px 14px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+            fontFamily: 'Georgia, serif',
+            color: '#ffe07a',
+            boxShadow: '0 8px 28px rgba(0,0,0,0.9)',
+            minWidth: 380,
+            maxWidth: '90vw',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+            <div style={{ fontWeight: 700, fontSize: 14 }}>🎯 Режим настройки кнопок</div>
+            <button
+              onClick={() => { setPanelEditMode(false); setPanelSelected(null); }}
+              style={{
+                padding: '4px 14px',
+                background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)',
+                color: '#0a1a10',
+                border: '1px solid #7ec8e3',
+                borderRadius: 6,
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: 'Georgia, serif',
+              }}
+            >
+              Готово
+            </button>
+          </div>
+
+          <div style={{ fontSize: 11, color: '#d8c8a8' }}>
+            Тащи рамки мышкой. Для точности выбери рамку и жми стрелки (шаг 0.5%).
+          </div>
+
+          {panelSelected ? (() => {
+            const box = panelHotspots[panelSelected];
+            return (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, flexWrap: 'wrap' }}>
+                  <span style={{ color: '#ff9a3c', fontWeight: 700 }}>Выбрано:</span>
+                  <span style={{ color: '#fff6cc' }}>{HOTSPOT_LABELS[panelSelected]}</span>
+                  <span style={{ color: '#a89878' }}>L {box.left} · T {box.top} · W {box.width} · H {box.height}</span>
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <button onClick={() => adjustSelected(0, -0.5, 0, 0)} style={smallBtn} title="Вверх">↑</button>
+                  <button onClick={() => adjustSelected(0, 0.5, 0, 0)} style={smallBtn} title="Вниз">↓</button>
+                  <button onClick={() => adjustSelected(-0.5, 0, 0, 0)} style={smallBtn} title="Влево">←</button>
+                  <button onClick={() => adjustSelected(0.5, 0, 0, 0)} style={smallBtn} title="Вправо">→</button>
+                  <button onClick={() => adjustSelected(0, 0, -0.5, 0)} style={smallBtn} title="Сузить">Уже</button>
+                  <button onClick={() => adjustSelected(0, 0, 0.5, 0)} style={smallBtn} title="Расширить">Шире</button>
+                  <button onClick={() => adjustSelected(0, 0, 0, -0.5)} style={smallBtn} title="Ниже по высоте">Ниже</button>
+                  <button onClick={() => adjustSelected(0, 0, 0, 0.5)} style={smallBtn} title="Выше по высоте">Выше</button>
+                  <button
+                    onClick={() => { setPanelHotspots(prev => ({ ...prev, [panelSelected]: DEFAULT_HOTSPOTS[panelSelected] })); }}
+                    style={{ ...smallBtn, background: 'rgba(184,74,58,0.5)', color: '#fff', borderColor: '#b84a3a' }}
+                  >
+                    Сброс
+                  </button>
+                </div>
+              </>
+            );
+          })() : (
+            <div style={{ fontSize: 12, color: '#a89878', textAlign: 'center' }}>
+              Кликни по рамке — выбери кнопку.
+            </div>
+          )}
+
+          <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => {
+                if (confirm('Сбросить все кнопки к заводским настройкам? Это действие нельзя отменить.')) {
+                  setPanelHotspots(DEFAULT_HOTSPOTS);
+                }
+              }}
+              style={{ ...smallBtn, background: 'rgba(184,74,58,0.5)', color: '#fff', borderColor: '#b84a3a' }}
+            >
+              Сбросить все
+            </button>
+            <button onClick={() => setPanelShowSettings(true)} style={smallBtn}>
+              Показать настройки
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Модалка с координатами (можно скопировать) */}
+      {panelShowSettings && createPortal(
+        <div
+          onClick={() => setPanelShowSettings(false)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 999999,
+            background: 'rgba(0,0,0,0.75)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(560px, 94vw)',
+              background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+              border: '2px solid #c9a227',
+              borderRadius: 12,
+              padding: '16px 18px',
+              color: '#f0e6d2',
+              fontFamily: 'Georgia, serif',
+              display: 'flex', flexDirection: 'column', gap: 10,
+            }}
+          >
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#ffe07a' }}>
+              Настройки кнопок (можно скопировать и прислать)
+            </div>
+            <textarea
+              readOnly
+              value={JSON.stringify(panelHotspots, null, 2)}
+              onClick={(e) => (e.currentTarget as HTMLTextAreaElement).select()}
+              style={{
+                width: '100%',
+                height: 320,
+                background: '#0e1a14',
+                color: '#d8f0e0',
+                border: '1px solid #4a7a5a',
+                borderRadius: 6,
+                padding: 8,
+                fontFamily: 'monospace',
+                fontSize: 11,
+                resize: 'vertical',
+              }}
+            />
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+              <button
+                onClick={() => {
+                  try {
+                    navigator.clipboard.writeText(JSON.stringify(panelHotspots, null, 2));
+                    setNotice('Скопировано в буфер обмена.');
+                  } catch {
+                    setNotice('Не удалось скопировать — выдели текст и нажми Ctrl+C.');
+                  }
+                }}
+                style={smallBtn}
+              >
+                Скопировать
+              </button>
+              <button onClick={() => setPanelShowSettings(false)} style={smallBtn}>Закрыть</button>
+            </div>
           </div>
         </div>,
         document.body
@@ -1785,7 +2128,6 @@ function GraphicBottomPanel({
     </>
   );
 }
-
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [tileMode, setTileMode] = useState(false);
