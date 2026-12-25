@@ -2815,10 +2815,13 @@ export default function App() {
     }
   }, [modalHex]);
 
-  const [wallObjects] = useState<WallObj[]>(() => {
+    const [wallObjects, setWallObjects] = useState<WallObj[]>(() => {
     try { const raw = localStorage.getItem('wallObjects'); return raw ? JSON.parse(raw) : []; }
     catch { return []; }
   });
+  useEffect(() => {
+    try { localStorage.setItem('wallObjects', JSON.stringify(wallObjects)); } catch {}
+  }, [wallObjects]);
 
   const [gateState, setGateState] = useState<GateState>(() => {
     try { const v = localStorage.getItem('gateState'); return (v === 'closing' || v === 'closed' || v === 'opening') ? v : 'open'; }
@@ -2900,65 +2903,7 @@ export default function App() {
   }, []);
 
  
-    useEffect(() => {
-    if (view !== 'city') return;
-    if (sceneBase) return;
-    const base = { w: window.innerWidth, h: window.innerHeight };
-    if (base.w < 200 || base.h < 200) return;
-    try { localStorage.setItem('citySceneBase', JSON.stringify(base)); } catch {}
-    setSceneBase(base);
-  }, [view, sceneBase]);
-
-  const sceneW = sceneBase?.w ?? viewport.w;
-  const sceneH = sceneBase?.h ?? viewport.h;
-  const sceneScale = Math.min(viewport.w / Math.max(sceneW, 1), viewport.h / Math.max(sceneH, 1));
-  const sceneLeft = (viewport.w - sceneW * sceneScale) / 2;
-  const sceneTop = (viewport.h - sceneH * sceneScale) / 2;
-  useEffect(() => {
-    if (view !== 'city') return;
-    if (!sceneBase) return;
-    const doneKey = 'assembleCityFix_v1';
-    if (localStorage.getItem(doneKey)) return;
-
-    let walls: any[] = [];
-    let pts: any[] = [];
-    try {
-      const r1 = localStorage.getItem('wallObjects');
-      if (r1) walls = JSON.parse(r1);
-      const r2 = localStorage.getItem('tilePoints');
-      if (r2) pts = JSON.parse(r2);
-    } catch {}
-    if (walls.length === 0 && pts.length === 0) return;
-
-    const targetX = sceneW / 2;
-    const targetY = sceneH / 2;
-    let dx = 0, dy = 0;
-    if (walls.length > 0) {
-      const wcX = walls.reduce((s: number, o: any) => s + o.x, 0) / walls.length;
-      const wcY = walls.reduce((s: number, o: any) => s + o.y, 0) / walls.length;
-      dx = targetX - wcX;
-      dy = targetY - wcY;
-    } else {
-      const tcX = pts.reduce((s: number, p: any) => s + p.x, 0) / pts.length;
-      const tcY = pts.reduce((s: number, p: any) => s + p.y, 0) / pts.length;
-      dx = targetX - tcX;
-      dy = targetY - tcY;
-    }
-
-    if (Math.abs(dx) < 50 && Math.abs(dy) < 50) {
-      try { localStorage.setItem(doneKey, '1'); } catch {}
-      return;
-    }
-
-    const newWalls = walls.map((o: any) => ({ ...o, x: o.x + dx, y: o.y + dy }));
-    const newPts = pts.map((p: any) => ({ x: p.x + dx, y: p.y + dy }));
-    try {
-      localStorage.setItem('wallObjects', JSON.stringify(newWalls));
-      localStorage.setItem('tilePoints', JSON.stringify(newPts));
-      localStorage.setItem(doneKey, '1');
-    } catch {}
-    window.location.reload();
-  }, [view, sceneBase, sceneW, sceneH]);
+   
   useEffect(() => {
     try {
       localStorage.setItem('thX', String(thX));
@@ -4575,11 +4520,35 @@ export default function App() {
             </div>
           ))}
 
-          <div style={{ position: 'fixed', top: 60, left: '50%', transform: 'translateX(-50%)', zIndex: 600, background: 'rgba(20,14,8,0.95)', border: '2px solid #c9a227', borderRadius: 10, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'Georgia, serif', color: '#ffe07a', boxShadow: '0 0 20px rgba(255,224,122,0.4)' }}>
+                    <div style={{ position: 'fixed', top: 60, left: '50%', transform: 'translateX(-50%)', zIndex: 600, background: 'rgba(20,14,8,0.95)', border: '2px solid #c9a227', borderRadius: 10, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'Georgia, serif', color: '#ffe07a', boxShadow: '0 0 20px rgba(255,224,122,0.4)', flexWrap: 'wrap' }}>
             <span style={{ fontSize: 12, fontWeight: 700 }}>Точек: {tilePointCount}</span>
             <button onClick={() => { const n = Math.max(10, tilePointCount - 1); setTilePointCount(n); setTilePoints(makePerimeterPoints(n)); }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>−</button>
             <button onClick={() => { const n = Math.min(50, tilePointCount + 1); setTilePointCount(n); setTilePoints(makePerimeterPoints(n)); }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>+</button>
             <button onClick={resetTilePoints} style={{ padding: '6px 12px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 12 }}>Сброс</button>
+
+            <span style={{ width: 1, height: 24, background: '#5c4522', margin: '0 4px' }} />
+            <span style={{ fontSize: 12, fontWeight: 700 }}>Двигать стену+плитку:</span>
+            <button onClick={() => {
+              const dx = -20;
+              setWallObjects(prev => prev.map(o => ({ ...o, x: o.x + dx })));
+              setTilePoints(prev => prev.map(p => ({ ...p, x: p.x + dx })));
+            }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>←</button>
+            <button onClick={() => {
+              const dx = 20;
+              setWallObjects(prev => prev.map(o => ({ ...o, x: o.x + dx })));
+              setTilePoints(prev => prev.map(p => ({ ...p, x: p.x + dx })));
+            }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>→</button>
+            <button onClick={() => {
+              const dy = -20;
+              setWallObjects(prev => prev.map(o => ({ ...o, y: o.y + dy })));
+              setTilePoints(prev => prev.map(p => ({ ...p, y: p.y + dy })));
+            }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↑</button>
+            <button onClick={() => {
+              const dy = 20;
+              setWallObjects(prev => prev.map(o => ({ ...o, y: o.y + dy })));
+              setTilePoints(prev => prev.map(p => ({ ...p, y: p.y + dy })));
+            }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↓</button>
+
             <button onClick={() => setTileMode(false)} style={{ padding: '6px 14px', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>Готово</button>
           </div>
         </>
