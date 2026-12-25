@@ -2815,53 +2815,10 @@ export default function App() {
     }
   }, [modalHex]);
 
-   const [wallObjects, setWallObjects] = useState<WallObj[]>(() => {
+  const [wallObjects] = useState<WallObj[]>(() => {
     try { const raw = localStorage.getItem('wallObjects'); return raw ? JSON.parse(raw) : []; }
     catch { return []; }
   });
-  const [wallEditorMode, setWallEditorMode] = useState(false);
-  const [selectedWallId, setSelectedWallId] = useState<number | null>(null);
-  const [draggingWall, setDraggingWall] = useState<{ id: number; offsetX: number; offsetY: number } | null>(null);
-
-  useEffect(() => {
-    try { localStorage.setItem('wallObjects', JSON.stringify(wallObjects)); } catch {}
-  }, [wallObjects]);
-
-  useEffect(() => {
-    
-
-  const addWall = (type: 'straight' | 'corner' | 'gate') => {
-    const id = Date.now() + Math.floor(Math.random() * 1000);
-    const newWall: WallObj = {
-      id, type,
-      x: sceneW / 2,
-      y: sceneH / 2,
-      angle: 0,
-      gateOpen: type === 'gate' ? true : undefined,
-    };
-    setWallObjects(prev => [...prev, newWall]);
-    setSelectedWallId(id);
-  };
-
-  const rotateSelectedWall = () => {
-    if (selectedWallId === null) return;
-    setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: (o.angle + 15) % 360 } : o));
-  };
-
-  const changeWallVariant = () => {
-    if (selectedWallId === null) return;
-    setWallObjects(prev => prev.map(o => {
-      if (o.id !== selectedWallId) return o;
-      const step = o.type === 'straight' ? 45 : 90;
-      return { ...o, angle: (o.angle + step) % 360 };
-    }));
-  };
-
-  const deleteSelectedWall = () => {
-    if (selectedWallId === null) return;
-    setWallObjects(prev => prev.filter(o => o.id !== selectedWallId));
-    setSelectedWallId(null);
-  };
 
   const [gateState, setGateState] = useState<GateState>(() => {
     try { const v = localStorage.getItem('gateState'); return (v === 'closing' || v === 'closed' || v === 'opening') ? v : 'open'; }
@@ -2956,21 +2913,6 @@ export default function App() {
   const sceneScale = Math.min(viewport.w / Math.max(sceneW, 1), viewport.h / Math.max(sceneH, 1));
   const sceneLeft = (viewport.w - sceneW * sceneScale) / 2;
   const sceneTop = (viewport.h - sceneH * sceneScale) / 2;
-  useEffect(() => {
-    if (!draggingWall) return;
-    const onMove = (e: MouseEvent) => {
-      const xScene = (e.clientX - sceneLeft) / sceneScale;
-      const yScene = (e.clientY - sceneTop) / sceneScale;
-      setWallObjects(prev => prev.map(o => o.id === draggingWall.id ? { ...o, x: xScene - draggingWall.offsetX, y: yScene - draggingWall.offsetY } : o));
-    };
-    const onUp = () => setDraggingWall(null);
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-    };
-  }, [draggingWall, sceneLeft, sceneTop, sceneScale]);
 
   useEffect(() => {
     try {
@@ -3284,35 +3226,22 @@ export default function App() {
         </div>
       )}
 
-           {view === 'city' && (
+      {view === 'city' && (
         <div style={{ position: 'fixed', left: sceneLeft, top: sceneTop, width: sceneW, height: sceneH, transform: `scale(${sceneScale})`, transformOrigin: 'top left', zIndex: 3, pointerEvents: 'none' }}>
           {wallObjects.map(obj => {
             const isGate = obj.type === 'gate';
             const gateIsOpen = gateState === 'open' || gateState === 'closing';
             const src = getWallImage(obj.type, obj.angle, isGate ? gateIsOpen : !!obj.gateOpen);
-            const isSelected = selectedWallId === obj.id;
             return (
               <img
                 key={obj.id}
                 src={src}
                 alt={obj.type}
                 draggable={false}
-                title={isGate && !wallEditorMode ? 'Ворота' : undefined}
-                onMouseDown={(e) => {
-                  if (!wallEditorMode) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setSelectedWallId(obj.id);
-                  const xScene = (e.clientX - sceneLeft) / sceneScale;
-                  const yScene = (e.clientY - sceneTop) / sceneScale;
-                  setDraggingWall({ id: obj.id, offsetX: xScene - obj.x, offsetY: yScene - obj.y });
-                }}
-                onClick={(e) => {
-                  if (wallEditorMode) { e.stopPropagation(); setSelectedWallId(obj.id); return; }
-                  if (isGate) setGateModal(true);
-                }}
-                onMouseEnter={isGate && !wallEditorMode ? () => setGateHover(true) : undefined}
-                onMouseLeave={isGate && !wallEditorMode ? () => setGateHover(false) : undefined}
+                title={isGate ? 'Ворота' : undefined}
+                onClick={isGate ? () => setGateModal(true) : undefined}
+                onMouseEnter={isGate ? () => setGateHover(true) : undefined}
+                onMouseLeave={isGate ? () => setGateHover(false) : undefined}
                 style={{
                   position: 'absolute',
                   left: obj.x - WALL_SIZE / 2,
@@ -3320,14 +3249,10 @@ export default function App() {
                   width: WALL_SIZE,
                   height: WALL_SIZE,
                   objectFit: 'contain',
-                  pointerEvents: wallEditorMode ? 'auto' : (isGate ? 'auto' : 'none'),
-                  cursor: wallEditorMode ? (draggingWall?.id === obj.id ? 'grabbing' : 'grab') : (isGate ? 'pointer' : 'default'),
-                  filter: isSelected
-                    ? 'drop-shadow(0 0 10px #7ec8e3) brightness(1.2)'
-                    : (isGate && gateHover && !wallEditorMode ? 'brightness(1.25) drop-shadow(0 0 10px rgba(255,224,122,0.9))' : 'none'),
+                  pointerEvents: isGate ? 'auto' : 'none',
+                  cursor: isGate ? 'pointer' : 'default',
+                  filter: isGate && gateHover ? 'brightness(1.25) drop-shadow(0 0 10px rgba(255,224,122,0.9))' : 'none',
                   transition: 'filter 0.15s ease',
-                  outline: isSelected ? '3px solid #7ec8e3' : 'none',
-                  outlineOffset: 2,
                 }}
               />
             );
@@ -3470,7 +3395,28 @@ export default function App() {
                               offsetY: e.clientY - rect.top - cur.y,
                             });
                           }}
-                          
+                          onClick={(e) => {
+                            if (gridEditorMode) return;
+                            e.stopPropagation();
+                            setError('');
+                            if (cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now) {
+                              const bId = cityBuilding?.id ?? cell.building_id;
+                              if (bId && bType) {
+                                setBuildProgressError('');
+                                setBuildProgressBuilders(cell.build_builders || 1);
+                                setBuildProgressBuilding({ buildingId: bId, bType, bLevel, cell });
+                              }
+                              return;
+                            }
+                            if (hasBuilding && bType && cell?.building_id) {
+                              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                              const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                              setRadialBuilding({ type: bType, level: bLevel, x: pos.x, y: pos.y, buildingId: (cityBuilding?.id ?? cell.building_id) });
+                            } else {
+                              setRadialBuilding(null);
+                              setModalHex({ cell, area: 'city', index: i });
+                            }
+                          }}
                         >
                           {!hasBuilding && isHovered && !gridEditorMode && (
                             <span style={{ position: 'relative', zIndex: 2, color: '#fff6cc', fontSize: Math.max(9, Math.round(edit.size * 0.14)), fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', fontFamily: 'Georgia, serif', userSelect: 'none', pointerEvents: 'none', textAlign: 'center', lineHeight: 1.1 }}>
@@ -3623,8 +3569,8 @@ export default function App() {
                                   offsetY: e.clientY - rect.top - cur.y,
                                 });
                               }}
-                                                            onClick={(e) => {
-                                if (gridEditorMode || wallEditorMode) return;
+                              onClick={(e) => {
+                                if (gridEditorMode) return;
                                 e.stopPropagation();
                                 setError('');
                                 if (cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now) {
@@ -3997,27 +3943,6 @@ export default function App() {
           </div>
           <button onClick={() => { setHexEdit({}); setSelectedHexKey(null); }} style={{ padding: '6px 0', background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сбросить все гексы</button>
         </div>
-      )}
-      {wallEditorMode && view === 'city' && (
-        <>
-          <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
-            🧱 Редактор стен: тащи стены мышкой, выбирай и крути
-          </div>
-          <div style={{ position: 'fixed', top: 80, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 170 }}>
-            <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>🧱 Стены</div>
-            <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-              <button onClick={() => addWall('straight')} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Стена</button>
-              <button onClick={() => addWall('corner')} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Угол</button>
-              <button onClick={() => addWall('gate')} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Ворота</button>
-            </div>
-            <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-              <button onClick={rotateSelectedWall} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>↻ Крутить</button>
-              <button onClick={changeWallVariant} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>🖼 Вид</button>
-            </div>
-            <button onClick={deleteSelectedWall} style={{ padding: '6px 0', background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>🗑 Удалить</button>
-            <button onClick={() => { setWallEditorMode(false); setSelectedWallId(null); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Готово</button>
-          </div>
-        </>
       )}
 
       {gridEditorMode && selectedHexKey !== null && (() => {
