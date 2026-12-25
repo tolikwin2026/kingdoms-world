@@ -2875,11 +2875,44 @@ export default function App() {
     setGateModal(false);
   };
 
-  const [thEditorMode, setThEditorMode] = useState(false);
+    const [thEditorMode, setThEditorMode] = useState(false);
   const [thX, setThX] = useState(() => { try { const v = localStorage.getItem('thX'); return v ? Number(v) : 0; } catch { return 0; } });
   const [thY, setThY] = useState(() => { try { const v = localStorage.getItem('thY'); return v ? Number(v) : 0; } catch { return 0; } });
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
   const [draggingTh, setDraggingTh] = useState<{ startX: number; startY: number } | null>(null);
+
+  const [viewport, setViewport] = useState({ w: typeof window !== 'undefined' ? window.innerWidth : 1920, h: typeof window !== 'undefined' ? window.innerHeight : 1080 });
+  const [sceneBase, setSceneBase] = useState<{ w: number; h: number } | null>(() => {
+    try {
+      const raw = localStorage.getItem('citySceneBase');
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (typeof p.w === 'number' && typeof p.h === 'number' && p.w > 200 && p.h > 200) return p;
+      }
+    } catch {}
+    return null;
+  });
+
+  useEffect(() => {
+    const onR = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', onR);
+    return () => window.removeEventListener('resize', onR);
+  }, []);
+
+  useEffect(() => {
+    if (view !== 'city') return;
+    if (sceneBase) return;
+    const base = { w: window.innerWidth, h: window.innerHeight };
+    if (base.w < 200 || base.h < 200) return;
+    try { localStorage.setItem('citySceneBase', JSON.stringify(base)); } catch {}
+    setSceneBase(base);
+  }, [view, sceneBase]);
+
+  const sceneW = sceneBase?.w ?? viewport.w;
+  const sceneH = sceneBase?.h ?? viewport.h;
+  const sceneScale = Math.min(viewport.w / Math.max(sceneW, 1), viewport.h / Math.max(sceneH, 1));
+  const sceneLeft = (viewport.w - sceneW * sceneScale) / 2;
+  const sceneTop = (viewport.h - sceneH * sceneScale) / 2;
 
   useEffect(() => {
     try {
@@ -3194,7 +3227,7 @@ export default function App() {
       )}
 
       {view === 'city' && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
+        <div style={{ position: 'fixed', left: sceneLeft, top: sceneTop, width: sceneW, height: sceneH, transform: `scale(${sceneScale})`, transformOrigin: 'top left', zIndex: 3, pointerEvents: 'none' }}>
           {wallObjects.map(obj => {
             const isGate = obj.type === 'gate';
             const gateIsOpen = gateState === 'open' || gateState === 'closing';
@@ -3275,9 +3308,18 @@ export default function App() {
               { right: 20, bottom: 100 },
             ];
 
-            return (
-                            <div style={{
-                position: 'absolute', inset: 0, overflow: 'hidden',
+                        return (
+                            <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#1a1208' }}>
+                            <div
+                style={{
+                position: 'absolute',
+                left: sceneLeft,
+                top: sceneTop - 24,
+                width: sceneW,
+                height: sceneH,
+                transform: `scale(${sceneScale})`,
+                transformOrigin: 'top left',
+                overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
                                 {tilePoints.length >= 3 && (
@@ -3297,7 +3339,10 @@ export default function App() {
                   />
                 )}
                 <div style={{ position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div ref={gridRef} style={{ position: 'relative', width: gridW, height: gridH }}>
+                  <div
+                    ref={gridRef}
+                    style={{ position: 'relative', width: gridW, height: gridH }}
+                  >
                     {grid.map((g, i) => {
                       const key = `city-${i}`;
                       const edit = hexEdit[key] || { x: g.x, y: g.y, size: baseSize, rot: 0 };
@@ -3618,6 +3663,7 @@ export default function App() {
                     </div>
                   );
                 })}
+              </div>
               </div>
             );
           })()}
