@@ -2906,7 +2906,53 @@ export default function App() {
     if (base.w < 200 || base.h < 200) return;
     try { localStorage.setItem('citySceneBase', JSON.stringify(base)); } catch {}
     setSceneBase(base);
-  }, [view, sceneBase]);
+    }, [view, sceneBase]);
+
+  useEffect(() => {
+    if (view !== 'city') return;
+    if (!sceneBase) return;
+    const doneKey = 'assembleCityFix_v1';
+    if (localStorage.getItem(doneKey)) return;
+
+    let walls: any[] = [];
+    let pts: any[] = [];
+    try {
+      const r1 = localStorage.getItem('wallObjects');
+      if (r1) walls = JSON.parse(r1);
+      const r2 = localStorage.getItem('tilePoints');
+      if (r2) pts = JSON.parse(r2);
+    } catch {}
+    if (walls.length === 0 && pts.length === 0) return;
+
+    const targetX = sceneW / 2;
+    const targetY = sceneH / 2;
+    let dx = 0, dy = 0;
+    if (walls.length > 0) {
+      const wcX = walls.reduce((s: number, o: any) => s + o.x, 0) / walls.length;
+      const wcY = walls.reduce((s: number, o: any) => s + o.y, 0) / walls.length;
+      dx = targetX - wcX;
+      dy = targetY - wcY;
+    } else {
+      const tcX = pts.reduce((s: number, p: any) => s + p.x, 0) / pts.length;
+      const tcY = pts.reduce((s: number, p: any) => s + p.y, 0) / pts.length;
+      dx = targetX - tcX;
+      dy = targetY - tcY;
+    }
+
+    if (Math.abs(dx) < 50 && Math.abs(dy) < 50) {
+      try { localStorage.setItem(doneKey, '1'); } catch {}
+      return;
+    }
+
+    const newWalls = walls.map((o: any) => ({ ...o, x: o.x + dx, y: o.y + dy }));
+    const newPts = pts.map((p: any) => ({ x: p.x + dx, y: p.y + dy }));
+    try {
+      localStorage.setItem('wallObjects', JSON.stringify(newWalls));
+      localStorage.setItem('tilePoints', JSON.stringify(newPts));
+      localStorage.setItem(doneKey, '1');
+    } catch {}
+    window.location.reload();
+  }, [view, sceneBase, sceneW, sceneH]);
 
   const sceneW = sceneBase?.w ?? viewport.w;
   const sceneH = sceneBase?.h ?? viewport.h;
