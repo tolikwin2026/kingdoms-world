@@ -2881,7 +2881,6 @@ export default function App() {
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
   const [draggingTh, setDraggingTh] = useState<{ startX: number; startY: number } | null>(null);
 
-  // Базовый размер сцены города (когда стены и гексы совпали) + текущий viewport
   const [viewport, setViewport] = useState({ w: typeof window !== 'undefined' ? window.innerWidth : 1920, h: typeof window !== 'undefined' ? window.innerHeight : 1080 });
   const [sceneBase, setSceneBase] = useState<{ w: number; h: number } | null>(() => {
     try {
@@ -2911,7 +2910,7 @@ export default function App() {
 
   const sceneW = sceneBase?.w ?? viewport.w;
   const sceneH = sceneBase?.h ?? viewport.h;
-  const sceneScale = Math.min(viewport.w / sceneW, viewport.h / sceneH);
+  const sceneScale = Math.min(viewport.w / Math.max(sceneW, 1), viewport.h / Math.max(sceneH, 1));
   const sceneLeft = (viewport.w - sceneW * sceneScale) / 2;
   const sceneTop = (viewport.h - sceneH * sceneScale) / 2;
 
@@ -3227,6 +3226,44 @@ export default function App() {
         </div>
       )}
 
+      {view === 'city' && (
+        <div style={{ position: 'fixed', left: sceneLeft, top: sceneTop, width: sceneW, height: sceneH, transform: `scale(${sceneScale})`, transformOrigin: 'top left', zIndex: 3, pointerEvents: 'none' }}>
+          {wallObjects.map(obj => {
+            const isGate = obj.type === 'gate';
+            const gateIsOpen = gateState === 'open' || gateState === 'closing';
+            const src = getWallImage(obj.type, obj.angle, isGate ? gateIsOpen : !!obj.gateOpen);
+            return (
+              <img
+                key={obj.id}
+                src={src}
+                alt={obj.type}
+                draggable={false}
+                title={isGate ? 'Ворота' : undefined}
+                onClick={isGate ? () => setGateModal(true) : undefined}
+                onMouseEnter={isGate ? () => setGateHover(true) : undefined}
+                onMouseLeave={isGate ? () => setGateHover(false) : undefined}
+                style={{
+                  position: 'absolute',
+                  left: obj.x - WALL_SIZE / 2,
+                  top: obj.y - WALL_SIZE / 2,
+                  width: WALL_SIZE,
+                  height: WALL_SIZE,
+                  objectFit: 'contain',
+                  pointerEvents: isGate ? 'auto' : 'none',
+                  cursor: isGate ? 'pointer' : 'default',
+                  filter: isGate && gateHover ? 'brightness(1.25) drop-shadow(0 0 10px rgba(255,224,122,0.9))' : 'none',
+                  transition: 'filter 0.15s ease',
+                }}
+              />
+            );
+          })}
+          {wallObjects.filter(o => o.type === 'gate').map(g => (
+            (gateState === 'closing' || gateState === 'opening') && (
+              <div key={`gate-timer-${g.id}`} style={{ position: 'absolute', left: g.x, top: g.y - WALL_SIZE / 2 - 12, transform: 'translate(-50%, -50%)', background: 'rgba(20,14,8,0.9)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 11, fontWeight: 700, color: '#ffe07a', fontFamily: 'Georgia, serif', whiteSpace: 'nowrap', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
+                {formatTime(Math.max(0, (gateEndTime || 0) - now))}
+              </div>
+            )
+          ))}
         </div>
       )}
 
@@ -3277,7 +3314,7 @@ export default function App() {
                 style={{
                 position: 'absolute',
                 left: sceneLeft,
-                top: sceneTop,
+                top: sceneTop - 24,
                 width: sceneW,
                 height: sceneH,
                 transform: `scale(${sceneScale})`,
@@ -3301,47 +3338,6 @@ export default function App() {
                     }}
                   />
                 )}
-
-                {/* Стены внутри сцены — масштабируются вместе с фоном и гексами */}
-                <div style={{ position: 'absolute', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
-                  {wallObjects.map(obj => {
-                    const isGate = obj.type === 'gate';
-                    const gateIsOpen = gateState === 'open' || gateState === 'closing';
-                    const src = getWallImage(obj.type, obj.angle, isGate ? gateIsOpen : !!obj.gateOpen);
-                    return (
-                      <img
-                        key={obj.id}
-                        src={src}
-                        alt={obj.type}
-                        draggable={false}
-                        title={isGate ? 'Ворота' : undefined}
-                        onClick={isGate ? () => setGateModal(true) : undefined}
-                        onMouseEnter={isGate ? () => setGateHover(true) : undefined}
-                        onMouseLeave={isGate ? () => setGateHover(false) : undefined}
-                        style={{
-                          position: 'absolute',
-                          left: obj.x - WALL_SIZE / 2,
-                          top: obj.y - WALL_SIZE / 2,
-                          width: WALL_SIZE,
-                          height: WALL_SIZE,
-                          objectFit: 'contain',
-                          pointerEvents: isGate ? 'auto' : 'none',
-                          cursor: isGate ? 'pointer' : 'default',
-                          filter: isGate && gateHover ? 'brightness(1.25) drop-shadow(0 0 10px rgba(255,224,122,0.9))' : 'none',
-                          transition: 'filter 0.15s ease',
-                        }}
-                      />
-                    );
-                  })}
-                  {wallObjects.filter(o => o.type === 'gate').map(g => (
-                    (gateState === 'closing' || gateState === 'opening') && (
-                      <div key={`gate-timer-${g.id}`} style={{ position: 'absolute', left: g.x, top: g.y - WALL_SIZE / 2 - 12, transform: 'translate(-50%, -50%)', background: 'rgba(20,14,8,0.9)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 11, fontWeight: 700, color: '#ffe07a', fontFamily: 'Georgia, serif', whiteSpace: 'nowrap', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
-                        {formatTime(Math.max(0, (gateEndTime || 0) - now))}
-                      </div>
-                    )
-                  ))}
-                </div>
-
                 <div style={{ position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <div
                     ref={gridRef}
