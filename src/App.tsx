@@ -2882,24 +2882,41 @@ export default function App() {
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
   const [draggingTh, setDraggingTh] = useState<{ startX: number; startY: number } | null>(null);
 
-  const cityAreaRef = useRef<HTMLDivElement | null>(null);
+    const cityAreaRef = useRef<HTMLDivElement | null>(null);
   const [cityGridLeft, setCityGridLeft] = useState<number | null>(() => {
-    try { const v = localStorage.getItem('cityGridLeft'); return v !== null ? Number(v) : null; } catch { return null; }
+    try { const v = localStorage.getItem('cityGridPosV2'); return v !== null ? Number(JSON.parse(v).left) : null; } catch { return null; }
   });
   const [cityGridTop, setCityGridTop] = useState<number | null>(() => {
-    try { const v = localStorage.getItem('cityGridTop'); return v !== null ? Number(v) : null; } catch { return null; }
+    try { const v = localStorage.getItem('cityGridPosV2'); return v !== null ? Number(JSON.parse(v).top) : null; } catch { return null; }
   });
 
   useEffect(() => {
     if (cityGridLeft !== null && cityGridTop !== null) return;
     const el = cityAreaRef.current;
     if (!el) return;
-    const gw = 9 * (64 + 6) - 6;
-    const gh = 7 * (64 + 6) - 6;
-    const left = Math.round((el.clientWidth - gw) / 2);
-    const top = Math.round((el.clientHeight - gh) / 2);
-    setCityGridLeft(left);
-    setCityGridTop(top);
+
+    const place = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (w < 200 || h < 200) return;
+      const gw = 9 * (64 + 6) - 6;
+      const gh = 7 * (64 + 6) - 6;
+      const left = Math.round((w - gw) / 2);
+      const top = Math.round((h - gh) / 2);
+      setCityGridLeft(left);
+      setCityGridTop(top);
+    };
+
+    place();
+    const t = window.setTimeout(place, 50);
+    return () => window.clearTimeout(t);
+  }, [cityGridLeft, cityGridTop, view]);
+
+  useEffect(() => {
+    if (cityGridLeft === null || cityGridTop === null) return;
+    try {
+      localStorage.setItem('cityGridPosV2', JSON.stringify({ left: cityGridLeft, top: cityGridTop }));
+    } catch {}
   }, [cityGridLeft, cityGridTop]);
 
   useEffect(() => {
