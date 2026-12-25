@@ -1429,11 +1429,11 @@ function GraphicBottomPanel({
         </span>
       </div>
 
-      {/* Сама панель */}
+            {/* Сама панель */}
       <div
         style={{
           position: 'fixed',
-          bottom: -60,
+          bottom: -38,
           left: '50%',
           transform: 'translateX(-50%)',
           width: 'min(56vw, 780px)',
