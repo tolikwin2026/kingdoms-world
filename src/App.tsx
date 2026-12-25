@@ -2881,10 +2881,9 @@ export default function App() {
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
   const [draggingTh, setDraggingTh] = useState<{ startX: number; startY: number } | null>(null);
 
-    const cityAreaRef = useRef<HTMLDivElement | null>(null);
   const [frozenGridPos, setFrozenGridPos] = useState<{ left: number; top: number } | null>(() => {
     try {
-      const raw = localStorage.getItem('frozenGridPos');
+      const raw = localStorage.getItem('frozenGridPosV3');
       if (raw) {
         const p = JSON.parse(raw);
         if (typeof p.left === 'number' && typeof p.top === 'number') return p;
@@ -2895,7 +2894,7 @@ export default function App() {
 
   useEffect(() => {
     if (frozenGridPos) {
-      try { localStorage.setItem('frozenGridPos', JSON.stringify(frozenGridPos)); } catch {}
+      try { localStorage.setItem('frozenGridPosV3', JSON.stringify(frozenGridPos)); } catch {}
     }
   }, [frozenGridPos]);
 
@@ -2905,25 +2904,23 @@ export default function App() {
 
     let tries = 0;
     const tryFreeze = () => {
-      const area = cityAreaRef.current;
       const grid = gridRef.current;
-      if (!area || !grid) {
-        if (tries++ < 20) window.setTimeout(tryFreeze, 50);
+      if (!grid) {
+        if (tries++ < 30) window.setTimeout(tryFreeze, 50);
         return;
       }
-      const ar = area.getBoundingClientRect();
       const gr = grid.getBoundingClientRect();
       if (gr.width < 10 || gr.height < 10) {
-        if (tries++ < 20) window.setTimeout(tryFreeze, 50);
+        if (tries++ < 30) window.setTimeout(tryFreeze, 50);
         return;
       }
       setFrozenGridPos({
-        left: Math.round(gr.left - ar.left),
-        top: Math.round(gr.top - ar.top),
+        left: Math.round(gr.left),
+        top: Math.round(gr.top),
       });
     };
 
-    const t = window.setTimeout(tryFreeze, 150);
+    const t = window.setTimeout(tryFreeze, 200);
     return () => window.clearTimeout(t);
   }, [view, frozenGridPos]);
 
@@ -3323,7 +3320,6 @@ export default function App() {
 
                         return (
                             <div
-                ref={cityAreaRef}
                 style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
@@ -3344,16 +3340,12 @@ export default function App() {
                     }}
                   />
                 )}
-                <div style={
-                  frozenGridPos
-                    ? { position: 'absolute', inset: 0, zIndex: 2 }
-                    : { position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }
-                }>
+                <div style={{ position: 'absolute', inset: 0, zIndex: 2, display: frozenGridPos ? 'block' : 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <div
                     ref={gridRef}
                     style={
                       frozenGridPos
-                        ? { position: 'absolute', left: frozenGridPos.left, top: frozenGridPos.top, width: gridW, height: gridH }
+                        ? { position: 'fixed', left: frozenGridPos.left, top: frozenGridPos.top, width: gridW, height: gridH, zIndex: 2 }
                         : { position: 'relative', width: gridW, height: gridH }
                     }
                   >
