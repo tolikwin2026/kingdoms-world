@@ -2899,14 +2899,27 @@ export default function App() {
   useEffect(() => {
     const onR = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
     window.addEventListener('resize', onR);
-    return () => window.removeEventListener('resize', onR);
-  }, []);
+     return () => window.removeEventListener('resize', onR);
+}, []);
 
- 
-   
-  useEffect(() => {
-    try {
-      localStorage.setItem('thX', String(thX));
+useEffect(() => {
+  if (view !== 'city') return;
+  if (sceneBase) return;
+  const base = { w: window.innerWidth, h: window.innerHeight };
+  if (base.w < 200 || base.h < 200) return;
+  try { localStorage.setItem('citySceneBase', JSON.stringify(base)); } catch {}
+  setSceneBase(base);
+}, [view, sceneBase]);
+
+const sceneW = sceneBase?.w ?? viewport.w;
+const sceneH = sceneBase?.h ?? viewport.h;
+const sceneScale = Math.min(viewport.w / Math.max(sceneW, 1), viewport.h / Math.max(sceneH, 1));
+const sceneLeft = (viewport.w - sceneW * sceneScale) / 2;
+const sceneTop = (viewport.h - sceneH * sceneScale) / 2;
+
+useEffect(() => {
+  try {
+    localStorage.setItem('thX', String(thX));
       localStorage.setItem('thY', String(thY));
       localStorage.setItem('thSize', String(thSize));
     } catch {}
