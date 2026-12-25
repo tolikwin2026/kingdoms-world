@@ -2815,10 +2815,66 @@ export default function App() {
     }
   }, [modalHex]);
 
-  const [wallObjects] = useState<WallObj[]>(() => {
+   const [wallObjects, setWallObjects] = useState<WallObj[]>(() => {
     try { const raw = localStorage.getItem('wallObjects'); return raw ? JSON.parse(raw) : []; }
     catch { return []; }
   });
+  const [wallEditorMode, setWallEditorMode] = useState(false);
+  const [selectedWallId, setSelectedWallId] = useState<number | null>(null);
+  const [draggingWall, setDraggingWall] = useState<{ id: number; offsetX: number; offsetY: number } | null>(null);
+
+  useEffect(() => {
+    try { localStorage.setItem('wallObjects', JSON.stringify(wallObjects)); } catch {}
+  }, [wallObjects]);
+
+  useEffect(() => {
+    if (!draggingWall) return;
+    const onMove = (e: MouseEvent) => {
+      const xScene = (e.clientX - sceneLeft) / sceneScale;
+      const yScene = (e.clientY - sceneTop) / sceneScale;
+      setWallObjects(prev => prev.map(o => o.id === draggingWall.id ? { ...o, x: xScene - draggingWall.offsetX, y: yScene - draggingWall.offsetY } : o));
+    };
+    const onUp = () => setDraggingWall(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [draggingWall, sceneLeft, sceneTop, sceneScale]);
+
+  const addWall = (type: 'straight' | 'corner' | 'gate') => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    const newWall: WallObj = {
+      id, type,
+      x: sceneW / 2,
+      y: sceneH / 2,
+      angle: 0,
+      gateOpen: type === 'gate' ? true : undefined,
+    };
+    setWallObjects(prev => [...prev, newWall]);
+    setSelectedWallId(id);
+  };
+
+  const rotateSelectedWall = () => {
+    if (selectedWallId === null) return;
+    setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: (o.angle + 15) % 360 } : o));
+  };
+
+  const changeWallVariant = () => {
+    if (selectedWallId === null) return;
+    setWallObjects(prev => prev.map(o => {
+      if (o.id !== selectedWallId) return o;
+      const step = o.type === 'straight' ? 45 : 90;
+      return { ...o, angle: (o.angle + step) % 360 };
+    }));
+  };
+
+  const deleteSelectedWall = () => {
+    if (selectedWallId === null) return;
+    setWallObjects(prev => prev.filter(o => o.id !== selectedWallId));
+    setSelectedWallId(null);
+  };
 
   const [gateState, setGateState] = useState<GateState>(() => {
     try { const v = localStorage.getItem('gateState'); return (v === 'closing' || v === 'closed' || v === 'opening') ? v : 'open'; }
@@ -3226,22 +3282,35 @@ export default function App() {
         </div>
       )}
 
-      {view === 'city' && (
+           {view === 'city' && (
         <div style={{ position: 'fixed', left: sceneLeft, top: sceneTop, width: sceneW, height: sceneH, transform: `scale(${sceneScale})`, transformOrigin: 'top left', zIndex: 3, pointerEvents: 'none' }}>
           {wallObjects.map(obj => {
             const isGate = obj.type === 'gate';
             const gateIsOpen = gateState === 'open' || gateState === 'closing';
             const src = getWallImage(obj.type, obj.angle, isGate ? gateIsOpen : !!obj.gateOpen);
+            const isSelected = selectedWallId === obj.id;
             return (
               <img
                 key={obj.id}
                 src={src}
                 alt={obj.type}
                 draggable={false}
-                title={isGate ? 'Ворота' : undefined}
-                onClick={isGate ? () => setGateModal(true) : undefined}
-                onMouseEnter={isGate ? () => setGateHover(true) : undefined}
-                onMouseLeave={isGate ? () => setGateHover(false) : undefined}
+                title={isGate && !wallEditorMode ? 'Ворота' : undefined}
+                onMouseDown={(e) => {
+                  if (!wallEditorMode) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSelectedWallId(obj.id);
+                  const xScene = (e.clientX - sceneLeft) / sceneScale;
+                  const yScene = (e.clientY - sceneTop) / sceneScale;
+                  setDraggingWall({ id: obj.id, offsetX: xScene - obj.x, offsetY: yScene - obj.y });
+                }}
+                onClick={(e) => {
+                  if (wallEditorMode) { e.stopPropagation(); setSelectedWallId(obj.id); return; }
+                  if (isGate) setGateModal(true);
+                }}
+                onMouseEnter={isGate && !wallEditorMode ? () => setGateHover(true) : undefined}
+                onMouseLeave={isGate && !wallEditorMode ? () => setGateHover(false) : undefined}
                 style={{
                   position: 'absolute',
                   left: obj.x - WALL_SIZE / 2,
@@ -3249,10 +3318,14 @@ export default function App() {
                   width: WALL_SIZE,
                   height: WALL_SIZE,
                   objectFit: 'contain',
-                  pointerEvents: isGate ? 'auto' : 'none',
-                  cursor: isGate ? 'pointer' : 'default',
-                  filter: isGate && gateHover ? 'brightness(1.25) drop-shadow(0 0 10px rgba(255,224,122,0.9))' : 'none',
+                  pointerEvents: wallEditorMode ? 'auto' : (isGate ? 'auto' : 'none'),
+                  cursor: wallEditorMode ? (draggingWall?.id === obj.id ? 'grabbing' : 'grab') : (isGate ? 'pointer' : 'default'),
+                  filter: isSelected
+                    ? 'drop-shadow(0 0 10px #7ec8e3) brightness(1.2)'
+                    : (isGate && gateHover && !wallEditorMode ? 'brightness(1.25) drop-shadow(0 0 10px rgba(255,224,122,0.9))' : 'none'),
                   transition: 'filter 0.15s ease',
+                  outline: isSelected ? '3px solid #7ec8e3' : 'none',
+                  outlineOffset: 2,
                 }}
               />
             );
@@ -3395,28 +3468,7 @@ export default function App() {
                               offsetY: e.clientY - rect.top - cur.y,
                             });
                           }}
-                          onClick={(e) => {
-                            if (gridEditorMode) return;
-                            e.stopPropagation();
-                            setError('');
-                            if (cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now) {
-                              const bId = cityBuilding?.id ?? cell.building_id;
-                              if (bId && bType) {
-                                setBuildProgressError('');
-                                setBuildProgressBuilders(cell.build_builders || 1);
-                                setBuildProgressBuilding({ buildingId: bId, bType, bLevel, cell });
-                              }
-                              return;
-                            }
-                            if (hasBuilding && bType && cell?.building_id) {
-                              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                              const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
-                              setRadialBuilding({ type: bType, level: bLevel, x: pos.x, y: pos.y, buildingId: (cityBuilding?.id ?? cell.building_id) });
-                            } else {
-                              setRadialBuilding(null);
-                              setModalHex({ cell, area: 'city', index: i });
-                            }
-                          }}
+                          
                         >
                           {!hasBuilding && isHovered && !gridEditorMode && (
                             <span style={{ position: 'relative', zIndex: 2, color: '#fff6cc', fontSize: Math.max(9, Math.round(edit.size * 0.14)), fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', fontFamily: 'Georgia, serif', userSelect: 'none', pointerEvents: 'none', textAlign: 'center', lineHeight: 1.1 }}>
@@ -3569,8 +3621,8 @@ export default function App() {
                                   offsetY: e.clientY - rect.top - cur.y,
                                 });
                               }}
-                              onClick={(e) => {
-                                if (gridEditorMode) return;
+                                                            onClick={(e) => {
+                                if (gridEditorMode || wallEditorMode) return;
                                 e.stopPropagation();
                                 setError('');
                                 if (cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now) {
