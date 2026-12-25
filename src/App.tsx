@@ -2876,11 +2876,39 @@ export default function App() {
     setGateModal(false);
   };
 
-  const [thEditorMode, setThEditorMode] = useState(false);
+    const [thEditorMode, setThEditorMode] = useState(false);
   const [thX, setThX] = useState(() => { try { const v = localStorage.getItem('thX'); return v ? Number(v) : 0; } catch { return 0; } });
   const [thY, setThY] = useState(() => { try { const v = localStorage.getItem('thY'); return v ? Number(v) : 0; } catch { return 0; } });
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
   const [draggingTh, setDraggingTh] = useState<{ startX: number; startY: number } | null>(null);
+
+  const cityAreaRef = useRef<HTMLDivElement | null>(null);
+  const [cityGridLeft, setCityGridLeft] = useState<number | null>(() => {
+    try { const v = localStorage.getItem('cityGridLeft'); return v !== null ? Number(v) : null; } catch { return null; }
+  });
+  const [cityGridTop, setCityGridTop] = useState<number | null>(() => {
+    try { const v = localStorage.getItem('cityGridTop'); return v !== null ? Number(v) : null; } catch { return null; }
+  });
+
+  useEffect(() => {
+    if (cityGridLeft !== null && cityGridTop !== null) return;
+    const el = cityAreaRef.current;
+    if (!el) return;
+    const gw = 9 * (64 + 6) - 6;
+    const gh = 7 * (64 + 6) - 6;
+    const left = Math.round((el.clientWidth - gw) / 2);
+    const top = Math.round((el.clientHeight - gh) / 2);
+    setCityGridLeft(left);
+    setCityGridTop(top);
+  }, [cityGridLeft, cityGridTop]);
+
+  useEffect(() => {
+    if (cityGridLeft === null || cityGridTop === null) return;
+    try {
+      localStorage.setItem('cityGridLeft', String(cityGridLeft));
+      localStorage.setItem('cityGridTop', String(cityGridTop));
+    } catch {}
+  }, [cityGridLeft, cityGridTop]);
 
   useEffect(() => {
     try {
@@ -3276,8 +3304,10 @@ export default function App() {
               { right: 20, bottom: 100 },
             ];
 
-            return (
-                            <div style={{
+                        return (
+                            <div
+                ref={cityAreaRef}
+                style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
@@ -3297,8 +3327,17 @@ export default function App() {
                     }}
                   />
                 )}
-                <div style={{ position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div ref={gridRef} style={{ position: 'relative', width: gridW, height: gridH }}>
+                <div style={{ position: 'absolute', inset: 0, zIndex: 2 }}>
+                  <div
+                    ref={gridRef}
+                    style={{
+                      position: 'absolute',
+                      left: cityGridLeft ?? 0,
+                      top: cityGridTop ?? 0,
+                      width: gridW,
+                      height: gridH,
+                    }}
+                  >
                     {grid.map((g, i) => {
                       const key = `city-${i}`;
                       const edit = hexEdit[key] || { x: g.x, y: g.y, size: baseSize, rot: 0 };
