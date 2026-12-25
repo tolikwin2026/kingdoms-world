@@ -1826,31 +1826,26 @@ function GraphicBottomPanel({
           onClick={onLogout}
         />
 
-                {/* Верхний ряд (убежище) — появляется над панелью */}
+        {/* Верхний ряд (убежище) — появляется над панелью */}
         {shelterOpen && (
           <div style={{
             position: 'absolute',
-            bottom: 'calc(100% + 16px)',
-            left: '0%',
+            bottom: '100%',
+            left: 0,
             width: '100%',
-            height: 186,
-            background: 'linear-gradient(180deg, #1e3054 0%, #12203c 55%, #0a1528 100%)',
-            border: '2px solid #c9a227',
-            borderRadius: 14,
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), inset 0 0 18px rgba(0,0,0,0.8), 0 8px 26px rgba(0,0,0,0.95)',
-            fontFamily: 'Georgia, serif',
-            zIndex: 330,
+            height: 180,
+            pointerEvents: 'none',
           }}>
-            {/* Кнопка шага слева */}
+            {/* Кнопка шага */}
             <button
               onClick={nextShelterStep}
               title="Шаг перемещения"
               style={{
                 position: 'absolute',
-                left: 10,
-                bottom: 12,
+                left: '2%',
+                bottom: 70,
                 width: 64,
-                height: 38,
+                height: 36,
                 background: 'linear-gradient(180deg, #ffe98a, #c9972b)',
                 color: '#1a1410',
                 border: '2px solid #ffe9a0',
@@ -1859,8 +1854,8 @@ function GraphicBottomPanel({
                 fontSize: 13,
                 cursor: 'pointer',
                 fontFamily: 'Georgia, serif',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.8)',
-                zIndex: 2,
+                pointerEvents: 'auto',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.7)',
               }}
             >
               {shelterStep === 'all' ? 'Все' : shelterStep}
@@ -1870,15 +1865,15 @@ function GraphicBottomPanel({
             <div style={{
               position: 'absolute',
               left: `${heroBox.left}%`,
-              bottom: 64,
+              bottom: 70,
               width: `${heroBox.width}%`,
-              height: 104,
+              height: 100,
               borderRadius: 8,
               border: '2px solid #dfe3e7',
               background: 'radial-gradient(circle at 50% 30%, #4a525c 0%, #1a1e24 75%, #0a0c0f 100%)',
-              boxShadow: 'inset 0 0 0 1px #2a2e34, inset 0 0 12px rgba(0,0,0,0.9), 0 3px 8px rgba(0,0,0,0.85)',
+              boxShadow: 'inset 0 0 0 1px #2a2e34, inset 0 0 12px rgba(0,0,0,0.9), 0 3px 8px rgba(0,0,0,0.75)',
               overflow: 'hidden',
-              zIndex: 2,
+              pointerEvents: 'auto',
             }}>
               <div style={{
                 position: 'absolute',
@@ -1899,15 +1894,15 @@ function GraphicBottomPanel({
                 <div key={u.hkey} style={{
                   position: 'absolute',
                   left: `${box.left}%`,
-                  bottom: 64,
+                  bottom: 70,
                   width: `${box.width}%`,
-                  height: 84,
+                  height: 80,
                   borderRadius: 8,
                   border: '2px solid #e6c35c',
                   background: 'linear-gradient(180deg, #16305a 0%, #081428 100%)',
-                  boxShadow: 'inset 0 0 0 1px #6b4f14, inset 0 0 10px rgba(0,0,0,0.9), 0 3px 8px rgba(0,0,0,0.85)',
+                  boxShadow: 'inset 0 0 0 1px #6b4f14, inset 0 0 12px rgba(0,0,0,0.9), 0 3px 8px rgba(0,0,0,0.75)',
                   overflow: 'hidden',
-                  zIndex: 2,
+                  pointerEvents: 'auto',
                 }}>
                   <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: cnt > 0 ? 1 : 0.4, filter: cnt > 0 ? 'none' : 'grayscale(1)' }} />
                   {cnt > 0 && (
@@ -1920,73 +1915,71 @@ function GraphicBottomPanel({
             {/* Стрелки под каждым юнитом */}
             {unitSlots.map((u) => {
               const box = panelHotspots[u.hkey];
-              const canDown = getCount(u.type) > 0 && shelterBusy === null;
-              const canUp = getShelter(u.type) > 0 && shelterBusy === null;
               return (
                 <div key={u.hkey} style={{
                   position: 'absolute',
                   left: `${box.left}%`,
-                  bottom: 10,
+                  bottom: 0,
                   width: `${box.width}%`,
-                  height: 46,
+                  height: 56,
                   display: 'flex',
                   gap: 4,
-                  zIndex: 2,
+                  pointerEvents: 'auto',
                 }}>
                   <button
                     onClick={() => moveShelter(u.type, 'to_shelter')}
-                    disabled={!canDown}
+                    disabled={getCount(u.type) <= 0 || shelterBusy !== null}
                     title="Убрать в убежище"
                     style={{
                       flex: 1,
-                      background: canDown
+                      background: getCount(u.type) > 0 && shelterBusy === null
                         ? 'linear-gradient(180deg, #ffe98a 0%, #d8a62a 45%, #8a6400 100%)'
                         : 'linear-gradient(180deg, #2a2418 0%, #141008 100%)',
                       border: '2px solid #c9a227',
                       borderRadius: 8,
-                      cursor: canDown ? 'pointer' : 'not-allowed',
+                      cursor: getCount(u.type) > 0 && shelterBusy === null ? 'pointer' : 'not-allowed',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       padding: 0,
-                      boxShadow: canDown ? 'inset 0 1px 0 rgba(255,255,255,0.45), 0 2px 6px rgba(0,0,0,0.8)' : 'inset 0 0 6px rgba(0,0,0,0.8)',
-                      opacity: canDown ? 1 : 0.45,
+                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.75)',
+                      opacity: getCount(u.type) > 0 && shelterBusy === null ? 1 : 0.4,
                     }}
                   >
                     <div style={{
                       width: 0,
                       height: 0,
-                      borderLeft: '12px solid transparent',
-                      borderRight: '12px solid transparent',
-                      borderTop: `19px solid ${canDown ? '#2a1a00' : '#5a4a2a'}`,
+                      borderLeft: '14px solid transparent',
+                      borderRight: '14px solid transparent',
+                      borderTop: `22px solid ${getCount(u.type) > 0 && shelterBusy === null ? '#2a1a00' : '#5a4a2a'}`,
                     }} />
                   </button>
                   <button
                     onClick={() => moveShelter(u.type, 'to_city')}
-                    disabled={!canUp}
+                    disabled={getShelter(u.type) <= 0 || shelterBusy !== null}
                     title="Вернуть в город"
                     style={{
                       flex: 1,
-                      background: canUp
+                      background: getShelter(u.type) > 0 && shelterBusy === null
                         ? 'linear-gradient(180deg, #a8e0b0 0%, #4a8a5a 100%)'
                         : 'linear-gradient(180deg, #2a2418 0%, #141008 100%)',
                       border: '2px solid #c9a227',
                       borderRadius: 8,
-                      cursor: canUp ? 'pointer' : 'not-allowed',
+                      cursor: getShelter(u.type) > 0 && shelterBusy === null ? 'pointer' : 'not-allowed',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       padding: 0,
-                      boxShadow: canUp ? 'inset 0 1px 0 rgba(255,255,255,0.45), 0 2px 6px rgba(0,0,0,0.8)' : 'inset 0 0 6px rgba(0,0,0,0.8)',
-                      opacity: canUp ? 1 : 0.45,
+                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.75)',
+                      opacity: getShelter(u.type) > 0 && shelterBusy === null ? 1 : 0.4,
                     }}
                   >
                     <div style={{
                       width: 0,
                       height: 0,
-                      borderLeft: '12px solid transparent',
-                      borderRight: '12px solid transparent',
-                      borderBottom: `19px solid ${canUp ? '#1a3a1a' : '#5a4a2a'}`,
+                      borderLeft: '14px solid transparent',
+                      borderRight: '14px solid transparent',
+                      borderBottom: `22px solid ${getShelter(u.type) > 0 && shelterBusy === null ? '#1a3a1a' : '#5a4a2a'}`,
                     }} />
                   </button>
                 </div>
@@ -1996,29 +1989,28 @@ function GraphicBottomPanel({
             {/* Кнопки "Все" справа */}
             <div style={{
               position: 'absolute',
-              right: 10,
-              bottom: 10,
+              right: '2%',
+              bottom: 0,
               display: 'flex',
               flexDirection: 'column',
               gap: 4,
-              zIndex: 2,
+              pointerEvents: 'auto',
             }}>
               <button
                 onClick={() => moveShelterAll('to_shelter')}
                 disabled={shelterBusy !== null}
                 title="Убрать всю армию в убежище"
                 style={{
-                  padding: '4px 8px',
+                  padding: '6px 10px',
                   background: 'linear-gradient(180deg, #ffe98a, #c9972b)',
                   color: '#1a1410',
                   border: '2px solid #ffe9a0',
-                  borderRadius: 7,
+                  borderRadius: 8,
                   fontWeight: 800,
-                  fontSize: 11,
+                  fontSize: 12,
                   cursor: shelterBusy === null ? 'pointer' : 'not-allowed',
                   fontFamily: 'Georgia, serif',
-                  boxShadow: '0 2px 6px rgba(0,0,0,0.8)',
-                  whiteSpace: 'nowrap',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.7)',
                 }}
               >
                 ▼ Все
@@ -2028,17 +2020,16 @@ function GraphicBottomPanel({
                 disabled={shelterBusy !== null}
                 title="Вернуть всю армию в город"
                 style={{
-                  padding: '4px 8px',
+                  padding: '6px 10px',
                   background: 'linear-gradient(180deg, #a8e0b0, #4a8a5a)',
                   color: '#1a1410',
                   border: '2px solid #a8e0b0',
-                  borderRadius: 7,
+                  borderRadius: 8,
                   fontWeight: 800,
-                  fontSize: 11,
+                  fontSize: 12,
                   cursor: shelterBusy === null ? 'pointer' : 'not-allowed',
                   fontFamily: 'Georgia, serif',
-                  boxShadow: '0 2px 6px rgba(0,0,0,0.8)',
-                  whiteSpace: 'nowrap',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.7)',
                 }}
               >
                 ▲ Все
@@ -2048,24 +2039,25 @@ function GraphicBottomPanel({
             {shelterErr && (
               <div style={{
                 position: 'absolute',
-                top: 6,
+                bottom: 60,
                 left: '50%',
                 transform: 'translateX(-50%)',
-                background: 'rgba(184,74,58,0.95)',
+                background: 'rgba(184,74,58,0.9)',
                 border: '1px solid #ffb0a0',
                 borderRadius: 6,
-                padding: '3px 10px',
+                padding: '4px 10px',
                 fontSize: 12,
                 color: '#fff',
                 fontFamily: 'Georgia, serif',
                 whiteSpace: 'nowrap',
-                zIndex: 3,
+                pointerEvents: 'none',
               }}>
                 {shelterErr}
               </div>
             )}
           </div>
         )}
+      </div>
 
       {/* Если открыта карта — кнопка возврата в город и мини-карта */}
       {view === 'map' && (
