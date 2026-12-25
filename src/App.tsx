@@ -1,4 +1,4 @@
-аimport { useState, useEffect, useRef, useId } from 'react';
+import { useState, useEffect, useRef, useId } from 'react';
 import { createPortal } from 'react-dom';
 import WorldMap from './components/WorldMap';
 import castleVideo from './assets/castle.mp4';
