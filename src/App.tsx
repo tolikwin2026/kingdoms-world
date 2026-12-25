@@ -2875,33 +2875,11 @@ export default function App() {
     setGateModal(false);
   };
 
-    const [thEditorMode, setThEditorMode] = useState(false);
+  const [thEditorMode, setThEditorMode] = useState(false);
   const [thX, setThX] = useState(() => { try { const v = localStorage.getItem('thX'); return v ? Number(v) : 0; } catch { return 0; } });
   const [thY, setThY] = useState(() => { try { const v = localStorage.getItem('thY'); return v ? Number(v) : 0; } catch { return 0; } });
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
   const [draggingTh, setDraggingTh] = useState<{ startX: number; startY: number } | null>(null);
-
-  const [viewport, setViewport] = useState({ w: window.innerWidth, h: window.innerHeight });
-  useEffect(() => {
-    const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  const wallBase = (() => {
-    try {
-      const raw = localStorage.getItem('wallBase');
-      if (raw) {
-        const b = JSON.parse(raw);
-        if (b.w && b.h) return { w: b.w as number, h: b.h as number };
-      }
-    } catch {}
-    const b = { w: window.innerWidth, h: window.innerHeight };
-    try { localStorage.setItem('wallBase', JSON.stringify(b)); } catch {}
-    return b;
-  })();
-  const wallDx = viewport.w / 2 - wallBase.w / 2;
-  const wallDy = viewport.h / 2 - wallBase.h / 2;
 
   useEffect(() => {
     try {
@@ -3215,7 +3193,7 @@ export default function App() {
         </div>
       )}
 
-            {view === 'city' && (
+      {view === 'city' && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
           {wallObjects.map(obj => {
             const isGate = obj.type === 'gate';
@@ -3233,8 +3211,8 @@ export default function App() {
                 onMouseLeave={isGate ? () => setGateHover(false) : undefined}
                 style={{
                   position: 'absolute',
-                  left: obj.x + wallDx - WALL_SIZE / 2,
-                  top: obj.y + wallDy - WALL_SIZE / 2,
+                  left: obj.x - WALL_SIZE / 2,
+                  top: obj.y - WALL_SIZE / 2,
                   width: WALL_SIZE,
                   height: WALL_SIZE,
                   objectFit: 'contain',
@@ -3248,7 +3226,7 @@ export default function App() {
           })}
           {wallObjects.filter(o => o.type === 'gate').map(g => (
             (gateState === 'closing' || gateState === 'opening') && (
-              <div key={`gate-timer-${g.id}`} style={{ position: 'absolute', left: g.x + wallDx, top: g.y + wallDy - WALL_SIZE / 2 - 12, transform: 'translate(-50%, -50%)', background: 'rgba(20,14,8,0.9)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 11, fontWeight: 700, color: '#ffe07a', fontFamily: 'Georgia, serif', whiteSpace: 'nowrap', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
+              <div key={`gate-timer-${g.id}`} style={{ position: 'absolute', left: g.x, top: g.y - WALL_SIZE / 2 - 12, transform: 'translate(-50%, -50%)', background: 'rgba(20,14,8,0.9)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 11, fontWeight: 700, color: '#ffe07a', fontFamily: 'Georgia, serif', whiteSpace: 'nowrap', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
                 {formatTime(Math.max(0, (gateEndTime || 0) - now))}
               </div>
             )
