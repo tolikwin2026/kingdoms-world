@@ -3311,17 +3311,8 @@ useEffect(() => {
               { right: 20, bottom: 100 },
             ];
 
-                                                return (
+                                                                        return (
                             <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#1a1208' }}>
-                            <div style={{
-                              position: 'absolute',
-                              inset: 0,
-                              zIndex: 0,
-                              backgroundImage: `url(${cityBgHuman})`,
-                              backgroundSize: 'cover',
-                              backgroundPosition: 'center',
-                              backgroundRepeat: 'no-repeat',
-                            }} />
                             <div
                 style={{
                 position: 'absolute',
@@ -3332,6 +3323,10 @@ useEffect(() => {
                 transform: `scale(${sceneScale})`,
                 transformOrigin: 'top left',
                 overflow: 'hidden',
+                backgroundImage: `url(${cityBgHuman})`,
+                backgroundSize: '100% 100%',
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'center',
                 zIndex: 1,
               }}>
                                                 {(() => {
