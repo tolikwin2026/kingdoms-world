@@ -1926,63 +1926,62 @@ function GraphicBottomPanel({
                   gap: 4,
                   pointerEvents: 'auto',
                 }}>
-                  <button
+                                    <button
                     onClick={() => moveShelter(u.type, 'to_shelter')}
-                    disabled={getCount(u.type) <= 0 || shelterBusy !== null}
+                    disabled={!canDown}
                     title="Убрать в убежище"
                     style={{
                       flex: 1,
-                      background: getCount(u.type) > 0 && shelterBusy === null
+                      background: canDown
                         ? 'linear-gradient(180deg, #ffe98a 0%, #d8a62a 45%, #8a6400 100%)'
                         : 'linear-gradient(180deg, #2a2418 0%, #141008 100%)',
                       border: '2px solid #c9a227',
                       borderRadius: 8,
-                      cursor: getCount(u.type) > 0 && shelterBusy === null ? 'pointer' : 'not-allowed',
+                      cursor: canDown ? 'pointer' : 'not-allowed',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       padding: 0,
-                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.75)',
-                      opacity: getCount(u.type) > 0 && shelterBusy === null ? 1 : 0.4,
+                      boxShadow: canDown ? 'inset 0 1px 0 rgba(255,255,255,0.45), 0 2px 6px rgba(0,0,0,0.8)' : 'inset 0 0 6px rgba(0,0,0,0.8)',
+                      opacity: canDown ? 1 : 0.45,
                     }}
                   >
                     <div style={{
                       width: 0,
                       height: 0,
-                      borderLeft: '14px solid transparent',
-                      borderRight: '14px solid transparent',
-                      borderTop: `22px solid ${getCount(u.type) > 0 && shelterBusy === null ? '#2a1a00' : '#5a4a2a'}`,
+                      borderLeft: '12px solid transparent',
+                      borderRight: '12px solid transparent',
+                      borderBottom: `19px solid ${canDown ? '#2a1a00' : '#5a4a2a'}`,
                     }} />
                   </button>
                   <button
                     onClick={() => moveShelter(u.type, 'to_city')}
-                    disabled={getShelter(u.type) <= 0 || shelterBusy !== null}
+                    disabled={!canUp}
                     title="Вернуть в город"
                     style={{
                       flex: 1,
-                      background: getShelter(u.type) > 0 && shelterBusy === null
+                      background: canUp
                         ? 'linear-gradient(180deg, #a8e0b0 0%, #4a8a5a 100%)'
                         : 'linear-gradient(180deg, #2a2418 0%, #141008 100%)',
                       border: '2px solid #c9a227',
                       borderRadius: 8,
-                      cursor: getShelter(u.type) > 0 && shelterBusy === null ? 'pointer' : 'not-allowed',
+                      cursor: canUp ? 'pointer' : 'not-allowed',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       padding: 0,
-                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.75)',
-                      opacity: getShelter(u.type) > 0 && shelterBusy === null ? 1 : 0.4,
+                      boxShadow: canUp ? 'inset 0 1px 0 rgba(255,255,255,0.45), 0 2px 6px rgba(0,0,0,0.8)' : 'inset 0 0 6px rgba(0,0,0,0.8)',
+                      opacity: canUp ? 1 : 0.45,
                     }}
                   >
                     <div style={{
                       width: 0,
                       height: 0,
-                      borderLeft: '14px solid transparent',
-                      borderRight: '14px solid transparent',
-                      borderBottom: `22px solid ${getShelter(u.type) > 0 && shelterBusy === null ? '#1a3a1a' : '#5a4a2a'}`,
+                      borderLeft: '12px solid transparent',
+                      borderRight: '12px solid transparent',
+                      borderTop: `19px solid ${canUp ? '#1a3a1a' : '#5a4a2a'}`,
                     }} />
                   </button>
-                </div>
               );
             })}
 
