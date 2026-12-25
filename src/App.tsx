@@ -10,7 +10,13 @@ import orcImg from './assets/orc.png';
 import townhallImg from './assets/townhall.png';
 import cityBgHuman from './assets/bg-human.png';
 import tileFloorImg from './assets/tile-floor.png';
-import panelMainImg from './assets/panel-main.png';
+import panelMainGrayImg from './assets/panel-main-gray.png';
+import unitServantsImg from './assets/unit-servants.png';
+import unitWarriorImg from './assets/unit-warrior.png';
+import unitCavalryImg from './assets/unit-cavalry.png';
+import unitSkyImg from './assets/unit-sky.png';
+import unitArcherImg from './assets/unit-archer.png';
+import unitMonkImg from './assets/unit-monk.png';
 import frameClockImg from './assets/frame-clock.png';
 import frameAdminImg from './assets/frame-admin.png';
 
@@ -1462,13 +1468,13 @@ function GraphicBottomPanel({
     );
   };
 
-  const unitSlots: { hkey: HotspotKey; name: string; type: string }[] = [
-    { hkey: 'servants', name: 'Служитель', type: 'servants' },
-    { hkey: 'warrior',  name: 'Пехота',    type: 'warrior' },
-    { hkey: 'cavalry',  name: 'Всадник',   type: 'cavalry' },
-    { hkey: 'sky',      name: 'Летающий',  type: 'sky' },
-    { hkey: 'archer',   name: 'Стрелок',   type: 'archer' },
-    { hkey: 'monk',     name: 'Монах',     type: 'monk' },
+    const unitSlots: { hkey: HotspotKey; name: string; type: string; img: string }[] = [
+    { hkey: 'servants', name: 'Служитель', type: 'servants', img: unitServantsImg },
+    { hkey: 'warrior',  name: 'Пехота',    type: 'warrior',  img: unitWarriorImg },
+    { hkey: 'cavalry',  name: 'Всадник',   type: 'cavalry',  img: unitCavalryImg },
+    { hkey: 'sky',      name: 'Летающий',  type: 'sky',      img: unitSkyImg },
+    { hkey: 'archer',   name: 'Стрелок',   type: 'archer',   img: unitArcherImg },
+    { hkey: 'monk',     name: 'Монах',     type: 'monk',     img: unitMonkImg },
   ];
 
   const smallBtn: React.CSSProperties = {
@@ -1599,7 +1605,7 @@ function GraphicBottomPanel({
           width: 'min(56vw, 780px)',
           aspectRatio: '2048 / 653',
           zIndex: 320,
-          backgroundImage: `url(${panelMainImg})`,
+          backgroundImage: `url(${panelMainGrayImg})`,
           backgroundSize: '100% 100%',
           backgroundRepeat: 'no-repeat',
           filter: 'drop-shadow(0 6px 18px rgba(0,0,0,0.85))',
@@ -1613,7 +1619,7 @@ function GraphicBottomPanel({
           onClick={() => setNotice('Герой — раздел скоро появится в игре.')}
         />
 
-        {/* 2–7. Войска */}
+                {/* 2–7. Войска */}
         {unitSlots.map((u) => {
           const cnt = getCount(u.type);
           return (
@@ -1624,21 +1630,41 @@ function GraphicBottomPanel({
               onClick={() => setNotice(`${u.name}: ${cnt} чел.`)}
             >
               {cnt > 0 && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    bottom: '4%',
-                    right: '4%',
-                    fontSize: 'clamp(9px, 0.85vw, 13px)',
-                    fontWeight: 800,
-                    color: '#fff',
-                    textShadow: '0 1px 3px #000, 0 0 4px #000',
-                    lineHeight: 1,
-                    pointerEvents: 'none',
-                  }}
-                >
-                  {cnt}
-                </span>
+                <>
+                  <img
+                    src={u.img}
+                    alt={u.name}
+                    draggable={false}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      borderRadius: 4,
+                      pointerEvents: 'none',
+                      zIndex: 1,
+                    }}
+                  />
+                  <span
+                    style={{
+                      position: 'absolute',
+                      bottom: '4%',
+                      left: 0,
+                      right: 0,
+                      textAlign: 'center',
+                      fontSize: 'clamp(11px, 1.15vw, 18px)',
+                      fontWeight: 900,
+                      color: '#fff',
+                      textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000',
+                      lineHeight: 1,
+                      pointerEvents: 'none',
+                      zIndex: 2,
+                    }}
+                  >
+                    {cnt}
+                  </span>
+                </>
               )}
             </Hotspot>
           );
