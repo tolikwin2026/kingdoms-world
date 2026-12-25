@@ -2913,7 +2913,7 @@ useEffect(() => {
 
 const sceneW = sceneBase?.w ?? viewport.w;
 const sceneH = sceneBase?.h ?? viewport.h;
-const sceneScale = Math.min(viewport.w / Math.max(sceneW, 1), viewport.h / Math.max(sceneH, 1));
+  const sceneScale = Math.max(viewport.w / Math.max(sceneW, 1), viewport.h / Math.max(sceneH, 1));
 const sceneLeft = (viewport.w - sceneW * sceneScale) / 2;
 const sceneTop = (viewport.h - sceneH * sceneScale) / 2;
 
