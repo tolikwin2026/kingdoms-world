@@ -111,7 +111,7 @@ type GateState = 'open' | 'closing' | 'closed' | 'opening';
 type Player = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number };
 type City = { id: number; name: string; level: number; gold: number; wood: number; stone: number; food: number; science: number; steel?: number; population: number; max_population: number; storage_limit: number; x: number; y: number };
 type Building = { id: number; city_id: number; type: BuildingKey; level: number; grid_x: number | null; grid_y: number | null };
-type Army = { id: number; city_id: number; unit_type: UnitKey; count: number };
+type Army = { id: number; city_id: number; unit_type: UnitKey; count: number; shelter_count?: number };
 type LogEntry = { id: number; message: string; created_at: string };
 type MapCell = { id: number; x: number; y: number; type: string; owner_city_id: number | null; name: string | null };
 
@@ -1366,7 +1366,8 @@ function GraphicBottomPanel({
   thEditorMode, setThEditorMode,
   gridEditorMode, setGridEditorMode,
   tileMode, setTileMode,
-  now, selectedRegion, setSelectedRegion, ownRegion,
+    now, selectedRegion, setSelectedRegion, ownRegion,
+  onOpenShelter,
 }: any) {
   const [notice, setNotice] = useState<string | null>(null);
   const [editorsOpen, setEditorsOpen] = useState(false);
@@ -1692,11 +1693,11 @@ function GraphicBottomPanel({
           );
         })}
 
-        {/* 8. Домик — Убежище */}
+               {/* 8. Домик — Убежище */}
         <Hotspot
           hkey="shelter"
           title="Убежище"
-          onClick={() => setNotice('Убежище — раздел скоро появится в игре.')}
+          onClick={() => onOpenShelter && onOpenShelter()}
         />
 
         {/* 9. Рукопожатие — Подмога */}
@@ -2176,6 +2177,212 @@ function GraphicBottomPanel({
     </>
   );
 }
+function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]; token: string | null; onClose: () => void; onRefresh: () => Promise<void> }) {
+  const [step, setStep] = useState(1000);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState('');
+
+  const steps = [1, 10, 100, 1000, 10000];
+  const nextStep = () => {
+    const idx = steps.indexOf(step);
+    setStep(steps[(idx + 1) % steps.length]);
+  };
+
+  const getRow = (type: string) => army.find(a => (a.unit_type as string) === type);
+  const getCity = (type: string) => { const r = getRow(type); return r ? r.count : 0; };
+  const getShelter = (type: string) => { const r = getRow(type); return r ? (r.shelter_count || 0) : 0; };
+
+  const move = async (unitType: UnitKey, direction: 'to_shelter' | 'to_city') => {
+    if (!token) return;
+    const available = direction === 'to_shelter' ? getCity(unitType) : getShelter(unitType);
+    if (available <= 0) return;
+    const amt = Math.min(step, available);
+    setBusy(unitType + direction);
+    setErr('');
+    try {
+      await api('/api/shelter/move', 'POST', { unitType, amount: amt, direction }, token);
+      await onRefresh();
+    } catch (e: any) {
+      setErr(e.message || 'Ошибка');
+    }
+    setBusy(null);
+  };
+
+  const unitList: { key: UnitKey; name: string; img: string }[] = [
+    { key: 'servants', name: 'Служитель', img: unitServantsImg },
+    { key: 'warrior', name: 'Пехота', img: unitWarriorImg },
+    { key: 'cavalry', name: 'Всадник', img: unitCavalryImg },
+    { key: 'sky', name: 'Летающий', img: unitSkyImg },
+    { key: 'archer', name: 'Стрелок', img: unitArcherImg },
+    { key: 'monk', name: 'Монах', img: unitMonkImg },
+  ];
+
+  const SLOT = 86;
+
+  const Slot = ({ children }: any) => (
+    <div style={{
+      position: 'relative',
+      width: SLOT,
+      height: SLOT,
+      borderRadius: 8,
+      border: '2px solid #c9a227',
+      background: 'linear-gradient(180deg, #2a1d10 0%, #0f0a06 100%)',
+      boxShadow: 'inset 0 0 10px rgba(0,0,0,0.9), 0 2px 6px rgba(0,0,0,0.6)',
+      overflow: 'hidden',
+      flexShrink: 0,
+    }}>
+      {children}
+    </div>
+  );
+
+  const HeroSlot = () => (
+    <Slot>
+      <div style={{
+        position: 'absolute', inset: 0,
+        background: 'radial-gradient(circle at 50% 35%, #3a3a3a, #1a1a1a 85%)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 42, color: '#6a6a6a', fontFamily: 'Georgia, serif', fontWeight: 900,
+        filter: 'grayscale(1)',
+      }}>
+        👑
+      </div>
+    </Slot>
+  );
+
+  const Arrow = ({ dir, disabled, onClick, title }: any) => (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      style={{
+        width: SLOT,
+        height: 26,
+        background: disabled
+          ? '#2a1d10'
+          : (dir === 'down'
+              ? 'linear-gradient(180deg, #ffe08a, #b8860b)'
+              : 'linear-gradient(180deg, #8fd18f, #4a7fb8)'),
+        color: disabled ? '#5a4a2a' : '#1a1410',
+        border: '1.5px solid #c9a227',
+        borderRadius: 6,
+        fontSize: 16,
+        fontWeight: 900,
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        fontFamily: 'Georgia, serif',
+        lineHeight: 1,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 0,
+        boxShadow: '0 2px 5px rgba(0,0,0,0.7)',
+      }}
+    >
+      {dir === 'down' ? '▼' : '▲'}
+    </button>
+  );
+
+  return createPortal(
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(0,0,0,0.55)' }}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          position: 'absolute',
+          bottom: 200,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          width: 'min(730px, 96vw)',
+          background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+          border: '2px solid #c9a227',
+          borderRadius: 14,
+          padding: '14px 16px',
+          boxShadow: '0 12px 40px rgba(0,0,0,0.9)',
+          fontFamily: 'Georgia, serif',
+          color: '#f0e6d2',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #4a3a26', paddingBottom: 8, marginBottom: 12 }}>
+          <div style={{ fontSize: 18, fontWeight: 700, color: '#ffe07a' }}>🏠 Убежище</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button onClick={nextStep} title="Изменить шаг" style={{ padding: '4px 14px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, fontWeight: 700, cursor: 'pointer', fontFamily: 'Georgia, serif', minWidth: 64 }}>{step}</button>
+            <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', fontFamily: 'Georgia, serif' }}>✕</button>
+          </div>
+        </div>
+
+        {err && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center', marginBottom: 8 }}>{err}</div>
+        )}
+
+        {/* Верхний ряд — войска в городе */}
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
+          <HeroSlot />
+          {unitList.map(u => {
+            const cnt = getCity(u.key);
+            return (
+              <Slot key={u.key}>
+                <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: cnt > 0 ? 1 : 0.35, filter: cnt > 0 ? 'none' : 'grayscale(1)' }} />
+                {cnt > 0 && (
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
+                )}
+              </Slot>
+            );
+          })}
+        </div>
+
+        {/* Стрелки вниз — убрать в убежище */}
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'center', margin: '6px 0' }}>
+          <div style={{ width: SLOT, display: 'flex', justifyContent: 'center' }}>
+            <Arrow dir="down" disabled={true} onClick={() => {}} title="Герой — скоро" />
+          </div>
+          {unitList.map(u => {
+            const cnt = getCity(u.key);
+            return (
+              <div key={u.key} style={{ width: SLOT, display: 'flex', justifyContent: 'center' }}>
+                <Arrow dir="down" disabled={cnt <= 0 || busy !== null} onClick={() => move(u.key, 'to_shelter')} title="Убрать в убежище" />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Нижний ряд — войска в убежище */}
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
+          <HeroSlot />
+          {unitList.map(u => {
+            const cnt = getShelter(u.key);
+            return (
+              <Slot key={u.key}>
+                <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: cnt > 0 ? 1 : 0.35, filter: cnt > 0 ? 'none' : 'grayscale(1)' }} />
+                {cnt > 0 && (
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
+                )}
+              </Slot>
+            );
+          })}
+        </div>
+
+        {/* Стрелки вверх — вернуть в город */}
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'center', marginTop: 6 }}>
+          <div style={{ width: SLOT, display: 'flex', justifyContent: 'center' }}>
+            <Arrow dir="up" disabled={true} onClick={() => {}} title="Герой — скоро" />
+          </div>
+          {unitList.map(u => {
+            const cnt = getShelter(u.key);
+            return (
+              <div key={u.key} style={{ width: SLOT, display: 'flex', justifyContent: 'center' }}>
+                <Arrow dir="up" disabled={cnt <= 0 || busy !== null} onClick={() => move(u.key, 'to_city')} title="Вернуть в город" />
+              </div>
+            );
+          })}
+        </div>
+
+        <div style={{ fontSize: 11, color: '#a89878', textAlign: 'center', marginTop: 10 }}>
+          Шаг: {step}. Нажми число сверху слева, чтобы изменить. ▼ — убрать в убежище, ▲ — вернуть в город.
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [tileMode, setTileMode] = useState(false);
@@ -2201,7 +2408,8 @@ export default function App() {
   const [upgradeModalType, setUpgradeModalType] = useState<BuildingKey | null>(null);
   const [enterModalType, setEnterModalType] = useState<BuildingKey | null>(null);
   const [enterModalBuildingId, setEnterModalBuildingId] = useState<number | null>(null);
-  const [buildProgressBuilding, setBuildProgressBuilding] = useState<{ buildingId: number; bType: BuildingKey; bLevel: number; cell: any } | null>(null);
+    const [buildProgressBuilding, setBuildProgressBuilding] = useState<{ buildingId: number; bType: BuildingKey; bLevel: number; cell: any } | null>(null);
+  const [shelterOpen, setShelterOpen] = useState(false);
   const [buildProgressBuilders, setBuildProgressBuilders] = useState<number>(1);
   const [buildProgressError, setBuildProgressError] = useState<string>('');
   const [buildProgressLoading, setBuildProgressLoading] = useState<boolean>(false);
@@ -3150,9 +3358,18 @@ export default function App() {
             now={now}
             selectedRegion={selectedRegion}
             setSelectedRegion={setSelectedRegion}
-                        ownRegion={ownRegion}
+            ownRegion={ownRegion}
+            onOpenShelter={() => setShelterOpen(true)}
           />
 
+          {shelterOpen && (
+            <ShelterPanel
+              army={army}
+              token={token}
+              onClose={() => setShelterOpen(false)}
+              onRefresh={refreshAll}
+            />
+          )}
           {buildProgressBuilding && (() => {
             const info = BUILDING_NAMES[buildProgressBuilding.bType];
             const cell = buildProgressBuilding.cell;
