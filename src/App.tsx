@@ -103,7 +103,7 @@ type BuildingKey =
   | 'construction_academy' | 'merchant_school' | 'scout_house' | 'watch_yard' | 'discovery_academy'
   | 'vision_sanctuary' | 'reflection_chamber' | 'fortification' | 'magic_bastion';
 
-type UnitKey = 'warrior' | 'archer' | 'cavalry';
+type UnitKey = 'warrior' | 'archer' | 'cavalry' | 'servants' | 'sky' | 'monk';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
 type NavTab = 'city' | 'map' | 'army' | 'ratings' | 'messages' | 'missions' | 'shop' | 'science' | 'settings' | 'fullscreen';
 type GateState = 'open' | 'closing' | 'closed' | 'opening';
@@ -197,9 +197,31 @@ const BUILD_TABS: { key: string; label: string; items: BuildingKey[] }[] = [
 ];
 
 const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
-  warrior: { name: 'Воин',     icon: '🗡' },
-  archer:  { name: 'Лучник',   icon: '🏹' },
-  cavalry: { name: 'Кавалерия', icon: '🐎' },
+  warrior:  { name: 'Воин',      icon: '🗡' },
+  archer:   { name: 'Лучник',    icon: '🏹' },
+  cavalry:  { name: 'Кавалерия', icon: '🐎' },
+  servants: { name: 'Служитель', icon: '👤' },
+  sky:      { name: 'Летающий',  icon: '🦅' },
+  monk:     { name: 'Монах',     icon: '🙏' },
+};
+
+const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number; food?: number; steel?: number; population: number }> = {
+  warrior:  { gold: 30, food: 20, population: 2 },
+  archer:   { gold: 40, food: 25, population: 2 },
+  cavalry:  { gold: 60, food: 40, population: 2 },
+  servants: { gold: 10, wood: 8, food: 1, population: 4 },
+  sky:      { gold: 40, food: 40, steel: 10, population: 40 },
+  monk:     { gold: 60, food: 450, steel: 70, population: 20 },
+};
+
+const RECRUIT_MAP: Record<string, UnitKey[]> = {
+  barracks: ['warrior', 'archer', 'cavalry'],
+  sword_academy: ['warrior'],
+  archer_barracks: ['archer'],
+  cavalry_barracks: ['cavalry'],
+  servants: ['servants'],
+  sky_academy: ['sky'],
+  monastery: ['monk'],
 };
 
 const RESOURCE_NAMES: Record<string, string> = {
@@ -2582,8 +2604,9 @@ export default function App() {
     setBuildLoading(false);
   };
 
-  const handleRecruit = async (unitType: UnitKey) => {
+    const handleRecruit = async (unitType: UnitKey) => {
     if (!token) return;
+    setError('');
     setLoading(true);
     try {
       await api('/api/recruit', 'POST', { unitType }, token);
@@ -3873,12 +3896,56 @@ export default function App() {
               );
             }
 
-            return (
+                        return (
               <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(420px, 90vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.85)' }}>
                   <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 6 }}>{info.name} · ур. {lvl}</h3>
                   <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 8 }}>{info.desc}</p>
                   <p style={{ color: '#7ec8e3', fontSize: 12, marginBottom: 14 }}>Эффект: {getBuildingOutputText(enterModalType, lvl)}</p>
+
+                  {error && (
+                    <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center', marginBottom: 10 }}>
+                      {error}
+                    </div>
+                  )}
+
+                  {(() => {
+                    const recruitable = RECRUIT_MAP[enterModalType] || [];
+                    if (recruitable.length === 0) return null;
+                    return (
+                      <div style={{ marginTop: 4, marginBottom: 12, borderTop: '1px solid #4a3a26', paddingTop: 10 }}>
+                        <div style={{ fontSize: 14, color: '#e8c547', fontWeight: 700, marginBottom: 8 }}>Найм войск</div>
+                        {recruitable.map((ut) => {
+                          const u = UNIT_NAMES[ut];
+                          const cost = UNIT_COSTS[ut];
+                          const cnt = army.find(a => a.unit_type === ut)?.count ?? 0;
+                          return (
+                            <div key={ut} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6, background: 'rgba(14,20,16,0.7)', border: '1px solid #4a3a26', borderRadius: 8, padding: '6px 8px' }}>
+                              <div style={{ textAlign: 'left', fontSize: 12, color: '#d8c8a8' }}>
+                                <span style={{ color: '#ffe07a', fontWeight: 700 }}>{u.name}</span> (сейчас: {cnt})
+                                <div style={{ fontSize: 11, color: '#a89878' }}>
+                                  {cost.gold ? `${cost.gold} зол. ` : ''}
+                                  {cost.wood ? `${cost.wood} дер. ` : ''}
+                                  {cost.stone ? `${cost.stone} кам. ` : ''}
+                                  {cost.food ? `${cost.food} еды ` : ''}
+                                  {cost.steel ? `${cost.steel} стали ` : ''}
+                                  {cost.population ? `${cost.population} нас.` : ''}
+                                </div>
+                              </div>
+                              <button
+                                onClick={() => handleRecruit(ut)}
+                                disabled={loading}
+                                style={{ padding: '6px 12px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 12, cursor: loading ? 'not-allowed' : 'pointer' }}
+                              >
+                                Нанять
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+
                   <button onClick={() => setEnterModalType(null)} style={{ padding: '8px 18px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', cursor: 'pointer' }}>Закрыть</button>
                 </div>
               </div>
