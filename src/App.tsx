@@ -2881,23 +2881,49 @@ export default function App() {
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
   const [draggingTh, setDraggingTh] = useState<{ startX: number; startY: number } | null>(null);
 
-  const cityAreaRef = useRef<HTMLDivElement | null>(null);
-  const [frozenGridPos, setFrozenGridPos] = useState<{ left: number; top: number } | null>(null);
+    const cityAreaRef = useRef<HTMLDivElement | null>(null);
+  const [frozenGridPos, setFrozenGridPos] = useState<{ left: number; top: number } | null>(() => {
+    try {
+      const raw = localStorage.getItem('frozenGridPos');
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (typeof p.left === 'number' && typeof p.top === 'number') return p;
+      }
+    } catch {}
+    return null;
+  });
+
+  useEffect(() => {
+    if (frozenGridPos) {
+      try { localStorage.setItem('frozenGridPos', JSON.stringify(frozenGridPos)); } catch {}
+    }
+  }, [frozenGridPos]);
 
   useEffect(() => {
     if (view !== 'city') return;
     if (frozenGridPos) return;
-    const t = window.setTimeout(() => {
+
+    let tries = 0;
+    const tryFreeze = () => {
       const area = cityAreaRef.current;
       const grid = gridRef.current;
-      if (!area || !grid) return;
+      if (!area || !grid) {
+        if (tries++ < 20) window.setTimeout(tryFreeze, 50);
+        return;
+      }
       const ar = area.getBoundingClientRect();
       const gr = grid.getBoundingClientRect();
+      if (gr.width < 10 || gr.height < 10) {
+        if (tries++ < 20) window.setTimeout(tryFreeze, 50);
+        return;
+      }
       setFrozenGridPos({
         left: Math.round(gr.left - ar.left),
         top: Math.round(gr.top - ar.top),
       });
-    }, 100);
+    };
+
+    const t = window.setTimeout(tryFreeze, 150);
     return () => window.clearTimeout(t);
   }, [view, frozenGridPos]);
 
