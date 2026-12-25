@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useId } from 'react';
+аimport { useState, useEffect, useRef, useId } from 'react';
 import { createPortal } from 'react-dom';
 import WorldMap from './components/WorldMap';
 import castleVideo from './assets/castle.mp4';
@@ -1292,24 +1292,24 @@ type HotspotKey =
 type HotspotBox = { left: number; top: number; width: number; height: number };
 
 const DEFAULT_HOTSPOTS: Record<HotspotKey, HotspotBox> = {
-  hero:     { left: 10.4, top: 17,   width: 13.4, height: 48 },
-  servants: { left: 24.3, top: 21,   width: 10.0, height: 43 },
-  warrior:  { left: 34.8, top: 21,   width: 10.0, height: 43 },
-  cavalry:  { left: 45.4, top: 21,   width: 10.0, height: 43 },
-  sky:      { left: 56.0, top: 21,   width: 10.0, height: 43 },
-  archer:   { left: 66.6, top: 21,   width: 10.0, height: 43 },
-  monk:     { left: 77.2, top: 21,   width: 10.0, height: 43 },
-  shelter:  { left: 88.2, top: 22,   width: 6.6,  height: 18 },
-  help:     { left: 88.2, top: 42,   width: 6.6,  height: 18 },
-  grid:     { left: 10.3, top: 67.5, width: 6.8,  height: 18 },
-  cup:      { left: 17.5, top: 67.5, width: 6.2,  height: 18 },
-  mail:     { left: 28.2, top: 67.5, width: 7.0,  height: 18 },
-  scroll:   { left: 35.6, top: 67.5, width: 7.0,  height: 18 },
-  shop:     { left: 43.0, top: 67.5, width: 7.0,  height: 18 },
-  flask:    { left: 50.4, top: 67.5, width: 7.0,  height: 18 },
-  map:      { left: 57.8, top: 67.5, width: 7.0,  height: 18 },
-  gear:     { left: 74.2, top: 67.5, width: 6.8,  height: 18 },
-  exit:     { left: 81.6, top: 67.5, width: 6.8,  height: 18 },
+  hero:     { left: 10.4, top: 21,   width: 11.9, height: 38 },
+  servants: { left: 23.3, top: 23.5, width: 10.5, height: 35.5 },
+  warrior:  { left: 34.3, top: 23.5, width: 9.5,  height: 36 },
+  cavalry:  { left: 44.4, top: 23,   width: 11.0, height: 36.5 },
+  sky:      { left: 56.0, top: 23,   width: 11.0, height: 37 },
+  archer:   { left: 67.6, top: 23.5, width: 10.5, height: 35.5 },
+  monk:     { left: 78.7, top: 23,   width: 10.5, height: 36 },
+  shelter:  { left: 90.2, top: 28,   width: 5.6,  height: 14 },
+  help:     { left: 90.2, top: 45,   width: 5.6,  height: 14.5 },
+  grid:     { left: 10.3, top: 65,   width: 5.8,  height: 15 },
+  cup:      { left: 17.0, top: 65.5, width: 6.2,  height: 14.5 },
+  mail:     { left: 28.7, top: 65.5, width: 7.0,  height: 16 },
+  scroll:   { left: 36.6, top: 65.5, width: 7.0,  height: 16 },
+  shop:     { left: 45.0, top: 65,   width: 7.5,  height: 17 },
+  flask:    { left: 53.4, top: 65,   width: 7.0,  height: 17 },
+  map:      { left: 61.3, top: 65,   width: 10.0, height: 17 },
+  gear:     { left: 77.7, top: 65,   width: 5.3,  height: 15 },
+  exit:     { left: 84.1, top: 66,   width: 5.8,  height: 14.5 },
 };
 
 const HOTSPOT_LABELS: Record<HotspotKey, string> = {
@@ -1348,7 +1348,7 @@ function GraphicBottomPanel({
   const [panelShowSettings, setPanelShowSettings] = useState(false);
   const [panelHotspots, setPanelHotspots] = useState<Record<HotspotKey, HotspotBox>>(() => {
     try {
-      const raw = localStorage.getItem('panelHotspotsEdit');
+            const raw = localStorage.getItem('panelHotspotsEdit_v2');
       if (raw) {
         const parsed = JSON.parse(raw);
         return { ...DEFAULT_HOTSPOTS, ...parsed };
@@ -1360,7 +1360,7 @@ function GraphicBottomPanel({
   const [panelDrag, setPanelDrag] = useState<{ key: HotspotKey; startX: number; startY: number; origLeft: number; origTop: number } | null>(null);
 
   useEffect(() => {
-    try { localStorage.setItem('panelHotspotsEdit', JSON.stringify(panelHotspots)); } catch {}
+        try { localStorage.setItem('panelHotspotsEdit_v2', JSON.stringify(panelHotspots)); } catch {}
   }, [panelHotspots]);
 
   useEffect(() => {
