@@ -2913,9 +2913,44 @@ useEffect(() => {
 
 const sceneW = sceneBase?.w ?? viewport.w;
 const sceneH = sceneBase?.h ?? viewport.h;
-  const sceneScale = Math.max(viewport.w / Math.max(sceneW, 1), viewport.h / Math.max(sceneH, 1));
-const sceneLeft = (viewport.w - sceneW * sceneScale) / 2;
-const sceneTop = (viewport.h - sceneH * sceneScale) / 2;
+  const sceneScale = Math.min(viewport.w / Math.max(sceneW, 1), viewport.h / Math.max(sceneH, 1));
+  const sceneLeft = (viewport.w - sceneW * sceneScale) / 2;
+  const sceneTop = (viewport.h - sceneH * sceneScale) / 2;
+
+  useEffect(() => {
+    const flag = 'sceneBaseNormalized_v1';
+    try {
+      if (localStorage.getItem(flag)) return;
+      const raw = localStorage.getItem('citySceneBase');
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      const oldW = Number(p.w), oldH = Number(p.h);
+      if (!(oldW > 0 && oldH > 0)) return;
+      const NW = 1920, NH = 1080;
+      if (Math.abs(oldW - NW) < 1 && Math.abs(oldH - NH) < 1) {
+        localStorage.setItem(flag, '1');
+        return;
+      }
+      const sx = NW / oldW, sy = NH / oldH;
+      const rawW = localStorage.getItem('wallObjects');
+      if (rawW) {
+        const arr = JSON.parse(rawW);
+        const scaled = arr.map((o: any) => ({ ...o, x: o.x * sx, y: o.y * sy }));
+        localStorage.setItem('wallObjects', JSON.stringify(scaled));
+        setWallObjects(scaled);
+      }
+      const rawP = localStorage.getItem('tilePoints');
+      if (rawP) {
+        const arr = JSON.parse(rawP);
+        const scaled = arr.map((p2: any) => ({ x: p2.x * sx, y: p2.y * sy }));
+        localStorage.setItem('tilePoints', JSON.stringify(scaled));
+        setTilePoints(scaled);
+      }
+      localStorage.setItem('citySceneBase', JSON.stringify({ w: NW, h: NH }));
+      setSceneBase({ w: NW, h: NH });
+      localStorage.setItem(flag, '1');
+    } catch {}
+  }, []);
 
 useEffect(() => {
   try {
