@@ -2884,7 +2884,11 @@ export default function App() {
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
   const [draggingTh, setDraggingTh] = useState<{ startX: number; startY: number } | null>(null);
 
-  const [viewport, setViewport] = useState({ w: typeof window !== 'undefined' ? window.innerWidth : 1920, h: typeof window !== 'undefined' ? window.innerHeight : 1080 });
+    const [viewport, setViewport] = useState({ w: typeof window !== 'undefined' ? window.innerWidth : 1920, h: typeof window !== 'undefined' ? window.innerHeight : 1080 });
+  const [wallZoom, setWallZoom] = useState(() => { try { const v = localStorage.getItem('wallZoom'); return v ? Number(v) : 1; } catch { return 1; } });
+  const [bgZoom, setBgZoom] = useState(() => { try { const v = localStorage.getItem('bgZoom'); return v ? Number(v) : 1; } catch { return 1; } });
+  useEffect(() => { try { localStorage.setItem('wallZoom', String(wallZoom)); } catch {} }, [wallZoom]);
+  useEffect(() => { try { localStorage.setItem('bgZoom', String(bgZoom)); } catch {} }, [bgZoom]);
   const [sceneBase, setSceneBase] = useState<{ w: number; h: number } | null>(() => {
     try {
       const raw = localStorage.getItem('citySceneBase');
@@ -3265,7 +3269,7 @@ useEffect(() => {
       )}
 
       {view === 'city' && (
-        <div style={{ position: 'fixed', left: sceneLeft, top: sceneTop, width: sceneW, height: sceneH, transform: `scale(${sceneScale})`, transformOrigin: 'top left', zIndex: 3, pointerEvents: 'none' }}>
+        <div style={{ position: 'fixed', left: sceneLeft + (sceneW * sceneScale * (1 - wallZoom)) / 2, top: sceneTop + (sceneH * sceneScale * (1 - wallZoom)) / 2, width: sceneW, height: sceneH, transform: `scale(${sceneScale * wallZoom})`, transformOrigin: 'top left', zIndex: 3, pointerEvents: 'none' }}>
           {wallObjects.map(obj => {
             const isGate = obj.type === 'gate';
             const gateIsOpen = gateState === 'open' || gateState === 'closing';
@@ -3358,23 +3362,27 @@ useEffect(() => {
                 transform: `scale(${sceneScale})`,
                 transformOrigin: 'top left',
                 overflow: 'hidden',
-                backgroundImage: `url(${cityBgHuman})`,
-                backgroundSize: '100% 100%',
+                                backgroundImage: `url(${cityBgHuman})`,
+                backgroundSize: `${bgZoom * 100}% ${bgZoom * 100}%`,
                 backgroundRepeat: 'no-repeat',
                 backgroundPosition: 'center',
                 zIndex: 1,
               }}>
                                                 {(() => {
                   const contour = (() => {
-                    if (wallObjects.length >= 3) {
-                      const cx = wallObjects.reduce((s, o) => s + o.x, 0) / wallObjects.length;
-                      const cy = wallObjects.reduce((s, o) => s + o.y, 0) / wallObjects.length;
-                      return [...wallObjects]
-                        .sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx))
-                        .map(o => ({ x: o.x, y: o.y }));
-                    }
-                    return tilePoints.map(p => ({ x: p.x, y: p.y - 24 }));
-                  })();
+  const _cx0 = sceneW / 2;
+  const _cy0 = sceneH / 2;
+  const _sx = (x: number) => _cx0 + (x - _cx0) * wallZoom;
+  const _sy = (y: number) => _cy0 + (y - _cy0) * wallZoom;
+  if (wallObjects.length >= 3) {
+    const cx = wallObjects.reduce((s, o) => s + o.x, 0) / wallObjects.length;
+    const cy = wallObjects.reduce((s, o) => s + o.y, 0) / wallObjects.length;
+    return [...wallObjects]
+      .sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx))
+      .map(o => ({ x: _sx(o.x), y: _sy(o.y) }));
+  }
+  return tilePoints.map(p => ({ x: _sx(p.x), y: _sy(p.y - 24) }));
+})();
                   if (contour.length < 3) return null;
                   const poly = `polygon(${contour.map(p => `${Math.round(p.x)}px ${Math.round(p.y)}px`).join(', ')})`;
                   return (
@@ -4547,68 +4555,28 @@ useEffect(() => {
           })()}
       {tileMode && (
         <>
-          {tilePoints.map((p, i) => (
-            <div
-              key={i}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setDraggingTilePoint({ index: i, offsetX: e.clientX - p.x, offsetY: e.clientY - p.y });
-              }}
-              style={{
-                position: 'fixed',
-                left: p.x, top: p.y,
-                transform: 'translate(-50%, -50%)',
-                width: 20, height: 20,
-                borderRadius: '50%',
-                background: 'radial-gradient(circle at 35% 30%, #ffe08a, #c9972b 70%, #6b4f14)',
-                border: '2px solid #fff6c2',
-                boxShadow: '0 0 10px rgba(255,224,122,0.8), 0 2px 6px rgba(0,0,0,0.7)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 9, fontWeight: 700, color: '#1a1410',
-                fontFamily: 'Georgia, serif',
-                cursor: draggingTilePoint?.index === i ? 'grabbing' : 'grab',
-                zIndex: 500,
-                userSelect: 'none',
-              }}
-              title={`Точка ${i + 1} — тащи мышкой`}
-            >
-              {i + 1}
-            </div>
-          ))}
+                {tileMode && (
+        <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 600, background: 'rgba(20,14,8,0.95)', border: '2px solid #c9a227', borderRadius: 10, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'Georgia, serif', color: '#ffe07a', boxShadow: '0 0 20px rgba(255,224,122,0.4)', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 12, fontWeight: 700 }}>Стена: {Math.round(wallZoom * 100)}%</span>
+          <button onClick={() => setWallZoom(z => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Уменьшить стену">−</button>
+          <button onClick={() => setWallZoom(z => Math.min(2.0, Math.round((z + 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Увеличить стену">+</button>
 
-                    <div style={{ position: 'fixed', top: 60, left: '50%', transform: 'translateX(-50%)', zIndex: 600, background: 'rgba(20,14,8,0.95)', border: '2px solid #c9a227', borderRadius: 10, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'Georgia, serif', color: '#ffe07a', boxShadow: '0 0 20px rgba(255,224,122,0.4)', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 12, fontWeight: 700 }}>Точек: {tilePointCount}</span>
-            <button onClick={() => { const n = Math.max(10, tilePointCount - 1); setTilePointCount(n); setTilePoints(makePerimeterPoints(n)); }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>−</button>
-            <button onClick={() => { const n = Math.min(50, tilePointCount + 1); setTilePointCount(n); setTilePoints(makePerimeterPoints(n)); }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>+</button>
-            <button onClick={resetTilePoints} style={{ padding: '6px 12px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 12 }}>Сброс</button>
+          <span style={{ width: 1, height: 24, background: '#5c4522', margin: '0 4px' }} />
 
-            <span style={{ width: 1, height: 24, background: '#5c4522', margin: '0 4px' }} />
-            <span style={{ fontSize: 12, fontWeight: 700 }}>Двигать стену+плитку:</span>
-            <button onClick={() => {
-              const dx = -20;
-              setWallObjects(prev => prev.map(o => ({ ...o, x: o.x + dx })));
-              setTilePoints(prev => prev.map(p => ({ ...p, x: p.x + dx })));
-            }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>←</button>
-            <button onClick={() => {
-              const dx = 20;
-              setWallObjects(prev => prev.map(o => ({ ...o, x: o.x + dx })));
-              setTilePoints(prev => prev.map(p => ({ ...p, x: p.x + dx })));
-            }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>→</button>
-            <button onClick={() => {
-              const dy = -20;
-              setWallObjects(prev => prev.map(o => ({ ...o, y: o.y + dy })));
-              setTilePoints(prev => prev.map(p => ({ ...p, y: p.y + dy })));
-            }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↑</button>
-            <button onClick={() => {
-              const dy = 20;
-              setWallObjects(prev => prev.map(o => ({ ...o, y: o.y + dy })));
-              setTilePoints(prev => prev.map(p => ({ ...p, y: p.y + dy })));
-            }} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↓</button>
+          <span style={{ fontSize: 12, fontWeight: 700 }}>Фон: {Math.round(bgZoom * 100)}%</span>
+          <button onClick={() => setBgZoom(z => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Уменьшить фон">−</button>
+          <button onClick={() => setBgZoom(z => Math.min(2.0, Math.round((z + 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Увеличить фон">+</button>
 
-            <button onClick={() => setTileMode(false)} style={{ padding: '6px 14px', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>Готово</button>
-          </div>
-        </>
+          <span style={{ width: 1, height: 24, background: '#5c4522', margin: '0 4px' }} />
+
+          <span style={{ fontSize: 12, fontWeight: 700 }}>Двигать стену:</span>
+          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, x: o.x - 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>←</button>
+          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, x: o.x + 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>→</button>
+          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, y: o.y - 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↑</button>
+          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, y: o.y + 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↓</button>
+
+          <button onClick={() => setTileMode(false)} style={{ marginLeft: 6, padding: '6px 14px', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>Готово</button>
+        </div>
       )}
 
     </div>
