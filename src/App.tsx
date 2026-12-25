@@ -3625,27 +3625,7 @@ export default function App() {
 
                              {view === 'map' && <WorldMap />}
 
-                  <GraphicBottomPanel
-            army={army}
-            view={view}
-            setView={setView}
-            isAdmin={isAdmin}
-            onLogout={handleLogout}
-            thEditorMode={thEditorMode}
-            setThEditorMode={setThEditorMode}
-            gridEditorMode={gridEditorMode}
-            setGridEditorMode={setGridEditorMode}
-            tileMode={tileMode}
-            setTileMode={setTileMode}
-            now={now}
-            selectedRegion={selectedRegion}
-            setSelectedRegion={setSelectedRegion}
-            ownRegion={ownRegion}
-            shelterOpen={shelterOpen}
-            setShelterOpen={setShelterOpen}
-            token={token}
-            refreshAll={refreshAll}
-          />
+                  
           {buildProgressBuilding && (() => {
             const info = BUILDING_NAMES[buildProgressBuilding.bType];
             const cell = buildProgressBuilding.cell;
@@ -3860,10 +3840,32 @@ export default function App() {
           {view === 'admin' && isAdmin && token && (
             <AdminPanel token={token} onRefresh={refreshAll} />
           )}
-        </div>
+                </div>
       </div>
 
             {/* Старая нижняя панель удалена — используется новая GraphicBottomPanel */}
+
+      <GraphicBottomPanel
+            army={army}
+            view={view}
+            setView={setView}
+            isAdmin={isAdmin}
+            onLogout={handleLogout}
+            thEditorMode={thEditorMode}
+            setThEditorMode={setThEditorMode}
+            gridEditorMode={gridEditorMode}
+            setGridEditorMode={setGridEditorMode}
+            tileMode={tileMode}
+            setTileMode={setTileMode}
+            now={now}
+            selectedRegion={selectedRegion}
+            setSelectedRegion={setSelectedRegion}
+            ownRegion={ownRegion}
+            shelterOpen={shelterOpen}
+            setShelterOpen={setShelterOpen}
+            token={token}
+            refreshAll={refreshAll}
+          />
 
       {thEditorMode && view === 'city' && (
         <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 170 }}>
