@@ -2882,50 +2882,45 @@ export default function App() {
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
   const [draggingTh, setDraggingTh] = useState<{ startX: number; startY: number } | null>(null);
 
-    const cityAreaRef = useRef<HTMLDivElement | null>(null);
-  const [cityGridLeft, setCityGridLeft] = useState<number | null>(() => {
-    try { const v = localStorage.getItem('cityGridPosV2'); return v !== null ? Number(JSON.parse(v).left) : null; } catch { return null; }
-  });
-  const [cityGridTop, setCityGridTop] = useState<number | null>(() => {
-    try { const v = localStorage.getItem('cityGridPosV2'); return v !== null ? Number(JSON.parse(v).top) : null; } catch { return null; }
-  });
+      const cityAreaRef = useRef<HTMLDivElement | null>(null);
+  const [cityGridLeft, setCityGridLeft] = useState<number | null>(null);
+  const [cityGridTop, setCityGridTop] = useState<number | null>(null);
 
   useEffect(() => {
-    if (cityGridLeft !== null && cityGridTop !== null) return;
-    const el = cityAreaRef.current;
-    if (!el) return;
+    if (view !== 'city') return;
 
     const place = () => {
+      const el = cityAreaRef.current;
+      if (!el) return;
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (w < 200 || h < 200) return;
+
       const gw = 9 * (64 + 6) - 6;
       const gh = 7 * (64 + 6) - 6;
-      const left = Math.round((w - gw) / 2);
-      const top = Math.round((h - gh) / 2);
-      setCityGridLeft(left);
-      setCityGridTop(top);
+
+      let cx = w / 2;
+      let cy = h / 2;
+      if (wallObjects.length > 0) {
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const o of wallObjects) {
+          if (o.x < minX) minX = o.x;
+          if (o.x > maxX) maxX = o.x;
+          if (o.y < minY) minY = o.y;
+          if (o.y > maxY) maxY = o.y;
+        }
+        cx = (minX + maxX) / 2;
+        cy = (minY + maxY) / 2 - 24;
+      }
+
+      setCityGridLeft(Math.round(cx - gw / 2));
+      setCityGridTop(Math.round(cy - gh / 2));
     };
 
     place();
     const t = window.setTimeout(place, 50);
     return () => window.clearTimeout(t);
-  }, [cityGridLeft, cityGridTop, view]);
-
-  useEffect(() => {
-    if (cityGridLeft === null || cityGridTop === null) return;
-    try {
-      localStorage.setItem('cityGridPosV2', JSON.stringify({ left: cityGridLeft, top: cityGridTop }));
-    } catch {}
-  }, [cityGridLeft, cityGridTop]);
-
-  useEffect(() => {
-    if (cityGridLeft === null || cityGridTop === null) return;
-    try {
-      localStorage.setItem('cityGridLeft', String(cityGridLeft));
-      localStorage.setItem('cityGridTop', String(cityGridTop));
-    } catch {}
-  }, [cityGridLeft, cityGridTop]);
+  }, [view, wallObjects]);
 
   useEffect(() => {
     try {
