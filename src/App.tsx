@@ -1828,14 +1828,15 @@ function GraphicBottomPanel({
 
         {/* Верхний ряд (убежище) — появляется над панелью */}
         {shelterOpen && (
-          <div style={{
-            position: 'absolute',
-            bottom: '100%',
-            left: 0,
-            width: '100%',
-            height: 180,
-            pointerEvents: 'none',
-          }}>
+  <div style={{
+    position: "absolute",
+    bottom: "100%",
+    left: 0,
+    width: "100%",
+    height: 180,
+    pointerEvents: "none",
+    zIndex: 400,
+  }}>
             {/* Кнопка шага */}
             <button
               onClick={nextShelterStep}
