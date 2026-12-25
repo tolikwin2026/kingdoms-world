@@ -1354,7 +1354,7 @@ function GraphicBottomPanel({
         }}
       />
 
-            {/* Кнопка Админ в рамке */}
+          {/* Кнопка Админ в рамке */}
       {isAdmin && (
         <button
           onClick={() => setView('admin')}
@@ -1362,7 +1362,7 @@ function GraphicBottomPanel({
           style={{
             position: 'fixed',
             left: 12,
-            bottom: 12,
+            bottom: 2,
             width: 'clamp(52px, 4.5vw, 66px)',
             height: 'clamp(52px, 4.5vw, 66px)',
             backgroundImage: `url(${frameAdminImg})`,
@@ -1401,7 +1401,7 @@ function GraphicBottomPanel({
         style={{
           position: 'fixed',
           left: isAdmin ? 'clamp(72px, 5.6vw, 88px)' : 12,
-          bottom: 16,
+          bottom: 4,
           width: 'clamp(170px, 14vw, 230px)',
           aspectRatio: '2048 / 468',
           backgroundImage: `url(${frameClockImg})`,
@@ -1433,7 +1433,7 @@ function GraphicBottomPanel({
       <div
         style={{
           position: 'fixed',
-          bottom: -14,
+          bottom: -60,
           left: '50%',
           transform: 'translateX(-50%)',
           width: 'min(56vw, 780px)',
