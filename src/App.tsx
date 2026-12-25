@@ -3308,8 +3308,17 @@ export default function App() {
               { right: 20, bottom: 100 },
             ];
 
-                        return (
+                                                return (
                             <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#1a1208' }}>
+                            <div style={{
+                              position: 'absolute',
+                              inset: 0,
+                              zIndex: 0,
+                              backgroundImage: `url(${cityBgHuman})`,
+                              backgroundSize: 'cover',
+                              backgroundPosition: 'center',
+                              backgroundRepeat: 'no-repeat',
+                            }} />
                             <div
                 style={{
                 position: 'absolute',
@@ -3320,7 +3329,7 @@ export default function App() {
                 transform: `scale(${sceneScale})`,
                 transformOrigin: 'top left',
                 overflow: 'hidden',
-                backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
+                zIndex: 1,
               }}>
                                 {tilePoints.length >= 3 && (
                   <div
