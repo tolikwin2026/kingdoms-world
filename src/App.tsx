@@ -1828,15 +1828,14 @@ function GraphicBottomPanel({
 
         {/* Верхний ряд (убежище) — появляется над панелью */}
         {shelterOpen && (
-  <div style={{
-    position: "absolute",
-    bottom: "100%",
-    left: 0,
-    width: "100%",
-    height: 180,
-    pointerEvents: "none",
-    zIndex: 400,
-  }}>
+          <div style={{
+            position: 'absolute',
+            bottom: '100%',
+            left: 0,
+            width: '100%',
+            height: 180,
+            pointerEvents: 'none',
+          }}>
             {/* Кнопка шага */}
             <button
               onClick={nextShelterStep}
@@ -1913,7 +1912,7 @@ function GraphicBottomPanel({
               );
             })}
 
-                        {/* Стрелки под каждым юнитом */}
+            {/* Стрелки под каждым юнитом */}
             {unitSlots.map((u) => {
               const box = panelHotspots[u.hkey];
               return (
@@ -1928,41 +1927,13 @@ function GraphicBottomPanel({
                   pointerEvents: 'auto',
                 }}>
                   <button
-                    onClick={() => moveShelter(u.type, 'to_city')}
-                    disabled={getShelter(u.type) <= 0 || shelterBusy !== null}
-                    title="Вернуть в город"
-                    style={{
-                      flex: 1,
-                      background: getShelter(u.type) > 0 && shelterBusy === null
-                        ? 'linear-gradient(180deg, #ffe98a 0%, #d8a62a 45%, #8a6400 100%)'
-                        : 'linear-gradient(180deg, #2a2418 0%, #141008 100%)',
-                      border: '2px solid #c9a227',
-                      borderRadius: 8,
-                      cursor: getShelter(u.type) > 0 && shelterBusy === null ? 'pointer' : 'not-allowed',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      padding: 0,
-                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.75)',
-                      opacity: getShelter(u.type) > 0 && shelterBusy === null ? 1 : 0.4,
-                    }}
-                  >
-                    <div style={{
-                      width: 0,
-                      height: 0,
-                      borderLeft: '14px solid transparent',
-                      borderRight: '14px solid transparent',
-                      borderTop: `22px solid ${getShelter(u.type) > 0 && shelterBusy === null ? '#2a1a00' : '#5a4a2a'}`,
-                    }} />
-                  </button>
-                  <button
                     onClick={() => moveShelter(u.type, 'to_shelter')}
                     disabled={getCount(u.type) <= 0 || shelterBusy !== null}
                     title="Убрать в убежище"
                     style={{
                       flex: 1,
                       background: getCount(u.type) > 0 && shelterBusy === null
-                        ? 'linear-gradient(180deg, #a8e0b0 0%, #4a8a5a 100%)'
+                        ? 'linear-gradient(180deg, #ffe98a 0%, #d8a62a 45%, #8a6400 100%)'
                         : 'linear-gradient(180deg, #2a2418 0%, #141008 100%)',
                       border: '2px solid #c9a227',
                       borderRadius: 8,
@@ -1980,7 +1951,35 @@ function GraphicBottomPanel({
                       height: 0,
                       borderLeft: '14px solid transparent',
                       borderRight: '14px solid transparent',
-                      borderBottom: `22px solid ${getCount(u.type) > 0 && shelterBusy === null ? '#1a3a1a' : '#5a4a2a'}`,
+                      borderTop: `22px solid ${getCount(u.type) > 0 && shelterBusy === null ? '#2a1a00' : '#5a4a2a'}`,
+                    }} />
+                  </button>
+                  <button
+                    onClick={() => moveShelter(u.type, 'to_city')}
+                    disabled={getShelter(u.type) <= 0 || shelterBusy !== null}
+                    title="Вернуть в город"
+                    style={{
+                      flex: 1,
+                      background: getShelter(u.type) > 0 && shelterBusy === null
+                        ? 'linear-gradient(180deg, #a8e0b0 0%, #4a8a5a 100%)'
+                        : 'linear-gradient(180deg, #2a2418 0%, #141008 100%)',
+                      border: '2px solid #c9a227',
+                      borderRadius: 8,
+                      cursor: getShelter(u.type) > 0 && shelterBusy === null ? 'pointer' : 'not-allowed',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: 0,
+                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.75)',
+                      opacity: getShelter(u.type) > 0 && shelterBusy === null ? 1 : 0.4,
+                    }}
+                  >
+                    <div style={{
+                      width: 0,
+                      height: 0,
+                      borderLeft: '14px solid transparent',
+                      borderRight: '14px solid transparent',
+                      borderBottom: `22px solid ${getShelter(u.type) > 0 && shelterBusy === null ? '#1a3a1a' : '#5a4a2a'}`,
                     }} />
                   </button>
                 </div>
@@ -1998,9 +1997,9 @@ function GraphicBottomPanel({
               pointerEvents: 'auto',
             }}>
               <button
-                onClick={() => moveShelterAll('to_city')}
+                onClick={() => moveShelterAll('to_shelter')}
                 disabled={shelterBusy !== null}
-                title="Вернуть всю армию в город"
+                title="Убрать всю армию в убежище"
                 style={{
                   padding: '6px 10px',
                   background: 'linear-gradient(180deg, #ffe98a, #c9972b)',
@@ -2017,9 +2016,9 @@ function GraphicBottomPanel({
                 ▼ Все
               </button>
               <button
-                onClick={() => moveShelterAll('to_shelter')}
+                onClick={() => moveShelterAll('to_city')}
                 disabled={shelterBusy !== null}
-                title="Убрать всю армию в убежище"
+                title="Вернуть всю армию в город"
                 style={{
                   padding: '6px 10px',
                   background: 'linear-gradient(180deg, #a8e0b0, #4a8a5a)',
@@ -2876,51 +2875,11 @@ export default function App() {
     setGateModal(false);
   };
 
-    const [thEditorMode, setThEditorMode] = useState(false);
+  const [thEditorMode, setThEditorMode] = useState(false);
   const [thX, setThX] = useState(() => { try { const v = localStorage.getItem('thX'); return v ? Number(v) : 0; } catch { return 0; } });
   const [thY, setThY] = useState(() => { try { const v = localStorage.getItem('thY'); return v ? Number(v) : 0; } catch { return 0; } });
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
   const [draggingTh, setDraggingTh] = useState<{ startX: number; startY: number } | null>(null);
-
-      const cityAreaRef = useRef<HTMLDivElement | null>(null);
-  const [cityGridLeft, setCityGridLeft] = useState<number | null>(null);
-  const [cityGridTop, setCityGridTop] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (view !== 'city') return;
-
-    const place = () => {
-      const el = cityAreaRef.current;
-      if (!el) return;
-      const w = el.clientWidth;
-      const h = el.clientHeight;
-      if (w < 200 || h < 200) return;
-
-      const gw = 9 * (64 + 6) - 6;
-      const gh = 7 * (64 + 6) - 6;
-
-      let cx = w / 2;
-      let cy = h / 2;
-      if (wallObjects.length > 0) {
-        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-        for (const o of wallObjects) {
-          if (o.x < minX) minX = o.x;
-          if (o.x > maxX) maxX = o.x;
-          if (o.y < minY) minY = o.y;
-          if (o.y > maxY) maxY = o.y;
-        }
-        cx = (minX + maxX) / 2;
-        cy = (minY + maxY) / 2 - 24;
-      }
-
-      setCityGridLeft(Math.round(cx - gw / 2));
-      setCityGridTop(Math.round(cy - gh / 2));
-    };
-
-    place();
-    const t = window.setTimeout(place, 50);
-    return () => window.clearTimeout(t);
-  }, [view, wallObjects]);
 
   useEffect(() => {
     try {
@@ -3316,10 +3275,8 @@ export default function App() {
               { right: 20, bottom: 100 },
             ];
 
-                        return (
-                            <div
-                ref={cityAreaRef}
-                style={{
+            return (
+                            <div style={{
                 position: 'absolute', inset: 0, overflow: 'hidden',
                 backgroundImage: `url(${cityBgHuman})`, backgroundSize: '100% 100%', backgroundPosition: 'center',
               }}>
@@ -3339,17 +3296,8 @@ export default function App() {
                     }}
                   />
                 )}
-                <div style={{ position: 'absolute', inset: 0, zIndex: 2 }}>
-                  <div
-                    ref={gridRef}
-                    style={{
-                      position: 'absolute',
-                      left: cityGridLeft ?? 0,
-                      top: cityGridTop ?? 0,
-                      width: gridW,
-                      height: gridH,
-                    }}
-                  >
+                <div style={{ position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div ref={gridRef} style={{ position: 'relative', width: gridW, height: gridH }}>
                     {grid.map((g, i) => {
                       const key = `city-${i}`;
                       const edit = hexEdit[key] || { x: g.x, y: g.y, size: baseSize, rot: 0 };
@@ -3676,7 +3624,27 @@ export default function App() {
 
                              {view === 'map' && <WorldMap />}
 
-                  
+                  <GraphicBottomPanel
+            army={army}
+            view={view}
+            setView={setView}
+            isAdmin={isAdmin}
+            onLogout={handleLogout}
+            thEditorMode={thEditorMode}
+            setThEditorMode={setThEditorMode}
+            gridEditorMode={gridEditorMode}
+            setGridEditorMode={setGridEditorMode}
+            tileMode={tileMode}
+            setTileMode={setTileMode}
+            now={now}
+            selectedRegion={selectedRegion}
+            setSelectedRegion={setSelectedRegion}
+            ownRegion={ownRegion}
+            shelterOpen={shelterOpen}
+            setShelterOpen={setShelterOpen}
+            token={token}
+            refreshAll={refreshAll}
+          />
           {buildProgressBuilding && (() => {
             const info = BUILDING_NAMES[buildProgressBuilding.bType];
             const cell = buildProgressBuilding.cell;
@@ -3891,32 +3859,10 @@ export default function App() {
           {view === 'admin' && isAdmin && token && (
             <AdminPanel token={token} onRefresh={refreshAll} />
           )}
-                </div>
+        </div>
       </div>
 
             {/* Старая нижняя панель удалена — используется новая GraphicBottomPanel */}
-
-      <GraphicBottomPanel
-            army={army}
-            view={view}
-            setView={setView}
-            isAdmin={isAdmin}
-            onLogout={handleLogout}
-            thEditorMode={thEditorMode}
-            setThEditorMode={setThEditorMode}
-            gridEditorMode={gridEditorMode}
-            setGridEditorMode={setGridEditorMode}
-            tileMode={tileMode}
-            setTileMode={setTileMode}
-            now={now}
-            selectedRegion={selectedRegion}
-            setSelectedRegion={setSelectedRegion}
-            ownRegion={ownRegion}
-            shelterOpen={shelterOpen}
-            setShelterOpen={setShelterOpen}
-            token={token}
-            refreshAll={refreshAll}
-          />
 
       {thEditorMode && view === 'city' && (
         <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 170 }}>
