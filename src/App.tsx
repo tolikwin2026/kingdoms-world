@@ -1366,8 +1366,8 @@ function GraphicBottomPanel({
   thEditorMode, setThEditorMode,
   gridEditorMode, setGridEditorMode,
   tileMode, setTileMode,
-    now, selectedRegion, setSelectedRegion, ownRegion,
-  onOpenShelter,
+  now, selectedRegion, setSelectedRegion, ownRegion,
+  shelterOpen, setShelterOpen, token, refreshAll,
 }: any) {
   const [notice, setNotice] = useState<string | null>(null);
   const [editorsOpen, setEditorsOpen] = useState(false);
@@ -1377,7 +1377,7 @@ function GraphicBottomPanel({
   const [panelShowSettings, setPanelShowSettings] = useState(false);
   const [panelHotspots, setPanelHotspots] = useState<Record<HotspotKey, HotspotBox>>(() => {
     try {
-            const raw = localStorage.getItem('panelHotspotsEdit_v2');
+      const raw = localStorage.getItem('panelHotspotsEdit_v2');
       if (raw) {
         const parsed = JSON.parse(raw);
         return { ...DEFAULT_HOTSPOTS, ...parsed };
@@ -1388,8 +1388,17 @@ function GraphicBottomPanel({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [panelDrag, setPanelDrag] = useState<{ key: HotspotKey; startX: number; startY: number; origLeft: number; origTop: number } | null>(null);
 
+  const [shelterStep, setShelterStep] = useState<number | 'all'>(1000);
+  const [shelterBusy, setShelterBusy] = useState<string | null>(null);
+  const [shelterErr, setShelterErr] = useState('');
+  const shelterSteps: (number | 'all')[] = [1, 10, 100, 1000, 10000, 100000, 'all'];
+  const nextShelterStep = () => {
+    const idx = shelterSteps.indexOf(shelterStep);
+    setShelterStep(shelterSteps[(idx + 1) % shelterSteps.length]);
+  };
+
   useEffect(() => {
-        try { localStorage.setItem('panelHotspotsEdit_v2', JSON.stringify(panelHotspots)); } catch {}
+    try { localStorage.setItem('panelHotspotsEdit_v2', JSON.stringify(panelHotspots)); } catch {}
   }, [panelHotspots]);
 
   useEffect(() => {
@@ -1418,9 +1427,43 @@ function GraphicBottomPanel({
     };
   }, [panelDrag]);
 
-  const getCount = (type: string) => {
-    const row = army?.find((a: any) => (a.unit_type as string) === type);
-    return row ? row.count : 0;
+  const getRow = (type: string) => army?.find((a: any) => (a.unit_type as string) === type);
+  const getCount = (type: string) => { const r = getRow(type); return r ? r.count : 0; };
+  const getShelter = (type: string) => { const r = getRow(type); return r ? (r.shelter_count || 0) : 0; };
+
+  const moveShelter = async (unitType: UnitKey, direction: 'to_shelter' | 'to_city') => {
+    if (!token) return;
+    const available = direction === 'to_shelter' ? getCount(unitType) : getShelter(unitType);
+    if (available <= 0) return;
+    const amt = shelterStep === 'all' ? available : Math.min(Number(shelterStep), available);
+    if (amt <= 0) return;
+    setShelterBusy(unitType + direction);
+    setShelterErr('');
+    try {
+      await api('/api/shelter/move', 'POST', { unitType, amount: amt, direction }, token);
+      await refreshAll();
+    } catch (e: any) {
+      setShelterErr(e.message || 'Ошибка');
+    }
+    setShelterBusy(null);
+  };
+
+  const moveShelterAll = async (direction: 'to_shelter' | 'to_city') => {
+    if (!token) return;
+    setShelterBusy('all' + direction);
+    setShelterErr('');
+    try {
+      for (const u of unitSlots) {
+        const available = direction === 'to_shelter' ? getCount(u.type) : getShelter(u.type);
+        if (available > 0) {
+          await api('/api/shelter/move', 'POST', { unitType: u.type, amount: available, direction }, token);
+        }
+      }
+      await refreshAll();
+    } catch (e: any) {
+      setShelterErr(e.message || 'Ошибка');
+    }
+    setShelterBusy(null);
   };
 
   const Hotspot = ({ hkey, onClick, title, children, active }: any) => {
@@ -1463,7 +1506,7 @@ function GraphicBottomPanel({
           padding: 0,
           boxShadow: active && !panelEditMode ? 'inset 0 0 16px rgba(126,200,227,0.65)' : 'none',
           transition: panelEditMode ? 'none' : 'background 0.15s ease, border-color 0.15s ease',
-          zIndex: panelEditMode ? (isSelected ? 50 : 40) : 1,
+          zIndex: panelEditMode ? (isSelected ? 50 : 40) : 2,
         }}
       >
         {panelEditMode && (
@@ -1491,7 +1534,7 @@ function GraphicBottomPanel({
     );
   };
 
-    const unitSlots: { hkey: HotspotKey; name: string; type: string; img: string }[] = [
+  const unitSlots: { hkey: HotspotKey; name: string; type: string; img: string }[] = [
     { hkey: 'servants', name: 'Служитель', type: 'servants', img: unitServantsImg },
     { hkey: 'warrior',  name: 'Пехота',    type: 'warrior',  img: unitWarriorImg },
     { hkey: 'cavalry',  name: 'Всадник',   type: 'cavalry',  img: unitCavalryImg },
@@ -1525,6 +1568,12 @@ function GraphicBottomPanel({
       },
     }));
   };
+
+  const heroBox = panelHotspots.hero;
+  const heroBgSizeX = 10000 / heroBox.width;
+  const heroBgSizeY = 10000 / heroBox.height;
+  const heroBgPosX = (heroBox.left / (100 - heroBox.width)) * 100;
+  const heroBgPosY = (heroBox.top / (100 - heroBox.height)) * 100;
 
   return (
     <>
@@ -1642,7 +1691,7 @@ function GraphicBottomPanel({
           onClick={() => setNotice('Герой — раздел скоро появится в игре.')}
         />
 
-                {/* 2–7. Войска */}
+        {/* 2–7. Войска */}
         {unitSlots.map((u) => {
           const cnt = getCount(u.type);
           return (
@@ -1693,11 +1742,11 @@ function GraphicBottomPanel({
           );
         })}
 
-               {/* 8. Домик — Убежище */}
+        {/* 8. Домик — Убежище */}
         <Hotspot
           hkey="shelter"
           title="Убежище"
-          onClick={() => onOpenShelter && onOpenShelter()}
+          onClick={() => setShelterOpen && setShelterOpen(!shelterOpen)}
         />
 
         {/* 9. Рукопожатие — Подмога */}
@@ -1776,6 +1825,238 @@ function GraphicBottomPanel({
           title="Выйти из игры"
           onClick={onLogout}
         />
+
+        {/* Верхний ряд (убежище) — появляется над панелью */}
+        {shelterOpen && (
+          <div style={{
+            position: 'absolute',
+            bottom: '100%',
+            left: 0,
+            width: '100%',
+            height: 180,
+            pointerEvents: 'none',
+          }}>
+            {/* Кнопка шага */}
+            <button
+              onClick={nextShelterStep}
+              title="Шаг перемещения"
+              style={{
+                position: 'absolute',
+                left: '2%',
+                bottom: 70,
+                width: 64,
+                height: 36,
+                background: 'linear-gradient(180deg, #ffe98a, #c9972b)',
+                color: '#1a1410',
+                border: '2px solid #ffe9a0',
+                borderRadius: 8,
+                fontWeight: 800,
+                fontSize: 13,
+                cursor: 'pointer',
+                fontFamily: 'Georgia, serif',
+                pointerEvents: 'auto',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.7)',
+              }}
+            >
+              {shelterStep === 'all' ? 'Все' : shelterStep}
+            </button>
+
+            {/* Герой (крупнее юнитов) */}
+            <div style={{
+              position: 'absolute',
+              left: `${heroBox.left}%`,
+              bottom: 70,
+              width: `${heroBox.width}%`,
+              height: 100,
+              borderRadius: 8,
+              border: '2px solid #dfe3e7',
+              background: 'radial-gradient(circle at 50% 30%, #4a525c 0%, #1a1e24 75%, #0a0c0f 100%)',
+              boxShadow: 'inset 0 0 0 1px #2a2e34, inset 0 0 12px rgba(0,0,0,0.9), 0 3px 8px rgba(0,0,0,0.75)',
+              overflow: 'hidden',
+              pointerEvents: 'auto',
+            }}>
+              <div style={{
+                position: 'absolute',
+                inset: 0,
+                backgroundImage: `url(${panelMainGrayImg})`,
+                backgroundSize: `${heroBgSizeX}% ${heroBgSizeY}%`,
+                backgroundPosition: `${heroBgPosX}% ${heroBgPosY}%`,
+                backgroundRepeat: 'no-repeat',
+                pointerEvents: 'none',
+              }} />
+            </div>
+
+            {/* Юниты (убежище) */}
+            {unitSlots.map((u) => {
+              const box = panelHotspots[u.hkey];
+              const cnt = getShelter(u.type);
+              return (
+                <div key={u.hkey} style={{
+                  position: 'absolute',
+                  left: `${box.left}%`,
+                  bottom: 70,
+                  width: `${box.width}%`,
+                  height: 80,
+                  borderRadius: 8,
+                  border: '2px solid #e6c35c',
+                  background: 'linear-gradient(180deg, #16305a 0%, #081428 100%)',
+                  boxShadow: 'inset 0 0 0 1px #6b4f14, inset 0 0 12px rgba(0,0,0,0.9), 0 3px 8px rgba(0,0,0,0.75)',
+                  overflow: 'hidden',
+                  pointerEvents: 'auto',
+                }}>
+                  <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: cnt > 0 ? 1 : 0.4, filter: cnt > 0 ? 'none' : 'grayscale(1)' }} />
+                  {cnt > 0 && (
+                    <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
+                  )}
+                </div>
+              );
+            })}
+
+            {/* Стрелки под каждым юнитом */}
+            {unitSlots.map((u) => {
+              const box = panelHotspots[u.hkey];
+              return (
+                <div key={u.hkey} style={{
+                  position: 'absolute',
+                  left: `${box.left}%`,
+                  bottom: 0,
+                  width: `${box.width}%`,
+                  height: 56,
+                  display: 'flex',
+                  gap: 4,
+                  pointerEvents: 'auto',
+                }}>
+                  <button
+                    onClick={() => moveShelter(u.type, 'to_shelter')}
+                    disabled={getCount(u.type) <= 0 || shelterBusy !== null}
+                    title="Убрать в убежище"
+                    style={{
+                      flex: 1,
+                      background: getCount(u.type) > 0 && shelterBusy === null
+                        ? 'linear-gradient(180deg, #ffe98a 0%, #d8a62a 45%, #8a6400 100%)'
+                        : 'linear-gradient(180deg, #2a2418 0%, #141008 100%)',
+                      border: '2px solid #c9a227',
+                      borderRadius: 8,
+                      cursor: getCount(u.type) > 0 && shelterBusy === null ? 'pointer' : 'not-allowed',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: 0,
+                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.75)',
+                      opacity: getCount(u.type) > 0 && shelterBusy === null ? 1 : 0.4,
+                    }}
+                  >
+                    <div style={{
+                      width: 0,
+                      height: 0,
+                      borderLeft: '14px solid transparent',
+                      borderRight: '14px solid transparent',
+                      borderTop: `22px solid ${getCount(u.type) > 0 && shelterBusy === null ? '#2a1a00' : '#5a4a2a'}`,
+                    }} />
+                  </button>
+                  <button
+                    onClick={() => moveShelter(u.type, 'to_city')}
+                    disabled={getShelter(u.type) <= 0 || shelterBusy !== null}
+                    title="Вернуть в город"
+                    style={{
+                      flex: 1,
+                      background: getShelter(u.type) > 0 && shelterBusy === null
+                        ? 'linear-gradient(180deg, #a8e0b0 0%, #4a8a5a 100%)'
+                        : 'linear-gradient(180deg, #2a2418 0%, #141008 100%)',
+                      border: '2px solid #c9a227',
+                      borderRadius: 8,
+                      cursor: getShelter(u.type) > 0 && shelterBusy === null ? 'pointer' : 'not-allowed',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: 0,
+                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.75)',
+                      opacity: getShelter(u.type) > 0 && shelterBusy === null ? 1 : 0.4,
+                    }}
+                  >
+                    <div style={{
+                      width: 0,
+                      height: 0,
+                      borderLeft: '14px solid transparent',
+                      borderRight: '14px solid transparent',
+                      borderBottom: `22px solid ${getShelter(u.type) > 0 && shelterBusy === null ? '#1a3a1a' : '#5a4a2a'}`,
+                    }} />
+                  </button>
+                </div>
+              );
+            })}
+
+            {/* Кнопки "Все" справа */}
+            <div style={{
+              position: 'absolute',
+              right: '2%',
+              bottom: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+              pointerEvents: 'auto',
+            }}>
+              <button
+                onClick={() => moveShelterAll('to_shelter')}
+                disabled={shelterBusy !== null}
+                title="Убрать всю армию в убежище"
+                style={{
+                  padding: '6px 10px',
+                  background: 'linear-gradient(180deg, #ffe98a, #c9972b)',
+                  color: '#1a1410',
+                  border: '2px solid #ffe9a0',
+                  borderRadius: 8,
+                  fontWeight: 800,
+                  fontSize: 12,
+                  cursor: shelterBusy === null ? 'pointer' : 'not-allowed',
+                  fontFamily: 'Georgia, serif',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.7)',
+                }}
+              >
+                ▼ Все
+              </button>
+              <button
+                onClick={() => moveShelterAll('to_city')}
+                disabled={shelterBusy !== null}
+                title="Вернуть всю армию в город"
+                style={{
+                  padding: '6px 10px',
+                  background: 'linear-gradient(180deg, #a8e0b0, #4a8a5a)',
+                  color: '#1a1410',
+                  border: '2px solid #a8e0b0',
+                  borderRadius: 8,
+                  fontWeight: 800,
+                  fontSize: 12,
+                  cursor: shelterBusy === null ? 'pointer' : 'not-allowed',
+                  fontFamily: 'Georgia, serif',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.7)',
+                }}
+              >
+                ▲ Все
+              </button>
+            </div>
+
+            {shelterErr && (
+              <div style={{
+                position: 'absolute',
+                bottom: 60,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                background: 'rgba(184,74,58,0.9)',
+                border: '1px solid #ffb0a0',
+                borderRadius: 6,
+                padding: '4px 10px',
+                fontSize: 12,
+                color: '#fff',
+                fontFamily: 'Georgia, serif',
+                whiteSpace: 'nowrap',
+                pointerEvents: 'none',
+              }}>
+                {shelterErr}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Если открыта карта — кнопка возврата в город и мини-карта */}
@@ -3343,7 +3624,7 @@ export default function App() {
 
                              {view === 'map' && <WorldMap />}
 
-          <GraphicBottomPanel
+                  <GraphicBottomPanel
             army={army}
             view={view}
             setView={setView}
@@ -3359,17 +3640,11 @@ export default function App() {
             selectedRegion={selectedRegion}
             setSelectedRegion={setSelectedRegion}
             ownRegion={ownRegion}
-            onOpenShelter={() => setShelterOpen(true)}
+            shelterOpen={shelterOpen}
+            setShelterOpen={setShelterOpen}
+            token={token}
+            refreshAll={refreshAll}
           />
-
-          {shelterOpen && (
-            <ShelterPanel
-              army={army}
-              token={token}
-              onClose={() => setShelterOpen(false)}
-              onRefresh={refreshAll}
-            />
-          )}
           {buildProgressBuilding && (() => {
             const info = BUILDING_NAMES[buildProgressBuilding.bType];
             const cell = buildProgressBuilding.cell;
