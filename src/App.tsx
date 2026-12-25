@@ -1534,7 +1534,7 @@ function GraphicBottomPanel({
     );
   };
 
-  const unitSlots: { hkey: HotspotKey; name: string; type: string; img: string }[] = [
+   const unitSlots: { hkey: HotspotKey; name: string; type: UnitKey; img: string }[] = [
     { hkey: 'servants', name: 'Служитель', type: 'servants', img: unitServantsImg },
     { hkey: 'warrior',  name: 'Пехота',    type: 'warrior',  img: unitWarriorImg },
     { hkey: 'cavalry',  name: 'Всадник',   type: 'cavalry',  img: unitCavalryImg },
@@ -2458,7 +2458,7 @@ function GraphicBottomPanel({
     </>
   );
 }
-function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]; token: string | null; onClose: () => void; onRefresh: () => Promise<void> }) {
+export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]; token: string | null; onClose: () => void; onRefresh: () => Promise<void> }) {
   const [step, setStep] = useState(1000);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState('');
