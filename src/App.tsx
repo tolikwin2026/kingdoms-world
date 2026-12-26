@@ -2664,9 +2664,21 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
   );
 }
 function buildDefaultWallsAndTile() {
-  const NW = 1920, NH = 1080;
-    const cx = NW / 2, cy = NH / 2 - 24;
-  const rx = 520, ry = 285;
+  let NW = 1920, NH = 1080;
+  try {
+    const rawBase = localStorage.getItem('citySceneBase');
+    if (rawBase) {
+      const p = JSON.parse(rawBase);
+      if (typeof p.w === 'number' && p.w > 200 && typeof p.h === 'number' && p.h > 200) {
+        NW = p.w; NH = p.h;
+      }
+    } else if (typeof window !== 'undefined') {
+      NW = window.innerWidth; NH = window.innerHeight;
+    }
+  } catch {}
+  const cx = NW / 2, cy = NH / 2 - 24;
+  const rx = Math.min(540, NW * 0.36);
+  const ry = Math.min(320, NH * 0.37);
   const N = 44;
   const walls: WallObj[] = [];
   const pts: { x: number; y: number }[] = [];
@@ -2701,16 +2713,20 @@ function buildDefaultWallsAndTile() {
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [tileMode, setTileMode] = useState(false);
-    const [tilePoints, setTilePoints] = useState<{ x: number; y: number }[]>(() => {
+      const [tilePoints, setTilePoints] = useState<{ x: number; y: number }[]>(() => {
     try {
-      const raw = localStorage.getItem('tilePoints');
-      if (raw) {
-        const arr = JSON.parse(raw);
-        if (Array.isArray(arr) && arr.length >= 12) return arr;
+      const ver = localStorage.getItem('cityWallsCentered_v1');
+      if (ver === '1') {
+        const raw = localStorage.getItem('tilePoints');
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr) && arr.length >= 12) return arr;
+        }
       }
       const { walls, pts } = buildDefaultWallsAndTile();
       localStorage.setItem('wallObjects', JSON.stringify(walls));
       localStorage.setItem('tilePoints', JSON.stringify(pts));
+      localStorage.setItem('cityWallsCentered_v1', '1');
       return pts;
     } catch { return []; }
   });
