@@ -2665,7 +2665,7 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
 }
 function buildDefaultWallsAndTile() {
   const NW = 1920, NH = 1080;
-  const cx = NW / 2, cy = 516;
+    const cx = NW / 2, cy = NH / 2 - 24;
   const rx = 520, ry = 285;
   const N = 44;
   const walls: WallObj[] = [];
