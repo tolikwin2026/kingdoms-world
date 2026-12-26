@@ -2710,6 +2710,15 @@ function buildDefaultWallsAndTile() {
   }
   return { walls, pts };
 }
+function recomputeTileFromWalls(walls: WallObj[]): { x: number; y: number }[] {
+  if (walls.length < 3) return [];
+  const cx = walls.reduce((s, o) => s + o.x, 0) / walls.length;
+  const cy = walls.reduce((s, o) => s + o.y, 0) / walls.length;
+  return [...walls]
+    .sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx))
+    .map(o => ({ x: o.x, y: o.y + 24 }));
+}
+
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [tileMode, setTileMode] = useState(false);
@@ -2947,7 +2956,10 @@ export default function App() {
     setGateModal(false);
   };
 
-    const [thEditorMode, setThEditorMode] = useState(false);
+      const [thEditorMode, setThEditorMode] = useState(false);
+  const [wallEditorMode, setWallEditorMode] = useState(false);
+  const [selectedWallId, setSelectedWallId] = useState<number | null>(null);
+  const [draggingWall, setDraggingWall] = useState<{ id: number; offsetX: number; offsetY: number } | null>(null);
   const [thX, setThX] = useState(() => { try { const v = localStorage.getItem('thX'); return v ? Number(v) : 0; } catch { return 0; } });
   const [thY, setThY] = useState(() => { try { const v = localStorage.getItem('thY'); return v ? Number(v) : 0; } catch { return 0; } });
   const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
