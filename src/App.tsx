@@ -233,13 +233,13 @@ const UNIT_ICONS: Record<UnitKey, string> = {
   monk:     icoMonk,
 };
 
-const UNIT_HINTS: Record<UnitKey, string> = {
-  servants: 'Вмещает 50 единиц ресурсов',
-  warrior:  'Бьёт: Стрелок\nБьют: Всадник',
-  cavalry:  'Бьёт: Воин\nБьют: Летающий',
-  sky:      'Бьёт: Всадник\nБьют: Стрелок',
-  archer:   'Бьёт: Летающий\nБьют: Воин',
-  monk:     'Воскрешает 3 персонажей после боя',
+const UNIT_TARGETS: Record<UnitKey, { beats: UnitKey[]; beatenBy: UnitKey[]; note?: string }> = {
+  servants: { beats: [], beatenBy: [], note: 'Вмещает 50 единиц ресурсов' },
+  warrior:  { beats: ['archer'],  beatenBy: ['cavalry'] },
+  cavalry:  { beats: ['warrior'], beatenBy: ['sky'] },
+  sky:      { beats: ['cavalry'], beatenBy: ['archer'] },
+  archer:   { beats: ['sky'],     beatenBy: ['warrior'] },
+  monk:     { beats: [], beatenBy: [], note: 'Воскрешает 3 персонажей после боя' },
 };
 
 const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number; food?: number; steel?: number; population: number }> = {
@@ -1652,9 +1652,36 @@ function GraphicBottomPanel({
             <span style={{ color: '#ffe07a', fontWeight: 700 }}>{UNIT_STATS[unitHover.type].health}</span>
           </div>
 
-          <div style={{ borderTop: '1px solid #5c4522', paddingTop: 6, fontSize: 11, color: '#d8c8a8', whiteSpace: 'pre-line', lineHeight: 1.35 }}>
-            {UNIT_HINTS[unitHover.type]}
-          </div>
+                    {(() => {
+            const info = UNIT_TARGETS[unitHover.type];
+            if (info.note) {
+              return (
+                <div style={{ borderTop: '1px solid #5c4522', paddingTop: 6, fontSize: 11, color: '#d8c8a8', lineHeight: 1.35 }}>
+                  {info.note}
+                </div>
+              );
+            }
+            return (
+              <div style={{ borderTop: '1px solid #5c4522', paddingTop: 6, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {info.beats.length > 0 && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <img src={icoAttack} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
+                    {info.beats.map(t => (
+                      <img key={t} src={UNIT_ICONS[t]} alt="" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
+                    ))}
+                  </div>
+                )}
+                {info.beatenBy.length > 0 && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <img src={icoDefense} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
+                    {info.beatenBy.map(t => (
+                      <img key={t} src={UNIT_ICONS[t]} alt="" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>,
         document.body
       )}
