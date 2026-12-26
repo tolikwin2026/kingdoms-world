@@ -3428,7 +3428,7 @@ useEffect(() => {
                     offsetY: (e.clientY - sceneTop) / sceneScale - obj.y,
                   });
                 }}
-                onClick={(e) => {
+                                onClick={() => {
                   if (wallEditorMode) return;
                   if (isGate) setGateModal(true);
                 }}
