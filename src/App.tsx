@@ -103,6 +103,8 @@ import iconBtnScience from './assets/icon-btn-science.png';
 import iconBtnShop from './assets/icon-btn-shop.png';
 import iconBtnMissions from './assets/icon-btn-missions.png';
 import iconBtnAdmin from './assets/icon-btn-admin.png';
+import frameFullscreenImg from './assets/frame-fullscreen.png';
+import iconFullscreenImg from './assets/icon-fullscreen.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
@@ -905,6 +907,49 @@ export function GameBottomPanel({
       <div title="Время сервера" style={{ position: 'absolute', left: 78, bottom: 16, padding: '8px 14px', background: 'linear-gradient(180deg, #3a2414 0%, #1a0e06 100%)', border: '2px solid #c9a227', borderRadius: 8, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.65)', color: '#ffe07a', fontFamily: 'Georgia, serif', fontSize: 15, fontWeight: 700, letterSpacing: '0.03em', textShadow: '0 1px 3px rgba(0,0,0,0.95)', whiteSpace: 'nowrap', zIndex: 310, pointerEvents: 'none' }}>
         {formatClock(Date.now() + SERVER_CLOCK_OFFSET)}
       </div>
+
+            <button
+        onClick={() => {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+          } else {
+            document.exitFullscreen?.().catch(() => {});
+          }
+        }}
+        title="Полный экран"
+        style={{
+          position: 'absolute',
+          right: 78,
+          bottom: 12,
+          width: 54,
+          height: 54,
+          backgroundImage: `url(${frameFullscreenImg})`,
+          backgroundSize: '100% 100%',
+          backgroundRepeat: 'no-repeat',
+          backgroundColor: 'transparent',
+          border: 'none',
+          cursor: 'pointer',
+          padding: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.8))',
+        }}
+      >
+        <img
+          src={iconFullscreenImg}
+          alt="Полный экран"
+          draggable={false}
+          style={{
+            width: '56%',
+            height: '56%',
+            objectFit: 'contain',
+            pointerEvents: 'none',
+            marginTop: '6%',
+            borderRadius: 4,
+          }}
+        />
+      </button>
 
       <button onClick={onLogout} title="Выйти" style={{ position: 'absolute', right: 14, bottom: 12, width: 54, height: 54, borderRadius: 10, border: '2px solid #ff8a7a', background: 'radial-gradient(circle at 30% 25%, #e06a5a, #7a2a20 75%)', cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
         {imgIcon(iconBtnExit, 'Выход', 48)}
