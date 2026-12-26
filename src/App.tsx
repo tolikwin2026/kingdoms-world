@@ -2256,7 +2256,7 @@ function GraphicBottomPanel({
               gap: 4,
               pointerEvents: 'auto',
             }}>
-              <button
+                            <button
                 onClick={() => moveShelterAll('to_shelter')}
                 disabled={shelterBusy !== null}
                 title="Убрать всю армию в убежище"
@@ -2273,7 +2273,7 @@ function GraphicBottomPanel({
                   boxShadow: '0 2px 6px rgba(0,0,0,0.7)',
                 }}
               >
-                ▼ Все
+                ▲ Все
               </button>
               <button
                 onClick={() => moveShelterAll('to_city')}
@@ -2292,7 +2292,7 @@ function GraphicBottomPanel({
                   boxShadow: '0 2px 6px rgba(0,0,0,0.7)',
                 }}
               >
-                ▲ Все
+                ▼ Все
               </button>
             </div>
 
