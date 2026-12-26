@@ -3461,7 +3461,7 @@ useEffect(() => {
         </div>
       )}
 
-      <div style={{ position: 'relative', zIndex: 2, height: view !== 'map' ? 'calc(100vh - 24px)' : '100vh', display: 'flex' }}>
+            <div style={{ position: 'relative', height: view !== 'map' ? 'calc(100vh - 24px)' : '100vh', display: 'flex' }}>
         <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
 
           {view === 'city' && (() => {
