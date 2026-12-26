@@ -1366,6 +1366,7 @@ function GraphicBottomPanel({
   thEditorMode, setThEditorMode,
   gridEditorMode, setGridEditorMode,
   tileMode, setTileMode,
+  wallEditorMode, setWallEditorMode,
   now, selectedRegion, setSelectedRegion, ownRegion,
   shelterOpen, setShelterOpen, token, refreshAll,
 }: any) {
@@ -2181,11 +2182,12 @@ function GraphicBottomPanel({
               ▦ Редактор сетки {gridEditorMode ? '✓' : ''}
             </button>
 
-            <button
+                        <button
               onClick={() => {
                 setTileMode(!tileMode);
                 setThEditorMode(false);
                 setGridEditorMode(false);
+                setWallEditorMode(false);
                 setEditorsOpen(false);
               }}
               style={{
@@ -2202,6 +2204,30 @@ function GraphicBottomPanel({
               }}
             >
               ⬡ Разметка плитки {tileMode ? '✓' : ''}
+            </button>
+
+            <button
+              onClick={() => {
+                setWallEditorMode(!wallEditorMode);
+                setThEditorMode(false);
+                setGridEditorMode(false);
+                setTileMode(false);
+                setEditorsOpen(false);
+              }}
+              style={{
+                padding: '10px 14px',
+                background: wallEditorMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#2a1d10',
+                color: wallEditorMode ? '#1a1410' : '#ffe07a',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              🧱 Редактор стен {wallEditorMode ? '✓' : ''}
             </button>
 
             <button
@@ -3060,12 +3086,42 @@ useEffect(() => {
     };
   }, [draggingTh]);
 
-  useEffect(() => {
+    useEffect(() => {
     try {
       localStorage.setItem('tilePoints', JSON.stringify(tilePoints));
       localStorage.setItem('tilePointCount', String(tilePointCount));
     } catch {}
   }, [tilePoints, tilePointCount]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('wallObjects', JSON.stringify(wallObjects));
+      if (wallObjects.length >= 3) {
+        const pts = recomputeTileFromWalls(wallObjects);
+        localStorage.setItem('tilePoints', JSON.stringify(pts));
+        setTilePoints(pts);
+      } else {
+        localStorage.setItem('tilePoints', JSON.stringify([]));
+        setTilePoints([]);
+      }
+    } catch {}
+  }, [wallObjects]);
+
+  useEffect(() => {
+    if (!draggingWall) return;
+    const onMove = (e: MouseEvent) => {
+      const x = (e.clientX - sceneLeft) / sceneScale - draggingWall.offsetX;
+      const y = (e.clientY - sceneTop) / sceneScale - draggingWall.offsetY;
+      setWallObjects(prev => prev.map(o => o.id === draggingWall.id ? { ...o, x, y } : o));
+    };
+    const onUp = () => setDraggingWall(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [draggingWall, sceneLeft, sceneTop, sceneScale]);
 
   useEffect(() => {
     if (!draggingTilePoint) return;
@@ -3349,10 +3405,11 @@ useEffect(() => {
 
       {view === 'city' && (
         <div style={{ position: 'fixed', left: sceneLeft + (sceneW * sceneScale * (1 - wallZoom)) / 2, top: sceneTop + (sceneH * sceneScale * (1 - wallZoom)) / 2, width: sceneW, height: sceneH, transform: `scale(${sceneScale * wallZoom})`, transformOrigin: 'top left', zIndex: 3, pointerEvents: 'none' }}>
-                              {wallObjects.map(obj => {
+                                        {wallObjects.map(obj => {
             const isGate = obj.type === 'gate';
             const gateIsOpen = gateState === 'open' || gateState === 'closing';
             const src = getWallImage(obj.type, obj.angle, isGate ? gateIsOpen : !!obj.gateOpen);
+            const isSelected = wallEditorMode && selectedWallId === obj.id;
             return (
               <img
                 key={obj.id}
@@ -3360,9 +3417,23 @@ useEffect(() => {
                 alt={obj.type}
                 draggable={false}
                 title={isGate ? 'Ворота' : undefined}
-                onClick={isGate ? () => setGateModal(true) : undefined}
-                onMouseEnter={isGate ? () => setGateHover(true) : undefined}
-                onMouseLeave={isGate ? () => setGateHover(false) : undefined}
+                onMouseDown={(e) => {
+                  if (!wallEditorMode) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSelectedWallId(obj.id);
+                  setDraggingWall({
+                    id: obj.id,
+                    offsetX: (e.clientX - sceneLeft) / sceneScale - obj.x,
+                    offsetY: (e.clientY - sceneTop) / sceneScale - obj.y,
+                  });
+                }}
+                onClick={(e) => {
+                  if (wallEditorMode) return;
+                  if (isGate) setGateModal(true);
+                }}
+                onMouseEnter={isGate && !wallEditorMode ? () => setGateHover(true) : undefined}
+                onMouseLeave={isGate && !wallEditorMode ? () => setGateHover(false) : undefined}
                 style={{
                   position: 'absolute',
                   left: obj.x - WALL_SIZE / 2,
@@ -3370,9 +3441,11 @@ useEffect(() => {
                   width: WALL_SIZE,
                   height: WALL_SIZE,
                   objectFit: 'contain',
-                  pointerEvents: isGate ? 'auto' : 'none',
-                  cursor: isGate ? 'pointer' : 'default',
-                  filter: isGate && gateHover ? 'brightness(1.25) drop-shadow(0 0 10px rgba(255,224,122,0.9))' : 'none',
+                  pointerEvents: wallEditorMode ? 'auto' : (isGate ? 'auto' : 'none'),
+                  cursor: wallEditorMode ? (draggingWall?.id === obj.id ? 'grabbing' : 'grab') : (isGate ? 'pointer' : 'default'),
+                  outline: isSelected ? '3px solid #7ec8e3' : 'none',
+                  outlineOffset: 2,
+                  filter: (!wallEditorMode && isGate && gateHover) ? 'brightness(1.25) drop-shadow(0 0 10px rgba(255,224,122,0.9))' : 'none',
                   transition: 'filter 0.15s ease',
                 }}
               />
@@ -3823,8 +3896,10 @@ useEffect(() => {
             setThEditorMode={setThEditorMode}
             gridEditorMode={gridEditorMode}
             setGridEditorMode={setGridEditorMode}
-            tileMode={tileMode}
+                        tileMode={tileMode}
             setTileMode={setTileMode}
+            wallEditorMode={wallEditorMode}
+            setWallEditorMode={setWallEditorMode}
             now={now}
             selectedRegion={selectedRegion}
             setSelectedRegion={setSelectedRegion}
@@ -4071,6 +4146,32 @@ useEffect(() => {
             X = {thX}, Y = {thY}<br />
             SIZE = {thSize}
           </div>
+        </div>
+      )}
+
+            {wallEditorMode && view === 'city' && (
+        <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 200 }}>
+          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>🧱 Редактор стен</div>
+          <div style={{ fontSize: 11, color: '#a89878', textAlign: 'center' }}>Тащи мышкой. Клик — выбрать.</div>
+          {selectedWallId !== null ? (
+            <>
+              <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+                <button onClick={() => setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: o.angle - 15 } : o))} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700, fontSize: 16 }} title="Повернуть влево">↺</button>
+                <button onClick={() => setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: o.angle + 15 } : o))} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700, fontSize: 16 }} title="Повернуть вправо">↻</button>
+              </div>
+              <button onClick={() => { setWallObjects(prev => prev.filter(o => o.id !== selectedWallId)); setSelectedWallId(null); }} style={{ padding: '6px 0', background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Удалить выбранный</button>
+            </>
+          ) : (
+            <div style={{ background: '#0e1a14', borderRadius: 6, padding: 6, fontSize: 11, color: '#a8d8b8', textAlign: 'center' }}>Кликни по стене, чтобы выбрать</div>
+          )}
+          <button onClick={() => {
+            const nx = sceneW / 2 + (Math.random() * 100 - 50);
+            const ny = sceneH / 2 + (Math.random() * 100 - 50);
+            const newId = wallObjects.reduce((m, o) => Math.max(m, o.id), 0) + 1;
+            setWallObjects(prev => [...prev, { id: newId, type: 'straight', x: nx, y: ny, angle: 0, gateOpen: false }]);
+            setSelectedWallId(newId);
+          }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '1px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Добавить стену</button>
+          <button onClick={() => { setWallEditorMode(false); setSelectedWallId(null); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Готово</button>
         </div>
       )}
 
