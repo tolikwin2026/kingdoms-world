@@ -79,6 +79,16 @@ import iconSteel from './assets/icon-steel.png';
 import iconPopulation from './assets/icon-population.png';
 import iconCrystal from './assets/icon-crystal.png';
 
+// === ИКОНКИ ПОДСКАЗКИ ЮНИТОВ ===
+import icoAttack from './assets/stat-attack.png';
+import icoDefense from './assets/stat-defense.png';
+import icoHealth from './assets/stat-health.png';
+import icoServants from './assets/ico-servants.png';
+import icoWarrior from './assets/ico-warrior.png';
+import icoCavalry from './assets/ico-cavalry.png';
+import icoSky from './assets/ico-sky.png';
+import icoArcher from './assets/ico-archer.png';
+import icoMonk from './assets/ico-monk.png';
 // === ДЕЙСТВИЯ ЗДАНИЯ ===
 import iconUpgrade from './assets/icon-upgrade.png';
 import iconEnter from './assets/icon-enter.png';
@@ -203,6 +213,33 @@ const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
   servants: { name: 'Служитель', icon: '👤' },
   sky:      { name: 'Летающий',  icon: '🦅' },
   monk:     { name: 'Монах',     icon: '🙏' },
+};
+
+const UNIT_STATS: Record<UnitKey, { attack: number; defense: number; health: number }> = {
+  servants: { attack: 0,  defense: 0, health: 10 },
+  warrior:  { attack: 10, defense: 0, health: 30 },
+  cavalry:  { attack: 10, defense: 0, health: 40 },
+  sky:      { attack: 15, defense: 0, health: 60 },
+  archer:   { attack: 50, defense: 0, health: 15 },
+  monk:     { attack: 2,  defense: 0, health: 20 },
+};
+
+const UNIT_ICONS: Record<UnitKey, string> = {
+  servants: icoServants,
+  warrior:  icoWarrior,
+  cavalry:  icoCavalry,
+  sky:      icoSky,
+  archer:   icoArcher,
+  monk:     icoMonk,
+};
+
+const UNIT_HINTS: Record<UnitKey, string> = {
+  servants: 'Вмещает 50 единиц ресурсов',
+  warrior:  'Бьёт: Стрелок\nБьют: Всадник',
+  cavalry:  'Бьёт: Воин\nБьют: Летающий',
+  sky:      'Бьёт: Всадник\nБьют: Стрелок',
+  archer:   'Бьёт: Летающий\nБьют: Воин',
+  monk:     'Воскрешает 3 персонажей после боя',
 };
 
 const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number; food?: number; steel?: number; population: number }> = {
@@ -1046,7 +1083,8 @@ function BuildingRadialMenu({
   );
 }
 export function ArmyBar({ army }: { army: Army[] }) {
-  const [notice, setNotice] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+  const [unitHover, setUnitHover] = useState<{ type: UnitKey; x: number; y: number } | null>(null);
 
   const getCount = (type: string) => {
     const row = army?.find(a => (a.unit_type as string) === type);
@@ -1467,7 +1505,7 @@ function GraphicBottomPanel({
     setShelterBusy(null);
   };
 
-  const Hotspot = ({ hkey, onClick, title, children, active }: any) => {
+    const Hotspot = ({ hkey, onClick, title, children, active, onMouseEnter, onMouseLeave }: any) => {
     const [hov, setHov] = useState(false);
     const box = panelHotspots[hkey as HotspotKey] || { left: 0, top: 0, width: 0, height: 0 };
     const isSelected = panelEditMode && panelSelected === hkey;
@@ -1484,8 +1522,8 @@ function GraphicBottomPanel({
           setPanelSelected(hkey);
           setPanelDrag({ key: hkey, startX: e.clientX, startY: e.clientY, origLeft: box.left, origTop: box.top });
         }}
-        onMouseEnter={() => setHov(true)}
-        onMouseLeave={() => setHov(false)}
+               onMouseEnter={(e) => { setHov(true); onMouseEnter && onMouseEnter(e); }}
+        onMouseLeave={(e) => { setHov(false); onMouseLeave && onMouseLeave(e); }}
         title={title}
         style={{
           position: 'absolute',
@@ -1578,6 +1616,48 @@ function GraphicBottomPanel({
 
   return (
     <>
+            {unitHover && createPortal(
+        <div style={{
+          position: 'fixed',
+          left: unitHover.x,
+          top: unitHover.y,
+          transform: 'translate(-50%, -100%)',
+          zIndex: 999999,
+          background: 'rgba(18,14,10,0.97)',
+          border: '2px solid #c9a227',
+          borderRadius: 8,
+          padding: '8px 12px',
+          color: '#f0e6d2',
+          fontFamily: 'Georgia, serif',
+          fontSize: 12,
+          pointerEvents: 'none',
+          boxShadow: '0 6px 16px rgba(0,0,0,0.9)',
+          minWidth: 130,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+            <img src={UNIT_ICONS[unitHover.type]} alt="" draggable={false} style={{ width: 24, height: 24, objectFit: 'contain' }} />
+            <span style={{ fontWeight: 700, color: '#ffe07a', fontSize: 14 }}>{UNIT_NAMES[unitHover.type].name}</span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+            <img src={icoAttack} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{UNIT_STATS[unitHover.type].attack}</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+            <img src={icoDefense} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{UNIT_STATS[unitHover.type].defense}</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+            <img src={icoHealth} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{UNIT_STATS[unitHover.type].health}</span>
+          </div>
+
+          <div style={{ borderTop: '1px solid #5c4522', paddingTop: 6, fontSize: 11, color: '#d8c8a8', whiteSpace: 'pre-line', lineHeight: 1.35 }}>
+            {UNIT_HINTS[unitHover.type]}
+          </div>
+        </div>,
+        document.body
+      )}
       {/* Фон-подложка, скрывающая старую нижнюю панель */}
       <div
         style={{
@@ -1692,7 +1772,7 @@ function GraphicBottomPanel({
           onClick={() => setNotice('Герой — раздел скоро появится в игре.')}
         />
 
-        {/* 2–7. Войска */}
+                {/* 2–7. Войска */}
         {unitSlots.map((u) => {
           const cnt = getCount(u.type);
           return (
@@ -1701,6 +1781,11 @@ function GraphicBottomPanel({
               hkey={u.hkey}
               title={`${u.name} (${cnt})`}
               onClick={() => setNotice(`${u.name}: ${cnt} чел.`)}
+              onMouseEnter={(e: any) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setUnitHover({ type: u.type, x: rect.left + rect.width / 2, y: rect.top - 8 });
+              }}
+              onMouseLeave={() => setUnitHover(null)}
             >
               {cnt > 0 && (
                 <>
