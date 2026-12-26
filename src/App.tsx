@@ -3337,12 +3337,10 @@ useEffect(() => {
 
       {view === 'city' && (
         <div style={{ position: 'fixed', left: sceneLeft + (sceneW * sceneScale * (1 - wallZoom)) / 2, top: sceneTop + (sceneH * sceneScale * (1 - wallZoom)) / 2, width: sceneW, height: sceneH, transform: `scale(${sceneScale * wallZoom})`, transformOrigin: 'top left', zIndex: 3, pointerEvents: 'none' }}>
-                    {wallObjects.map(obj => {
+                              {wallObjects.map(obj => {
             const isGate = obj.type === 'gate';
             const gateIsOpen = gateState === 'open' || gateState === 'closing';
-            const src = isGate
-              ? (gateIsOpen ? wallGateOpen : wallGateClosed)
-              : (obj.type === 'corner' ? getWallImage('corner', obj.angle, false) : wallH);
+            const src = getWallImage(obj.type, obj.angle, isGate ? gateIsOpen : !!obj.gateOpen);
             return (
               <img
                 key={obj.id}
@@ -3362,8 +3360,6 @@ useEffect(() => {
                   objectFit: 'contain',
                   pointerEvents: isGate ? 'auto' : 'none',
                   cursor: isGate ? 'pointer' : 'default',
-                  transform: isGate ? 'none' : `rotate(${obj.angle}deg)`,
-                  transformOrigin: 'center center',
                   filter: isGate && gateHover ? 'brightness(1.25) drop-shadow(0 0 10px rgba(255,224,122,0.9))' : 'none',
                   transition: 'filter 0.15s ease',
                 }}
