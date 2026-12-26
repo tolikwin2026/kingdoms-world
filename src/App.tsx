@@ -936,17 +936,18 @@ export function GameBottomPanel({
           filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.8))',
         }}
       >
-        <img
+                <img
           src={iconFullscreenImg}
           alt="Полный экран"
           draggable={false}
           style={{
-            width: '56%',
-            height: '56%',
-            objectFit: 'contain',
+            width: '76%',
+            height: '76%',
+            objectFit: 'cover',
             pointerEvents: 'none',
             marginTop: '6%',
-            borderRadius: 4,
+            borderRadius: 6,
+            border: '2px solid #c9a227',
           }}
         />
       </button>
