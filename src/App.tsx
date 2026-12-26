@@ -2859,7 +2859,7 @@ export default function App() {
     }
   }, [modalHex]);
 
-      const [wallObjects] = useState<WallObj[]>(() => {
+       const [wallObjects, setWallObjects] = useState<WallObj[]>(() => {
     try {
       const raw = localStorage.getItem('wallObjects');
       if (raw) {
@@ -2983,7 +2983,7 @@ const sceneH = sceneBase?.h ?? viewport.h;
       const p = JSON.parse(raw);
       const oldW = Number(p.w), oldH = Number(p.h);
       if (!(oldW > 0 && oldH > 0)) return;
-      const NW = 1920, NH = 1080;
+        const NW = 1920;
       if (Math.abs(oldW - NW) < 1 && Math.abs(oldH - NH) < 1) {
         localStorage.setItem(flag, '1');
         return;
