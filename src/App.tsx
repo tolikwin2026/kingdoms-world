@@ -4553,9 +4553,7 @@ useEffect(() => {
               </div>
             );
           })()}
-      {tileMode && (
-        <>
-                {tileMode && (
+            {tileMode && (
         <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 600, background: 'rgba(20,14,8,0.95)', border: '2px solid #c9a227', borderRadius: 10, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'Georgia, serif', color: '#ffe07a', boxShadow: '0 0 20px rgba(255,224,122,0.4)', flexWrap: 'wrap' }}>
           <span style={{ fontSize: 12, fontWeight: 700 }}>Стена: {Math.round(wallZoom * 100)}%</span>
           <button onClick={() => setWallZoom(z => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Уменьшить стену">−</button>
@@ -4578,7 +4576,6 @@ useEffect(() => {
           <button onClick={() => setTileMode(false)} style={{ marginLeft: 6, padding: '6px 14px', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>Готово</button>
         </div>
       )}
-
     </div>
   );
 }
