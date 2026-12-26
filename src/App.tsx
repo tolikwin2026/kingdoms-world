@@ -2663,12 +2663,56 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
     document.body
   );
 }
-
+function buildDefaultWallsAndTile() {
+  const NW = 1920, NH = 1080;
+  const cx = NW / 2, cy = 516;
+  const rx = 520, ry = 285;
+  const N = 44;
+  const walls: WallObj[] = [];
+  const pts: { x: number; y: number }[] = [];
+  const gateAngleDeg = 150;
+  let gateIdx = 0;
+  let bestDiff = 999;
+  for (let i = 0; i < N; i++) {
+    const deg = (360 * i) / N;
+    let diff = Math.abs(deg - gateAngleDeg);
+    if (diff > 180) diff = 360 - diff;
+    if (diff < bestDiff) { bestDiff = diff; gateIdx = i; }
+  }
+  for (let i = 0; i < N; i++) {
+    const a = (Math.PI * 2 * i) / N;
+    const x = cx + rx * Math.cos(a);
+    const y = cy + ry * Math.sin(a);
+    const tx = -rx * Math.sin(a);
+    const ty = ry * Math.cos(a);
+    const angle = Math.atan2(ty, tx) * 180 / Math.PI;
+    walls.push({
+      id: i + 1,
+      type: i === gateIdx ? 'gate' : 'straight',
+      x: Math.round(x),
+      y: Math.round(y),
+      angle: Math.round(angle),
+      gateOpen: false,
+    });
+    pts.push({ x: Math.round(x), y: Math.round(y + 24) });
+  }
+  return { walls, pts };
+}
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [tileMode, setTileMode] = useState(false);
-  const [tilePoints, setTilePoints] = useState<{ x: number; y: number }[]>(() => {
-    try { const raw = localStorage.getItem('tilePoints'); return raw ? JSON.parse(raw) : []; } catch { return []; }
+    const [tilePoints, setTilePoints] = useState<{ x: number; y: number }[]>(() => {
+    try {
+      const raw = localStorage.getItem('tilePoints');
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length >= 12) return arr;
+      }
+      const { walls, pts } = buildDefaultWallsAndTile();
+      localStorage.setItem('wallObjects', JSON.stringify(walls));
+      localStorage.setItem('tilePoints', JSON.stringify(pts));
+      return pts;
+    } catch { return []; }
   });
     const [tilePointCount] = useState(() => {
     try { const v = localStorage.getItem('tilePointCount'); return v ? Number(v) : 26; } catch { return 26; }
@@ -2815,9 +2859,18 @@ export default function App() {
     }
   }, [modalHex]);
 
-    const [wallObjects, setWallObjects] = useState<WallObj[]>(() => {
-    try { const raw = localStorage.getItem('wallObjects'); return raw ? JSON.parse(raw) : []; }
-    catch { return []; }
+      const [wallObjects] = useState<WallObj[]>(() => {
+    try {
+      const raw = localStorage.getItem('wallObjects');
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length >= 12) return arr;
+      }
+      const { walls, pts } = buildDefaultWallsAndTile();
+      localStorage.setItem('wallObjects', JSON.stringify(walls));
+      localStorage.setItem('tilePoints', JSON.stringify(pts));
+      return walls;
+    } catch { return []; }
   });
   useEffect(() => {
     try { localStorage.setItem('wallObjects', JSON.stringify(wallObjects)); } catch {}
