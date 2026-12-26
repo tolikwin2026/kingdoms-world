@@ -1785,6 +1785,50 @@ function GraphicBottomPanel({
         </button>
       )}
 
+            {/* Кнопка полного экрана в правом нижнем углу */}
+      <button
+        onClick={() => {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+          } else {
+            document.exitFullscreen?.().catch(() => {});
+          }
+        }}
+        title="Полный экран"
+        style={{
+          position: 'fixed',
+          right: 12,
+          bottom: 2,
+          width: 'clamp(52px, 4.5vw, 66px)',
+          height: 'clamp(52px, 4.5vw, 66px)',
+          backgroundImage: `url(${frameFullscreenImg})`,
+          backgroundSize: '100% 100%',
+          backgroundRepeat: 'no-repeat',
+          backgroundColor: 'transparent',
+          border: 'none',
+          cursor: 'pointer',
+          padding: 0,
+          zIndex: 325,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.8))',
+        }}
+      >
+        <img
+          src={iconFullscreenImg}
+          alt="Полный экран"
+          draggable={false}
+          style={{
+            width: '56%',
+            height: '56%',
+            objectFit: 'contain',
+            pointerEvents: 'none',
+            marginTop: '6%',
+          }}
+        />
+      </button>
+
       {/* Часы в рамке */}
       <div
         title="Время сервера"
