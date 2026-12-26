@@ -1474,7 +1474,8 @@ function GraphicBottomPanel({
   const [panelDrag, setPanelDrag] = useState<{ key: HotspotKey; startX: number; startY: number; origLeft: number; origTop: number } | null>(null);
 
   const [shelterStep, setShelterStep] = useState<number | 'all'>(1000);
-  const [shelterBusy, setShelterBusy] = useState<string | null>(null);
+    const [shelterBusy] = useState<string | null>(null);
+  const setShelterBusy = (_v: string | null) => {};
   const [shelterErr, setShelterErr] = useState('');
   const shelterSteps: (number | 'all')[] = [1, 10, 100, 1000, 10000, 100000, 'all'];
   const nextShelterStep = () => {
@@ -1512,7 +1513,23 @@ function GraphicBottomPanel({
     };
   }, [panelDrag]);
 
-    const [armyOverride, setArmyOverride] = useState<Record<string, { count: number; shelter_count: number }>>({});
+      const [armyOverride, setArmyOverride] = useState<Record<string, { count: number; shelter_count: number }>>({});
+  const [armyPending, setArmyPending] = useState(0);
+  const armyPendingRef = useRef(0);
+
+  useEffect(() => {
+    armyPendingRef.current = armyPending;
+  }, [armyPending]);
+
+  useEffect(() => {
+    if (armyPending === 0 && Object.keys(armyOverride).length > 0) {
+      refreshAll().then(() => {
+        if (armyPendingRef.current === 0) {
+          setArmyOverride({});
+        }
+      });
+    }
+  }, [armyPending]);
   const getRow = (type: string) => army?.find((a: any) => (a.unit_type as string) === type);
   const getCount = (type: string) => {
     if (armyOverride[type]) return armyOverride[type].count;
@@ -1522,7 +1539,7 @@ function GraphicBottomPanel({
     if (armyOverride[type]) return armyOverride[type].shelter_count;
     const r = getRow(type); return r ? (r.shelter_count || 0) : 0;
   };
-    const moveShelter = async (unitType: UnitKey, direction: 'to_shelter' | 'to_city') => {
+      const moveShelter = async (unitType: UnitKey, direction: 'to_shelter' | 'to_city') => {
     if (!token) return;
     const available = direction === 'to_shelter' ? getCount(unitType) : getShelter(unitType);
     if (available <= 0) return;
@@ -1539,16 +1556,10 @@ function GraphicBottomPanel({
       },
     }));
 
-    setShelterBusy(unitType + direction);
     setShelterErr('');
+    setArmyPending(p => p + 1);
     try {
       await api('/api/shelter/move', 'POST', { unitType, amount: amt, direction }, token);
-      await refreshAll();
-      setArmyOverride(prev => {
-        const c = { ...prev };
-        delete c[unitType];
-        return c;
-      });
     } catch (e: any) {
       setShelterErr(e.message || 'Ошибка');
       setArmyOverride(prev => {
@@ -1557,10 +1568,10 @@ function GraphicBottomPanel({
         return c;
       });
     }
-    setShelterBusy(null);
+    setArmyPending(p => Math.max(0, p - 1));
   };
 
-    const moveShelterAll = async (direction: 'to_shelter' | 'to_city') => {
+      const moveShelterAll = async (direction: 'to_shelter' | 'to_city') => {
     if (!token) return;
     const toMove: { type: UnitKey; amount: number }[] = [];
     const deltas: Record<string, { count: number; shelter_count: number }> = {};
@@ -1580,18 +1591,12 @@ function GraphicBottomPanel({
 
     setArmyOverride(prev => ({ ...prev, ...deltas }));
 
-    setShelterBusy('all' + direction);
     setShelterErr('');
+    setArmyPending(p => p + 1);
     try {
       for (const tm of toMove) {
         await api('/api/shelter/move', 'POST', { unitType: tm.type, amount: tm.amount, direction }, token);
       }
-      await refreshAll();
-      setArmyOverride(prev => {
-        const c = { ...prev };
-        for (const u of unitSlots) delete c[u.type];
-        return c;
-      });
     } catch (e: any) {
       setShelterErr(e.message || 'Ошибка');
       setArmyOverride(prev => {
@@ -1600,7 +1605,7 @@ function GraphicBottomPanel({
         return c;
       });
     }
-    setShelterBusy(null);
+    setArmyPending(p => Math.max(0, p - 1));
   };
 
     const Hotspot = ({ hkey, onClick, title, children, active, onMouseEnter, onMouseLeave }: any) => {
