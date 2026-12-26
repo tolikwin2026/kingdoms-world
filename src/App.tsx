@@ -1927,7 +1927,7 @@ function GraphicBottomPanel({
                   gap: 4,
                   pointerEvents: 'auto',
                 }}>
-                  <button
+                                    <button
                     onClick={() => moveShelter(u.type, 'to_shelter')}
                     disabled={getCount(u.type) <= 0 || shelterBusy !== null}
                     title="Убрать в убежище"
@@ -1952,7 +1952,7 @@ function GraphicBottomPanel({
                       height: 0,
                       borderLeft: '14px solid transparent',
                       borderRight: '14px solid transparent',
-                      borderTop: `22px solid ${getCount(u.type) > 0 && shelterBusy === null ? '#2a1a00' : '#5a4a2a'}`,
+                      borderBottom: `22px solid ${getCount(u.type) > 0 && shelterBusy === null ? '#2a1a00' : '#5a4a2a'}`,
                     }} />
                   </button>
                   <button
@@ -1980,7 +1980,7 @@ function GraphicBottomPanel({
                       height: 0,
                       borderLeft: '14px solid transparent',
                       borderRight: '14px solid transparent',
-                      borderBottom: `22px solid ${getShelter(u.type) > 0 && shelterBusy === null ? '#1a3a1a' : '#5a4a2a'}`,
+                      borderTop: `22px solid ${getShelter(u.type) > 0 && shelterBusy === null ? '#1a3a1a' : '#5a4a2a'}`,
                     }} />
                   </button>
                 </div>
