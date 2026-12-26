@@ -1475,7 +1475,7 @@ function GraphicBottomPanel({
 
   const [shelterStep, setShelterStep] = useState<number | 'all'>(1000);
     const [shelterBusy] = useState<string | null>(null);
-  const setShelterBusy = (_v: string | null) => {};
+  
   const [shelterErr, setShelterErr] = useState('');
   const shelterSteps: (number | 'all')[] = [1, 10, 100, 1000, 10000, 100000, 'all'];
   const nextShelterStep = () => {
