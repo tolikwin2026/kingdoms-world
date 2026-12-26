@@ -2670,7 +2670,7 @@ export default function App() {
   const [tilePoints, setTilePoints] = useState<{ x: number; y: number }[]>(() => {
     try { const raw = localStorage.getItem('tilePoints'); return raw ? JSON.parse(raw) : []; } catch { return []; }
   });
-  const [tilePointCount, setTilePointCount] = useState(() => {
+    const [tilePointCount] = useState(() => {
     try { const v = localStorage.getItem('tilePointCount'); return v ? Number(v) : 26; } catch { return 26; }
   });
   const [draggingTilePoint, setDraggingTilePoint] = useState<{ index: number; offsetX: number; offsetY: number } | null>(null);
@@ -3020,9 +3020,7 @@ useEffect(() => {
     return pts;
   };
 
-  const resetTilePoints = () => {
-    setTilePoints(makePerimeterPoints(tilePointCount));
-  };
+  
 
   useEffect(() => {
     if (tileMode && tilePoints.length === 0) {
