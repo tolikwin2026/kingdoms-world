@@ -1512,41 +1512,93 @@ function GraphicBottomPanel({
     };
   }, [panelDrag]);
 
+    const [armyOverride, setArmyOverride] = useState<Record<string, { count: number; shelter_count: number }>>({});
   const getRow = (type: string) => army?.find((a: any) => (a.unit_type as string) === type);
-  const getCount = (type: string) => { const r = getRow(type); return r ? r.count : 0; };
-  const getShelter = (type: string) => { const r = getRow(type); return r ? (r.shelter_count || 0) : 0; };
-
-  const moveShelter = async (unitType: UnitKey, direction: 'to_shelter' | 'to_city') => {
+  const getCount = (type: string) => {
+    if (armyOverride[type]) return armyOverride[type].count;
+    const r = getRow(type); return r ? r.count : 0;
+  };
+  const getShelter = (type: string) => {
+    if (armyOverride[type]) return armyOverride[type].shelter_count;
+    const r = getRow(type); return r ? (r.shelter_count || 0) : 0;
+  };
+    const moveShelter = async (unitType: UnitKey, direction: 'to_shelter' | 'to_city') => {
     if (!token) return;
     const available = direction === 'to_shelter' ? getCount(unitType) : getShelter(unitType);
     if (available <= 0) return;
     const amt = shelterStep === 'all' ? available : Math.min(Number(shelterStep), available);
     if (amt <= 0) return;
+
+    const curCount = getCount(unitType);
+    const curShelter = getShelter(unitType);
+    setArmyOverride(prev => ({
+      ...prev,
+      [unitType]: {
+        count: direction === 'to_shelter' ? curCount - amt : curCount + amt,
+        shelter_count: direction === 'to_shelter' ? curShelter + amt : curShelter - amt,
+      },
+    }));
+
     setShelterBusy(unitType + direction);
     setShelterErr('');
     try {
       await api('/api/shelter/move', 'POST', { unitType, amount: amt, direction }, token);
       await refreshAll();
+      setArmyOverride(prev => {
+        const c = { ...prev };
+        delete c[unitType];
+        return c;
+      });
     } catch (e: any) {
       setShelterErr(e.message || 'Ошибка');
+      setArmyOverride(prev => {
+        const c = { ...prev };
+        delete c[unitType];
+        return c;
+      });
     }
     setShelterBusy(null);
   };
 
-  const moveShelterAll = async (direction: 'to_shelter' | 'to_city') => {
+    const moveShelterAll = async (direction: 'to_shelter' | 'to_city') => {
     if (!token) return;
+    const toMove: { type: UnitKey; amount: number }[] = [];
+    const deltas: Record<string, { count: number; shelter_count: number }> = {};
+    for (const u of unitSlots) {
+      const available = direction === 'to_shelter' ? getCount(u.type) : getShelter(u.type);
+      if (available > 0) {
+        const curCount = getCount(u.type);
+        const curShelter = getShelter(u.type);
+        toMove.push({ type: u.type, amount: available });
+        deltas[u.type] = {
+          count: direction === 'to_shelter' ? curCount - available : curCount + available,
+          shelter_count: direction === 'to_shelter' ? curShelter + available : curShelter - available,
+        };
+      }
+    }
+    if (toMove.length === 0) return;
+
+    setArmyOverride(prev => ({ ...prev, ...deltas }));
+
     setShelterBusy('all' + direction);
     setShelterErr('');
     try {
-      for (const u of unitSlots) {
-        const available = direction === 'to_shelter' ? getCount(u.type) : getShelter(u.type);
-        if (available > 0) {
-          await api('/api/shelter/move', 'POST', { unitType: u.type, amount: available, direction }, token);
-        }
+      for (const tm of toMove) {
+        await api('/api/shelter/move', 'POST', { unitType: tm.type, amount: tm.amount, direction }, token);
       }
       await refreshAll();
+      setArmyOverride(prev => {
+        const c = { ...prev };
+        for (const u of unitSlots) delete c[u.type];
+        return c;
+      });
     } catch (e: any) {
       setShelterErr(e.message || 'Ошибка');
+      setArmyOverride(prev => {
+        const c = { ...prev };
+        for (const u of unitSlots) delete c[u.type];
+        return c;
+      });
     }
     setShelterBusy(null);
   };
@@ -2995,7 +3047,8 @@ export default function App() {
    const [buildModalTab, setBuildModalTab] = useState<string>('dobyvayushchie');
   const [buildSelected, setBuildSelected] = useState<BuildingKey | null>(null);
   const [modalHex, setModalHex] = useState<{ cell: any; area: 'city' | 'settlement'; index: number } | null>(null);
-  const [buildLoading, setBuildLoading] = useState(false);
+    const [buildLoading, setBuildLoading] = useState(false);
+  const [optimisticBuilds, setOptimisticBuilds] = useState<Record<number, { type: BuildingKey; level: number; endsAt: number; builders: number; needed: number }>>({});
     const [buildHoverKey, setBuildHoverKey] = useState<BuildingKey | null>(null);
   const [buildHoverPos, setBuildHoverPos] = useState<{ left: number; top: number } | null>(null);
     const [buildBuilders, setBuildBuilders] = useState<number>(0);
@@ -3490,17 +3543,45 @@ useEffect(() => {
     setLoading(false);
   };
 
-   const handleBuild = async (type: BuildingKey, cellId: number, gridX: number, gridY: number, buildersUsed?: number) => {
+      const handleBuild = async (type: BuildingKey, cellId: number, gridX: number, gridY: number, buildersUsed?: number) => {
     if (!token) return;
     setBuildLoading(true); setError('');
+    setModalHex(null);
+
+    const info = BUILDING_NAMES[type];
+    const need = info.builders;
+    const used = buildersUsed ?? need;
+    const timeSec = buildInstant ? 0 : Math.max(1, Math.round(info.buildTime * need / Math.max(1, used)));
+    const nowMs = Date.now() + SERVER_CLOCK_OFFSET;
+    const endsAt = buildInstant ? nowMs : nowMs + timeSec * 1000;
+
+    if (cellId) {
+      setOptimisticBuilds(prev => ({
+        ...prev,
+        [cellId]: { type, level: 1, endsAt, builders: used, needed: need },
+      }));
+    }
+
     try {
-           await api('/api/build', 'POST', { type, cellId, gridX, gridY, buildersUsed, instant: buildInstant }, token);
+      await api('/api/build', 'POST', { type, cellId, gridX, gridY, buildersUsed, instant: buildInstant }, token);
       await refreshAll();
-      setModalHex(null);
+      if (cellId) {
+        setOptimisticBuilds(prev => {
+          const c = { ...prev };
+          delete c[cellId];
+          return c;
+        });
+      }
     } catch (err: any) {
       setError(err.message);
+      if (cellId) {
+        setOptimisticBuilds(prev => {
+          const c = { ...prev };
+          delete c[cellId];
+          return c;
+        });
+      }
       await refreshAll();
-      setModalHex(null);
     }
     setBuildLoading(false);
   };
@@ -3764,11 +3845,12 @@ useEffect(() => {
                     {grid.map((g, i) => {
                       const key = `city-${i}`;
                       const edit = hexEdit[key] || { x: g.x, y: g.y, size: baseSize, rot: 0 };
-                      const cell = cityCells[i];
+                                            const cell = cityCells[i];
+                      const optB = cell?.id ? optimisticBuilds[cell.id] : undefined;
                       const cityBuilding = cell?.building_id ? buildings.find(b => b.id === cell.building_id) : undefined;
-                      const hasBuilding = !!cell?.building_id;
-                      const bType = (cityBuilding?.type ?? cell?.building_type) as BuildingKey | undefined;
-                      const bLevel = (cityBuilding?.level ?? cell?.building_level ?? 1) as number;
+                      const hasBuilding = !!cell?.building_id || !!optB;
+                      const bType = (cityBuilding?.type ?? cell?.building_type ?? optB?.type) as BuildingKey | undefined;
+                      const bLevel = (cityBuilding?.level ?? cell?.building_level ?? optB?.level ?? 1) as number;
                       const isSelected = selectedHexKey === key;
                       const isHovered = hoveredHexKey === key;
 
@@ -3847,29 +3929,33 @@ useEffect(() => {
                               <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
                                 {bLevel}
                               </span>
-                                                               {cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now && (
-                                    <div style={{
-                                      position: 'absolute',
-                                      top: '27%',
-                                      left: '50%',
-                                      transform: 'translateX(-50%)',
-                                      background: 'linear-gradient(180deg, #3a2808, #140c04)',
-                                      border: '2px solid #ffd24a',
-                                      borderRadius: 6,
-                                      padding: '1px 4px',
-                                      fontSize: Math.max(8, Math.round(edit.size * 0.16)),
-                                      color: '#ffe066',
-                                      fontWeight: 800,
-                                      fontFamily: 'Georgia, serif',
-                                      whiteSpace: 'nowrap',
-                                      zIndex: 10,
-                                      boxShadow: '0 2px 8px rgba(0,0,0,0.85)',
-                                      pointerEvents: 'none',
-                                      lineHeight: 1.1,
-                                    }}>
-                                      ⏳ {formatTime(new Date(cell.build_ends_at).getTime() - now)}
-                                    </div>
-                                  )}
+                                                                                                                            {(() => {
+                                    const endsAtMs = cell?.build_ends_at ? new Date(cell.build_ends_at).getTime() : (optB ? optB.endsAt : 0);
+                                    if (!endsAtMs || endsAtMs <= now) return null;
+                                    return (
+                                      <div style={{
+                                        position: 'absolute',
+                                        top: '27%',
+                                        left: '50%',
+                                        transform: 'translateX(-50%)',
+                                        background: 'linear-gradient(180deg, #3a2808, #140c04)',
+                                        border: '2px solid #ffd24a',
+                                        borderRadius: 6,
+                                        padding: '1px 4px',
+                                        fontSize: Math.max(8, Math.round(edit.size * 0.16)),
+                                        color: '#ffe066',
+                                        fontWeight: 800,
+                                        fontFamily: 'Georgia, serif',
+                                        whiteSpace: 'nowrap',
+                                        zIndex: 10,
+                                        boxShadow: '0 2px 8px rgba(0,0,0,0.85)',
+                                        pointerEvents: 'none',
+                                        lineHeight: 1.1,
+                                      }}>
+                                        ⏳ {formatTime(endsAtMs - now)}
+                                      </div>
+                                    );
+                                  })()}
                             </div>
                           )}
                         </div>
@@ -3943,10 +4029,11 @@ useEffect(() => {
                           const defX = 150 + p.x * (defSize * 0.88) - defSize / 2;
                           const defY = 120 + p.y * (defSize * 0.9) - defSize / 2;
                           const edit = hexEdit[key] || { x: defX, y: defY, size: defSize, rot: 0 };
+                                                    const optB = cell?.id ? optimisticBuilds[cell.id] : undefined;
                           const buildingFromState = cell?.building_id ? buildings.find(b => b.id === cell.building_id) : undefined;
-                          const hasBuilding = !!cell?.building_id;
-                          const bType = (buildingFromState?.type ?? cell?.building_type) as BuildingKey | undefined;
-                          const bLevel = (buildingFromState?.level ?? cell?.building_level ?? 1) as number;
+                          const hasBuilding = !!cell?.building_id || !!optB;
+                          const bType = (buildingFromState?.type ?? cell?.building_type ?? optB?.type) as BuildingKey | undefined;
+                          const bLevel = (buildingFromState?.level ?? cell?.building_level ?? optB?.level ?? 1) as number;
                           const isSelected = selectedHexKey === key;
                           const isHovered = hoveredHexKey === key;
 
@@ -4033,29 +4120,33 @@ useEffect(() => {
                                   <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
                                     {bLevel}
                                   </span>
-                                  {cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now && (
-                                    <div style={{
-                                      position: 'absolute',
-                                      top: -18,
-                                      left: '50%',
-                                      transform: 'translateX(-50%)',
-                                      background: 'linear-gradient(180deg, #3a2808, #140c04)',
-                                      border: '2px solid #ffd24a',
-                                      borderRadius: 8,
-                                      padding: '2px 8px',
-                                      fontSize: 13,
-                                      color: '#ffe066',
-                                      fontWeight: 800,
-                                      fontFamily: 'Georgia, serif',
-                                      whiteSpace: 'nowrap',
-                                      zIndex: 10,
-                                      boxShadow: '0 2px 8px rgba(0,0,0,0.85)',
-                                      pointerEvents: 'none',
-                                      lineHeight: 1.2,
-                                    }}>
-                                      ⏳ {formatTime(new Date(cell.build_ends_at).getTime() - now)}
-                                    </div>
-                                  )}
+                                                                   {(() => {
+                                    const endsAtMs = cell?.build_ends_at ? new Date(cell.build_ends_at).getTime() : (optB ? optB.endsAt : 0);
+                                    if (!endsAtMs || endsAtMs <= now) return null;
+                                    return (
+                                      <div style={{
+                                        position: 'absolute',
+                                        top: -18,
+                                        left: '50%',
+                                        transform: 'translateX(-50%)',
+                                        background: 'linear-gradient(180deg, #3a2808, #140c04)',
+                                        border: '2px solid #ffd24a',
+                                        borderRadius: 8,
+                                        padding: '2px 8px',
+                                        fontSize: 13,
+                                        color: '#ffe066',
+                                        fontWeight: 800,
+                                        fontFamily: 'Georgia, serif',
+                                        whiteSpace: 'nowrap',
+                                        zIndex: 10,
+                                        boxShadow: '0 2px 8px rgba(0,0,0,0.85)',
+                                        pointerEvents: 'none',
+                                        lineHeight: 1.2,
+                                      }}>
+                                        ⏳ {formatTime(endsAtMs - now)}
+                                      </div>
+                                    );
+                                  })()}
                                 </div>
                               )}
                               {hasBuilding && gateState === 'closed' && (
