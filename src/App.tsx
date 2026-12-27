@@ -105,7 +105,7 @@ import iconBtnMissions from './assets/icon-btn-missions.png';
 import iconBtnAdmin from './assets/icon-btn-admin.png';
 import frameFullscreenImg from './assets/frame-fullscreen.png';
 import iconFullscreenImg from './assets/icon-fullscreen.png';
-import frameEagleImg from './assets/frame-eagle.png';
+import frameRoyalImg from './assets/frame-royal-blue.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
@@ -725,7 +725,7 @@ function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => voi
       {error && <div style={{ background: 'rgba(184,74,58,0.5)', border: '1px solid #b84a3a', borderRadius: 8, padding: 8, color: '#ffb0a0', textAlign: 'center' }}>{error}</div>}
       {message && <div style={{ background: 'rgba(74,127,184,0.4)', border: '1px solid #7ec8e3', borderRadius: 8, padding: 8, color: '#a0d8ff', textAlign: 'center' }}>{message}</div>}
 
-      <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
+      <div style={{ background: 'rgba(5,25,55,0.94)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
         <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700, marginBottom: 10 }}>📦 Выдать ресурсы</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <select value={resPlayerId} onChange={e => setResPlayerId(e.target.value ? Number(e.target.value) : '')} style={{ padding: 8, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }}>
@@ -740,7 +740,7 @@ function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => voi
         </div>
       </div>
 
-      <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
+      <div style={{ background: 'rgba(5,25,55,0.94)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
         <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700, marginBottom: 10 }}>💎 Выдать кристаллы</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <select value={cryPlayerId} onChange={e => setCryPlayerId(e.target.value ? Number(e.target.value) : '')} style={{ padding: 8, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }}>
@@ -752,7 +752,7 @@ function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => voi
         </div>
       </div>
 
-      <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #b84a3a', borderRadius: 12, padding: 14 }}>
+      <div style={{ background: 'rgba(5,25,55,0.94)', border: '2px solid #b84a3a', borderRadius: 12, padding: 14 }}>
         <div style={{ fontSize: 15, color: '#ffb0a0', fontWeight: 700, marginBottom: 10 }}>🧹 Обслуживание</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <button onClick={clearBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Очистить все здания (кроме ратуши)</button>
@@ -761,7 +761,7 @@ function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => voi
         </div>
       </div>
 
-      <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
+      <div style={{ background: 'rgba(5,25,55,0.94)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
         <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700, marginBottom: 10 }}>📜 Игроки ({players.length})</div>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
@@ -842,11 +842,11 @@ export function GameBottomPanel({
   isAdmin: boolean;
 }) {
   const smallBtn = (label: string, icon: string, onClick: () => void, active = false) => (
-    <button onClick={onClick} title={label} style={{ width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 34, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</button>
+    <button onClick={onClick} title={label} style={{ width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #17477f, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 34, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</button>
   );
 
   const bigBtn = (label: string, icon: React.ReactNode, onClick: () => void, active = false) => (
-    <button onClick={onClick} title={label} style={{ width: 84, height: 56, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+    <button onClick={onClick} title={label} style={{ width: 84, height: 56, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #17477f, #1f1408)', color: active ? '#1a1410' : '#ffe07a', cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
       {icon}
     </button>
   );
@@ -865,15 +865,15 @@ export function GameBottomPanel({
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                 <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{selectedRegion + 1}</div>
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <button onClick={() => onPickRegion(Math.max(0, selectedRegion - 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
-                  <button onClick={() => onPickRegion(Math.min(totalRegions - 1, selectedRegion + 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
+                  <button onClick={() => onPickRegion(Math.max(0, selectedRegion - 1))} style={{ width: 22, height: 12, background: '#17477f', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
+                  <button onClick={() => onPickRegion(Math.min(totalRegions - 1, selectedRegion + 1))} style={{ width: 22, height: 12, background: '#17477f', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                 <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{(selectedRegion % 9) + 1}</div>
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <button onClick={() => onPickRegion(Math.max(0, selectedRegion - 9))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
-                  <button onClick={() => onPickRegion(Math.min(totalRegions - 1, selectedRegion + 9))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
+                  <button onClick={() => onPickRegion(Math.max(0, selectedRegion - 9))} style={{ width: 22, height: 12, background: '#17477f', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
+                  <button onClick={() => onPickRegion(Math.min(totalRegions - 1, selectedRegion + 9))} style={{ width: 22, height: 12, background: '#17477f', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
                 </div>
               </div>
               <div style={{ width: 58, height: 58, borderRadius: '50%', border: '2px solid #c9a227', background: 'radial-gradient(circle at 30% 30%, #6a7a4a, #2a3a1a)', position: 'relative', boxShadow: 'inset 0 0 12px rgba(0,0,0,0.6)' }}>
@@ -900,12 +900,12 @@ export function GameBottomPanel({
       </div>
 
            {isAdmin && (
-        <button onClick={() => onNav('ratings')} title="Админ" style={{ position: 'absolute', left: 14, bottom: 12, width: 54, height: 54, borderRadius: 10, border: '2px solid #c9a227', background: 'linear-gradient(180deg, #3a2a18, #1f1408)', cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+        <button onClick={() => onNav('ratings')} title="Админ" style={{ position: 'absolute', left: 14, bottom: 12, width: 54, height: 54, borderRadius: 10, border: '2px solid #c9a227', background: 'linear-gradient(180deg, #17477f, #1f1408)', cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
           {imgIcon(iconBtnAdmin, 'Админ', 48)}
         </button>
       )}
 
-      <div title="Время сервера" style={{ position: 'absolute', left: 78, bottom: 16, padding: '8px 14px', background: 'linear-gradient(180deg, #3a2414 0%, #1a0e06 100%)', border: '2px solid #c9a227', borderRadius: 8, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.65)', color: '#ffe07a', fontFamily: 'Georgia, serif', fontSize: 15, fontWeight: 700, letterSpacing: '0.03em', textShadow: '0 1px 3px rgba(0,0,0,0.95)', whiteSpace: 'nowrap', zIndex: 310, pointerEvents: 'none' }}>
+      <div title="Время сервера" style={{ position: 'absolute', left: 78, bottom: 16, padding: '8px 14px', background: 'linear-gradient(180deg, #17477f 0%, #07172f 100%)', border: '2px solid #c9a227', borderRadius: 8, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.65)', color: '#ffe07a', fontFamily: 'Georgia, serif', fontSize: 15, fontWeight: 700, letterSpacing: '0.03em', textShadow: '0 1px 3px rgba(0,0,0,0.95)', whiteSpace: 'nowrap', zIndex: 310, pointerEvents: 'none' }}>
         {formatClock(Date.now() + SERVER_CLOCK_OFFSET)}
       </div>
 
@@ -1111,7 +1111,7 @@ function BuildingRadialMenu({
           bottom: -22,
           left: '50%',
           transform: 'translateX(-50%)',
-          background: 'rgba(20,14,8,0.92)',
+          background: 'rgba(4,17,40,0.95)',
           border: '2px solid #c9a227',
           borderRadius: 8,
           padding: '2px 10px',
@@ -1224,7 +1224,7 @@ export function ArmyBar({ army }: { army: Army[] }) {
           justifyContent: 'center',
           gap: 6,
           padding: '6px 10px',
-          background: 'linear-gradient(180deg, #3a2414 0%, #1a0e06 100%)',
+          background: 'linear-gradient(180deg, #17477f 0%, #07172f 100%)',
           border: '2px solid #c9a227',
           borderRadius: 14,
           boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 6px 20px rgba(0,0,0,0.75)',
@@ -1310,7 +1310,7 @@ export function ArmyBar({ army }: { army: Army[] }) {
               height: 30,
               borderRadius: 6,
               border: '1.5px solid #c9a227',
-              background: 'linear-gradient(180deg, #4a2a1a, #1e0e06)',
+              background: 'linear-gradient(180deg, #17477f, #07172f)',
               color: '#ffe07a',
               cursor: 'pointer',
               display: 'flex',
@@ -1330,7 +1330,7 @@ export function ArmyBar({ army }: { army: Army[] }) {
               height: 30,
               borderRadius: 6,
               border: '1.5px solid #c9a227',
-              background: 'linear-gradient(180deg, #4a2a1a, #1e0e06)',
+              background: 'linear-gradient(180deg, #17477f, #07172f)',
               color: '#ffe07a',
               cursor: 'pointer',
               display: 'flex',
@@ -1358,7 +1358,7 @@ export function ArmyBar({ army }: { army: Army[] }) {
             onClick={(e) => e.stopPropagation()}
             style={{
               width: 'min(360px, 92vw)',
-              background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+              background: 'linear-gradient(180deg, rgba(9,39,78,0.98), rgba(3,15,36,0.99))',
               border: '2px solid #c9a227',
               borderRadius: 12,
               padding: '16px 18px',
@@ -1658,7 +1658,7 @@ function GraphicBottomPanel({
             top: '-18px',
             left: '50%',
             transform: 'translateX(-50%)',
-            background: isSelected ? '#ff9a3c' : 'rgba(20,14,8,0.95)',
+            background: isSelected ? '#ff9a3c' : 'rgba(4,17,40,0.97)',
             color: isSelected ? '#1a1410' : '#ffe07a',
             border: '1px solid #c9a227',
             borderRadius: 4,
@@ -1688,7 +1688,7 @@ function GraphicBottomPanel({
 
   const smallBtn: React.CSSProperties = {
     padding: '5px 10px',
-    background: '#3a2a18',
+    background: '#17477f',
     color: '#ffe07a',
     border: '1px solid #c9a227',
     borderRadius: 6,
@@ -1727,7 +1727,7 @@ function GraphicBottomPanel({
           top: unitHover.y,
           transform: 'translate(-50%, -100%)',
           zIndex: 999999,
-          background: 'rgba(18,14,10,0.97)',
+          background: 'rgba(3,15,36,0.97)',
           border: '2px solid #c9a227',
           borderRadius: 8,
           padding: '8px 12px',
@@ -1798,7 +1798,7 @@ function GraphicBottomPanel({
           bottom: 0,
           height: 'clamp(200px, 26vh, 290px)',
           zIndex: 305,
-          background: 'linear-gradient(180deg, rgba(18,13,8,0) 0%, rgba(18,13,8,0.9) 30%, #120d08 100%)',
+          background: 'linear-gradient(180deg, rgba(18,13,8,0) 0%, rgba(18,13,8,0.9) 30%, #07172f 100%)',
           pointerEvents: 'none',
         }}
       />
@@ -2351,7 +2351,7 @@ function GraphicBottomPanel({
               left: 16,
               bottom: 270,
               zIndex: 320,
-              background: 'rgba(20,14,8,0.9)',
+              background: 'rgba(4,17,40,0.94)',
               border: '2px solid #c9a227',
               borderRadius: 10,
               padding: 8,
@@ -2382,7 +2382,7 @@ function GraphicBottomPanel({
             onClick={(e) => e.stopPropagation()}
             style={{
               width: 'min(340px, 92vw)',
-              background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+              background: 'linear-gradient(180deg, rgba(9,39,78,0.98), rgba(3,15,36,0.99))',
               border: '2px solid #c9a227',
               borderRadius: 12,
               padding: '16px 18px',
@@ -2405,7 +2405,7 @@ function GraphicBottomPanel({
               }}
               style={{
                 padding: '10px 14px',
-                background: thEditorMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#2a1d10',
+                background: thEditorMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#102f59',
                 color: thEditorMode ? '#1a1410' : '#ffe07a',
                 border: '1px solid #c9a227',
                 borderRadius: 8,
@@ -2428,7 +2428,7 @@ function GraphicBottomPanel({
               }}
               style={{
                 padding: '10px 14px',
-                background: gridEditorMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#2a1d10',
+                background: gridEditorMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#102f59',
                 color: gridEditorMode ? '#1a1410' : '#ffe07a',
                 border: '1px solid #c9a227',
                 borderRadius: 8,
@@ -2452,7 +2452,7 @@ function GraphicBottomPanel({
               }}
               style={{
                 padding: '10px 14px',
-                background: tileMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#2a1d10',
+                background: tileMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#102f59',
                 color: tileMode ? '#1a1410' : '#ffe07a',
                 border: '1px solid #c9a227',
                 borderRadius: 8,
@@ -2476,7 +2476,7 @@ function GraphicBottomPanel({
               }}
               style={{
                 padding: '10px 14px',
-                background: wallEditorMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#2a1d10',
+                background: wallEditorMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#102f59',
                 color: wallEditorMode ? '#1a1410' : '#ffe07a',
                 border: '1px solid #c9a227',
                 borderRadius: 8,
@@ -2498,7 +2498,7 @@ function GraphicBottomPanel({
               }}
               style={{
                 padding: '10px 14px',
-                background: '#2a1d10',
+                background: '#102f59',
                 color: '#ff9a3c',
                 border: '1px solid #ff9a3c',
                 borderRadius: 8,
@@ -2517,7 +2517,7 @@ function GraphicBottomPanel({
               style={{
                 marginTop: 4,
                 padding: '8px 0',
-                background: 'rgba(60,40,20,0.8)',
+                background: 'rgba(12,48,88,0.86)',
                 color: '#e8c547',
                 border: '1px solid #c9a227',
                 borderRadius: 8,
@@ -2542,7 +2542,7 @@ function GraphicBottomPanel({
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 9990,
-            background: 'rgba(20,14,8,0.96)',
+            background: 'rgba(4,17,40,0.97)',
             border: '2px solid #ff9a3c',
             borderRadius: 12,
             padding: '10px 14px',
@@ -2644,7 +2644,7 @@ function GraphicBottomPanel({
             onClick={(e) => e.stopPropagation()}
             style={{
               width: 'min(560px, 94vw)',
-              background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+              background: 'linear-gradient(180deg, rgba(9,39,78,0.98), rgba(3,15,36,0.99))',
               border: '2px solid #c9a227',
               borderRadius: 12,
               padding: '16px 18px',
@@ -2708,7 +2708,7 @@ function GraphicBottomPanel({
             onClick={(e) => e.stopPropagation()}
             style={{
               width: 'min(360px, 92vw)',
-              background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+              background: 'linear-gradient(180deg, rgba(9,39,78,0.98), rgba(3,15,36,0.99))',
               border: '2px solid #c9a227',
               borderRadius: 12,
               padding: '16px 18px',
@@ -2793,7 +2793,7 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
       height: SLOT,
       borderRadius: 8,
       border: '2px solid #c9a227',
-      background: 'linear-gradient(180deg, #2a1d10 0%, #0f0a06 100%)',
+      background: 'linear-gradient(180deg, #123b70 0%, #07172f 100%)',
       boxShadow: 'inset 0 0 10px rgba(0,0,0,0.9), 0 2px 6px rgba(0,0,0,0.6)',
       overflow: 'hidden',
       flexShrink: 0,
@@ -2825,7 +2825,7 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
         width: SLOT,
         height: 26,
         background: disabled
-          ? '#2a1d10'
+          ? '#102f59'
           : (dir === 'down'
               ? 'linear-gradient(180deg, #ffe08a, #b8860b)'
               : 'linear-gradient(180deg, #8fd18f, #4a7fb8)'),
@@ -2858,7 +2858,7 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
           left: '50%',
           transform: 'translateX(-50%)',
           width: 'min(730px, 96vw)',
-          background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+          background: 'linear-gradient(180deg, rgba(9,39,78,0.98), rgba(3,15,36,0.99))',
           border: '2px solid #c9a227',
           borderRadius: 14,
           padding: '14px 16px',
@@ -3622,7 +3622,7 @@ useEffect(() => {
 
   if (!state) {
     return (
-      <div style={{ position: 'fixed', inset: 0, background: '#120d08', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#e8c547', fontFamily: 'Georgia, serif', fontSize: 20 }}>Загрузка...</div>
+      <div style={{ position: 'fixed', inset: 0, background: '#07172f', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#e8c547', fontFamily: 'Georgia, serif', fontSize: 20 }}>Загрузка...</div>
     );
   }
 
@@ -3644,19 +3644,13 @@ useEffect(() => {
   const resColor = (value: number, limit: number) => (limit > 0 && value >= limit) ? '#ff5a4a' : '#7dff8a';
 
   return (
-          <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
+          <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#07172f' }}>
         <style>{`
-          div[style*="frame-eagle"] {
-            box-shadow: none !important;
-            background-color: transparent !important;
-            border: none !important;
-            color: #000000 !important;
-            text-shadow: 0 0 8px rgba(255,255,255,1), 0 0 3px #ffffff, 0 1px 1px rgba(255,255,255,0.9) !important;
-          }
-          div[style*="frame-eagle"] *:not(button):not(button *):not(input) {
-            color: #000000 !important;
-            text-shadow: 0 0 8px rgba(255,255,255,1), 0 0 3px #ffffff, 0 1px 1px rgba(255,255,255,0.9) !important;
-          }
+          /* Единая палитра «Светлой Короны»: светлый текст на глубоких синих панелях. */
+          input, select, textarea { color: #fff4d6; }
+          input::placeholder, textarea::placeholder { color: #b8cce8; opacity: 1; }
+          button { text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+          [role="dialog"] { color: #fff4df; }
         `}</style>
       {view !== 'map' && (
         <div style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px 10px', gap: 6, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderBottom: '2px solid #c9a227', boxShadow: '0 4px 16px rgba(0,0,0,0.6)', height: 24, boxSizing: 'border-box', overflow: 'hidden' }}>
@@ -3693,13 +3687,13 @@ useEffect(() => {
       )}
 
       {thEditorMode && view === 'city' && (
-        <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
+        <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(4,17,40,0.95)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
           🏰 Редактор ратуши: тащи её мышкой, меняй размер кнопками
         </div>
       )}
 
       {gridEditorMode && view === 'city' && (
-        <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#7ec8e3', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(126,200,227,0.5)' }}>
+        <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(4,17,40,0.95)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#7ec8e3', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(126,200,227,0.5)' }}>
           ▦ Редактор сетки: тащи гекс мышкой, крути и меняй размер
         </div>
       )}
@@ -3754,7 +3748,7 @@ useEffect(() => {
           })}
           {wallObjects.filter(o => o.type === 'gate').map(g => (
             (gateState === 'closing' || gateState === 'opening') && (
-              <div key={`gate-timer-${g.id}`} style={{ position: 'absolute', left: g.x, top: g.y - WALL_SIZE / 2 - 12, transform: 'translate(-50%, -50%)', background: 'rgba(20,14,8,0.9)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 11, fontWeight: 700, color: '#ffe07a', fontFamily: 'Georgia, serif', whiteSpace: 'nowrap', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
+              <div key={`gate-timer-${g.id}`} style={{ position: 'absolute', left: g.x, top: g.y - WALL_SIZE / 2 - 12, transform: 'translate(-50%, -50%)', background: 'rgba(4,17,40,0.94)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 11, fontWeight: 700, color: '#ffe07a', fontFamily: 'Georgia, serif', whiteSpace: 'nowrap', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
                 {formatTime(Math.max(0, (gateEndTime || 0) - now))}
               </div>
             )
@@ -3804,7 +3798,7 @@ useEffect(() => {
             ];
 
                                                                         return (
-                            <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#1a1208' }}>
+                            <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#07172f' }}>
                             <div
                 style={{
                 position: 'absolute',
@@ -4270,7 +4264,7 @@ useEffect(() => {
 onClick={(e) => e.stopPropagation()}
 style={{
 width: 'min(540px, 94vw)',
-background: `url(${frameEagleImg}) center/115% 140% no-repeat`,
+background: `url(${frameRoyalImg}) center/100% 100% no-repeat`,
 border: 'none',
 borderRadius: 0,
 padding: '32px 30px',
@@ -4364,7 +4358,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
             const info = BUILDING_NAMES[demolishConfirm.type];
             return createPortal(
               <div onClick={() => setDemolishConfirm(null)} style={{ position: 'fixed', inset: 0, zIndex: 999999, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-                <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(540px, 92vw)', background: `url(${frameEagleImg}) center/115% 140% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', boxShadow: '0 12px 40px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(540px, 92vw)', background: `url(${frameRoyalImg}) center/100% 100% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', boxShadow: '0 12px 40px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 14 }}>
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
                     <div style={{ fontSize: 16, fontWeight: 700, color: '#ffb0a0' }}>🗑 Снести здание?</div>
@@ -4415,7 +4409,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                 {army.map(a => {
                   const info = UNIT_NAMES[a.unit_type];
                   return (
-                    <div key={a.id} style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
+                    <div key={a.id} style={{ background: 'rgba(5,25,55,0.94)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                         <div style={{ fontSize: 28 }}>{info.icon}</div>
                         <div>
@@ -4440,17 +4434,17 @@ display: 'flex', flexDirection: 'column', gap: 12,
             {/* Старая нижняя панель удалена — используется новая GraphicBottomPanel */}
 
       {thEditorMode && view === 'city' && (
-        <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 170 }}>
+        <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(4,17,40,0.95)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 170 }}>
           <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Ратуша</div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => setThX(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
-            <button onClick={() => setThY(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↑</button>
-            <button onClick={() => setThY(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↓</button>
-            <button onClick={() => setThX(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>→</button>
+            <button onClick={() => setThX(v => v - 10)} style={{ width: 32, height: 28, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
+            <button onClick={() => setThY(v => v - 10)} style={{ width: 32, height: 28, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↑</button>
+            <button onClick={() => setThY(v => v + 10)} style={{ width: 32, height: 28, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↓</button>
+            <button onClick={() => setThX(v => v + 10)} style={{ width: 32, height: 28, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>→</button>
           </div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => setThSize(v => Math.max(80, v - 10))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>－</button>
-            <button onClick={() => setThSize(v => Math.min(500, v + 10))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>＋</button>
+            <button onClick={() => setThSize(v => Math.max(80, v - 10))} style={{ flex: 1, padding: '4px 0', background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>－</button>
+            <button onClick={() => setThSize(v => Math.min(500, v + 10))} style={{ flex: 1, padding: '4px 0', background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>＋</button>
           </div>
           <button onClick={() => { setThX(0); setThY(0); setThSize(280); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сброс</button>
           <div style={{ background: '#0e1a14', borderRadius: 6, padding: 6, fontSize: 10, color: '#a8d8b8', userSelect: 'all', lineHeight: 1.5 }}>
@@ -4461,14 +4455,14 @@ display: 'flex', flexDirection: 'column', gap: 12,
       )}
 
             {wallEditorMode && view === 'city' && (
-        <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 200 }}>
+        <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(4,17,40,0.95)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 200 }}>
           <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>🧱 Редактор стен</div>
           <div style={{ fontSize: 11, color: '#a89878', textAlign: 'center' }}>Тащи мышкой. Клик — выбрать.</div>
           {selectedWallId !== null ? (
             <>
               <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-                <button onClick={() => setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: o.angle - 15 } : o))} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700, fontSize: 16 }} title="Повернуть влево">↺</button>
-                <button onClick={() => setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: o.angle + 15 } : o))} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700, fontSize: 16 }} title="Повернуть вправо">↻</button>
+                <button onClick={() => setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: o.angle - 15 } : o))} style={{ flex: 1, padding: '6px 0', background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700, fontSize: 16 }} title="Повернуть влево">↺</button>
+                <button onClick={() => setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: o.angle + 15 } : o))} style={{ flex: 1, padding: '6px 0', background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700, fontSize: 16 }} title="Повернуть вправо">↻</button>
               </div>
               <button onClick={() => { setWallObjects(prev => prev.filter(o => o.id !== selectedWallId)); setSelectedWallId(null); }} style={{ padding: '6px 0', background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Удалить выбранный</button>
             </>
@@ -4487,11 +4481,11 @@ display: 'flex', flexDirection: 'column', gap: 12,
       )}
 
       {gridEditorMode && view === 'city' && (
-        <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#7ec8e3', fontFamily: 'Georgia, serif', minWidth: 170 }}>
+        <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(4,17,40,0.95)', border: '2px solid #7ec8e3', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#7ec8e3', fontFamily: 'Georgia, serif', minWidth: 170 }}>
           <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Размер всех гексов</div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => scaleAllHexes(-4)} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Все －</button>
-            <button onClick={() => scaleAllHexes(4)} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Все ＋</button>
+            <button onClick={() => scaleAllHexes(-4)} style={{ flex: 1, padding: '6px 0', background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Все －</button>
+            <button onClick={() => scaleAllHexes(4)} style={{ flex: 1, padding: '6px 0', background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Все ＋</button>
           </div>
           <div style={{ background: '#0e1a14', borderRadius: 6, padding: 6, fontSize: 10, color: '#a8d8b8', textAlign: 'center' }}>
             Размер по умолчанию: {defaultHexSize}px
@@ -4503,14 +4497,14 @@ display: 'flex', flexDirection: 'column', gap: 12,
       {gridEditorMode && selectedHexKey !== null && (() => {
         const edit = hexEdit[selectedHexKey] || { x: 0, y: 0, size: defaultHexSize, rot: 0 };
         return (
-          <div style={{ position: 'fixed', bottom: 110, left: '50%', transform: 'translateX(-50%)', zIndex: 200, background: 'rgba(20,14,8,0.95)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 0 20px rgba(126,200,227,0.5)', fontFamily: 'Georgia, serif', color: '#7ec8e3' }}>
+          <div style={{ position: 'fixed', bottom: 110, left: '50%', transform: 'translateX(-50%)', zIndex: 200, background: 'rgba(4,17,40,0.97)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 0 20px rgba(126,200,227,0.5)', fontFamily: 'Georgia, serif', color: '#7ec8e3' }}>
             <span style={{ fontSize: 12, marginRight: 4 }}>Гекс:</span>
-            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, size: Math.max(24, edit.size - 4) } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Меньше">－</button>
-            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, size: Math.min(220, edit.size + 4) } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Больше">＋</button>
-            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, rot: edit.rot - 15 } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть влево">↺</button>
-            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, rot: edit.rot + 15 } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть вправо">↻</button>
+            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, size: Math.max(24, edit.size - 4) } }))} style={{ width: 36, height: 36, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Меньше">－</button>
+            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, size: Math.min(220, edit.size + 4) } }))} style={{ width: 36, height: 36, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Больше">＋</button>
+            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, rot: edit.rot - 15 } }))} style={{ width: 36, height: 36, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть влево">↺</button>
+            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, rot: edit.rot + 15 } }))} style={{ width: 36, height: 36, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть вправо">↻</button>
             <button onClick={() => { setHexEdit(prev => { const c = { ...prev }; delete c[selectedHexKey]; return c; }); setSelectedHexKey(null); }} style={{ width: 36, height: 36, background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontSize: 14 }} title="Сбросить гекс">⭮</button>
-            <button onClick={() => setSelectedHexKey(null)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Снять выделение">✕</button>
+            <button onClick={() => setSelectedHexKey(null)} style={{ width: 36, height: 36, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Снять выделение">✕</button>
           </div>
         );
       })()}
@@ -4527,7 +4521,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
 
         return (
           <div onClick={() => setGateModal(false)} style={{ position: 'fixed', inset: 0, zIndex: 1500, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2a1f14, #14100a)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', maxWidth: 380, width: '90%', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.85)' }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #123b70, #07172f)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', maxWidth: 380, width: '90%', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.85)' }}>
               <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>{title}</h3>
               <p style={{ color: '#d8c8a8', fontSize: 13, lineHeight: 1.5, marginBottom: 16 }}>{text}</p>
               {!isCounting && (
@@ -4597,7 +4591,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
 
         return (
           <div onClick={() => { setModalHex(null); setBuildHoverKey(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/115% 140% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', width: 'min(960px, 94vw)', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameRoyalImg}) center/100% 100% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', width: 'min(960px, 94vw)', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 12 }}>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <h3 style={{ color: '#ffe07a', fontSize: 18 }}>Построить здание</h3>
@@ -4615,7 +4609,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                       padding: '6px 12px',
                       borderRadius: 8,
                       border: buildModalTab === t.key ? '1px solid #e8c547' : '1px solid #4a3a26',
-                      background: buildModalTab === t.key ? 'linear-gradient(180deg, #e8d08a, #b8963b)' : '#2a1d10',
+                      background: buildModalTab === t.key ? 'linear-gradient(180deg, #e8d08a, #b8963b)' : '#102f59',
                       color: buildModalTab === t.key ? '#1a1410' : '#e8d0a0',
                       fontFamily: 'Georgia, serif',
                       fontSize: 12,
@@ -4747,7 +4741,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                       }}
                       style={{
                         padding: '8px 22px',
-                        background: canBuild ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#3a2a18',
+                        background: canBuild ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#17477f',
                         color: canBuild ? '#1a1410' : '#8a7a5a',
                         border: '2px solid #c9a227',
                         borderRadius: 8,
@@ -4764,7 +4758,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                       onClick={() => { setModalHex(null); setBuildHoverKey(null); }}
                       style={{
                         padding: '8px 22px',
-                        background: '#3a2a18',
+                        background: '#17477f',
                         color: '#ffe07a',
                         border: '2px solid #c9a227',
                         borderRadius: 8,
@@ -4789,7 +4783,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                   top: buildHoverPos.top,
                   width: 260,
                   zIndex: 2000,
-                  background: 'rgba(18,14,10,0.97)',
+                  background: 'rgba(3,15,36,0.97)',
                   border: '1px solid #9a8a6a',
                   borderRadius: 8,
                   padding: '8px 10px',
@@ -4823,7 +4817,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
         const info = BUILDING_NAMES[upgradeModalType];
         return (
           <div onClick={() => setUpgradeModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/115% 140% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', width: 'min(500px, 92vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.9)' }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameRoyalImg}) center/100% 100% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', width: 'min(500px, 92vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.9)' }}>
               <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 8 }}>Улучшить «{info.name}»?</h3>
               <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>{info.desc}</p>
               <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
@@ -4901,7 +4895,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
 
               return (
                 <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                 <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/100% 100% no-repeat`, border: 'none', borderRadius: 0, padding: '68px 54px 58px', width: 'min(1040px, 96vw)', maxHeight: '92vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 12, color: '#ffffff', fontFamily: 'Georgia, serif', textShadow: '0 1px 3px rgba(0,0,0,1)' }}>
+                 <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameRoyalImg}) center/100% 100% no-repeat`, border: 'none', borderRadius: 0, padding: '68px 54px 58px', width: 'min(1040px, 96vw)', maxHeight: '92vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 12, color: '#ffffff', fontFamily: 'Georgia, serif', textShadow: '0 1px 3px rgba(0,0,0,1)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
                       <div style={{ width: 28 }} />
                       <h3 style={{ color: '#ffe07a', fontSize: 20, textAlign: 'center', margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
@@ -4991,7 +4985,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
 
                         return (
               <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/115% 140% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', width: 'min(540px, 92vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.9)' }}>
+                <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameRoyalImg}) center/100% 100% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', width: 'min(540px, 92vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.9)' }}>
                   <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 6 }}>{info.name} · ур. {lvl}</h3>
                   <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 8 }}>{info.desc}</p>
                   <p style={{ color: '#7ec8e3', fontSize: 12, marginBottom: 14 }}>Эффект: {getBuildingOutputText(enterModalType, lvl)}</p>
@@ -5045,24 +5039,24 @@ display: 'flex', flexDirection: 'column', gap: 12,
             );
           })()}
             {tileMode && (
-        <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 600, background: 'rgba(20,14,8,0.95)', border: '2px solid #c9a227', borderRadius: 10, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'Georgia, serif', color: '#ffe07a', boxShadow: '0 0 20px rgba(255,224,122,0.4)', flexWrap: 'wrap' }}>
+        <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 600, background: 'rgba(4,17,40,0.97)', border: '2px solid #c9a227', borderRadius: 10, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'Georgia, serif', color: '#ffe07a', boxShadow: '0 0 20px rgba(255,224,122,0.4)', flexWrap: 'wrap' }}>
           <span style={{ fontSize: 12, fontWeight: 700 }}>Стена: {Math.round(wallZoom * 100)}%</span>
-          <button onClick={() => setWallZoom(z => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Уменьшить стену">−</button>
-          <button onClick={() => setWallZoom(z => Math.min(2.0, Math.round((z + 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Увеличить стену">+</button>
+          <button onClick={() => setWallZoom(z => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Уменьшить стену">−</button>
+          <button onClick={() => setWallZoom(z => Math.min(2.0, Math.round((z + 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Увеличить стену">+</button>
 
           <span style={{ width: 1, height: 24, background: '#5c4522', margin: '0 4px' }} />
 
           <span style={{ fontSize: 12, fontWeight: 700 }}>Фон: {Math.round(bgZoom * 100)}%</span>
-          <button onClick={() => setBgZoom(z => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Уменьшить фон">−</button>
-          <button onClick={() => setBgZoom(z => Math.min(2.0, Math.round((z + 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Увеличить фон">+</button>
+          <button onClick={() => setBgZoom(z => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Уменьшить фон">−</button>
+          <button onClick={() => setBgZoom(z => Math.min(2.0, Math.round((z + 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Увеличить фон">+</button>
 
           <span style={{ width: 1, height: 24, background: '#5c4522', margin: '0 4px' }} />
 
           <span style={{ fontSize: 12, fontWeight: 700 }}>Двигать стену:</span>
-          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, x: o.x - 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>←</button>
-          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, x: o.x + 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>→</button>
-          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, y: o.y - 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↑</button>
-          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, y: o.y + 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↓</button>
+          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, x: o.x - 10 })))} style={{ width: 34, height: 28, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>←</button>
+          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, x: o.x + 10 })))} style={{ width: 34, height: 28, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>→</button>
+          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, y: o.y - 10 })))} style={{ width: 34, height: 28, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↑</button>
+          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, y: o.y + 10 })))} style={{ width: 34, height: 28, background: '#17477f', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↓</button>
 
           <button onClick={() => setTileMode(false)} style={{ marginLeft: 6, padding: '6px 14px', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>Готово</button>
         </div>
