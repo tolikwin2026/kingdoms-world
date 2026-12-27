@@ -472,12 +472,12 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.6) 65%, rgba(0,0,0,0.9) 100%)', pointerEvents: 'none' }} />
 
       <div style={{ position: 'absolute', top: '6%', left: '50%', transform: 'translateX(-50%)', padding: '10px 32px', borderRadius: 40, background: 'rgba(20, 35, 20, 0.85)', border: '2px solid #6ba368', boxShadow: '0 0 30px rgba(107,163,104,0.6)', textAlign: 'center', backdropFilter: 'blur(4px)', zIndex: 10 }}>
-        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#8fd18f', fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>Мир королевств</div>
+        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#8fd18f', fontWeight: 700ight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>Мир королевств</div>
         <div style={{ marginTop: 2, fontSize: 10, letterSpacing: '0.35em', color: '#7ec8e3' }}>ЛЕГЕНДА НАЧИНАЕТСЯ ЗДЕСЬ</div>
       </div>
 
       <form onSubmit={handleSubmit} style={{ position: 'absolute', bottom: '4%', left: '50%', transform: 'translateX(-50%)', width: 'min(420px, 92vw)', background: 'linear-gradient(180deg, rgba(20,30,20,0.95), rgba(10,18,15,0.98))', border: '2px solid #6ba368', borderRadius: 14, padding: '16px 20px', boxShadow: '0 12px 40px rgba(0,0,0,0.85), 0 0 30px rgba(107,163,104,0.3)', display: 'flex', flexDirection: 'column', gap: 8, zIndex: 10 }}>
-        <div style={{ textAlign: 'center', fontSize: 15, color: '#7ec8e3', letterSpacing: '0.1em', fontWeight: 700 }}>{isRegister ? 'Регистрация' : 'Вход в королевство'}</div>
+        <div style={{ textAlign: 'center', fontSize: 15, color: '#7ec8e3', letterSpacing: '0.1em', fontWeight: 700ight: 700 }}>{isRegister ? 'Регистрация' : 'Вход в королевство'}</div>
 
         {error && (<div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 11, color: '#ffb0a0', textAlign: 'center' }}>{error}</div>)}
 
@@ -497,7 +497,7 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
           <span style={{ color: '#7ec8e3', cursor: 'pointer', textDecoration: 'underline' }} onClick={() => alert('Обратитесь к администратору для восстановления пароля.')}>Забыли пароль?</span>
         </div>
 
-        <button type="submit" disabled={loading} style={{ marginTop: 4, padding: '10px 0', fontSize: 14, letterSpacing: '0.1em', fontFamily: 'Georgia, serif', fontWeight: 700, background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 8, cursor: loading ? 'wait' : 'pointer', boxShadow: '0 4px 16px rgba(107,163,104,0.5)', opacity: loading ? 0.7 : 1 }}>{loading ? '...' : (isRegister ? '⚔ ЗАРЕГИСТРИРОВАТЬСЯ ⚔' : '⚔ ВОЙТИ ⚔')}</button>
+        <button type="submit" disabled={loading} style={{ marginTop: 4, padding: '10px 0', fontSize: 14, letterSpacing: '0.1em', fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 8, cursor: loading ? 'wait' : 'pointer', boxShadow: '0 4px 16px rgba(107,163,104,0.5)', opacity: loading ? 0.7 : 1 }}>{loading ? '...' : (isRegister ? '⚔ ЗАРЕГИСТРИРОВАТЬСЯ ⚔' : '⚔ ВОЙТИ ⚔')}</button>
 
         <div style={{ textAlign: 'center', fontSize: 11, color: '#8fa898' }}>
           {isRegister ? 'Уже есть аккаунт?' : 'Нет аккаунта?'}{' '}
@@ -540,7 +540,7 @@ function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number,
       <button onClick={onLogout} style={{ position: 'absolute', top: 16, right: 16, zIndex: 20, padding: '8px 16px', background: 'rgba(184,74,58,0.3)', border: '1px solid #b84a3a', borderRadius: 10, color: '#ffb0a0', fontFamily: 'Georgia, serif', fontSize: 12, cursor: 'pointer' }}>Выйти</button>
 
       <div style={{ position: 'absolute', top: '5%', left: '50%', transform: 'translateX(-50%)', padding: '10px 32px', borderRadius: 40, background: 'rgba(20, 35, 20, 0.85)', border: '2px solid #6ba368', boxShadow: '0 0 30px rgba(107,163,104,0.6)', textAlign: 'center', backdropFilter: 'blur(4px)', zIndex: 10 }}>
-        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#8fd18f', fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>Выбор королевства</div>
+        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#8fd18f', fontWeight: 700ight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>Выбор королевства</div>
       </div>
 
       <div style={{ position: 'relative', zIndex: 10, width: 'min(760px, 94vw)', background: 'linear-gradient(180deg, rgba(20,30,20,0.95), rgba(10,18,15,0.98))', border: '3px solid #6ba368', borderRadius: 16, padding: '20px 24px', boxShadow: '0 20px 60px rgba(0,0,0,0.85), 0 0 40px rgba(107,163,104,0.3)', display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -551,8 +551,8 @@ function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number,
           return (
             <button key={w.id} type="button" onClick={() => setSelected(w.id)} style={{ padding: '14px 18px', background: active ? 'linear-gradient(180deg, rgba(143,209,143,0.25), rgba(74,127,184,0.25))' : 'rgba(14,26,20,0.7)', border: active ? '2px solid #7ec8e3' : '1px solid #4a7a5a', borderRadius: 12, cursor: 'pointer', color: active ? '#e8f6ff' : '#b8d0c0', fontFamily: 'Georgia, serif', textAlign: 'left', transition: 'all 0.25s ease', boxShadow: active ? '0 0 20px rgba(126,200,227,0.5)' : 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 16, fontWeight: 700, color: active ? '#8fd18f' : '#c8b898' }}>{w.name}</div>
-                <div style={{ fontSize: 12, color: '#e8c547', marginTop: 2, fontWeight: 700 }}>Тип: экономический</div>
+                <div style={{ fontSize: 16, fontWeight: 700ight: 700, color: active ? '#8fd18f' : '#c8b898' }}>{w.name}</div>
+                <div style={{ fontSize: 12, color: '#e8c547', marginTop: 2, fontWeight: 700ight: 700 }}>Тип: экономический</div>
                 <div style={{ fontSize: 11, color: '#a8d8b8', marginTop: 6, lineHeight: 1.5 }}>Больше награды за задания · Больше Цитаделей на карте · Цитадель слабее</div>
                 <div style={{ fontSize: 11, color: '#a8d8b8', marginTop: 4, lineHeight: 1.5 }}>Кристальная заводь: 30 кристаллов/час · Цитадель 6 ур.: 20 000–50 000 кристаллов · Аукцион: 10–150 кристаллов</div>
               </div>
@@ -561,7 +561,7 @@ function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number,
           );
         })}
 
-        <button onClick={handleContinue} disabled={!selected || loading} style={{ padding: '12px 0', fontSize: 15, letterSpacing: '0.12em', fontFamily: 'Georgia, serif', fontWeight: 700, background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 10, cursor: !selected || loading ? 'not-allowed' : 'pointer', boxShadow: '0 6px 24px rgba(107,163,104,0.5)', opacity: !selected || loading ? 0.6 : 1 }}>Продолжить →</button>
+        <button onClick={handleContinue} disabled={!selected || loading} style={{ padding: '12px 0', fontSize: 15, letterSpacing: '0.12em', fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 10, cursor: !selected || loading ? 'not-allowed' : 'pointer', boxShadow: '0 6px 24px rgba(107,163,104,0.5)', opacity: !selected || loading ? 0.6 : 1 }}>Продолжить →</button>
       </div>
     </div>
   );
@@ -601,7 +601,7 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.85) 100%)', pointerEvents: 'none' }} />
 
       <div style={{ position: 'absolute', top: '5%', left: '50%', transform: 'translateX(-50%)', padding: '10px 32px', borderRadius: 40, background: 'rgba(20, 35, 20, 0.85)', border: '2px solid #6ba368', boxShadow: '0 0 30px rgba(107,163,104,0.6)', textAlign: 'center', backdropFilter: 'blur(4px)', zIndex: 10 }}>
-        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#8fd18f', fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>Выбор расы</div>
+        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#8fd18f', fontWeight: 700ight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>Выбор расы</div>
         <div style={{ marginTop: 2, fontSize: 10, letterSpacing: '0.35em', color: '#7ec8e3' }}>КЕМ БУДЕТЕ ПРАВИТЬ?</div>
       </div>
 
@@ -613,7 +613,7 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
               <button key={rk} type="button" onClick={() => { playClick(); setSelected(rk); }} style={{ padding: 0, background: active ? 'linear-gradient(180deg, rgba(143,209,143,0.25), rgba(74,127,184,0.25))' : 'rgba(14,26,20,0.7)', border: active ? '2px solid #7ec8e3' : '1px solid #4a7a5a', borderRadius: 12, cursor: 'pointer', color: active ? '#e8f6ff' : '#b8d0c0', fontFamily: 'Georgia, serif', textAlign: 'center', transition: 'all 0.25s ease', transform: active ? 'scale(1.05)' : 'scale(1)', boxShadow: active ? '0 0 25px rgba(126,200,227,0.7)' : 'none', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ width: '100%', aspectRatio: '1', overflow: 'hidden' }}><img src={r.image} alt={r.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /></div>
                 <div style={{ padding: '6px 4px 8px' }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: active ? '#8fd18f' : '#c8b898' }}>{r.name}</div>
+                  <div style={{ fontSize: 14, fontWeight: 700ight: 700, color: active ? '#8fd18f' : '#c8b898' }}>{r.name}</div>
                   <div style={{ fontSize: 10, color: '#7ec8e3', marginTop: 2 }}>{r.bonus1}</div>
                   {r.bonus2 && <div style={{ fontSize: 10, color: '#7ec8e3' }}>{r.bonus2}</div>}
                 </div>
@@ -623,13 +623,13 @@ function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) =>
         </div>
 
         <div style={{ background: 'rgba(14,26,20,0.7)', border: '1px solid #4a7a5a', borderRadius: 10, padding: '10px 14px', textAlign: 'center', fontSize: 13, color: '#c8b898' }}>
-          <div><span style={{ color: '#8fd18f', fontWeight: 700 }}>{RACES[selected].name}</span> — {RACES[selected].desc}</div>
+          <div><span style={{ color: '#8fd18f', fontWeight: 700ight: 700 }}>{RACES[selected].name}</span> — {RACES[selected].desc}</div>
           <div style={{ marginTop: 6, fontSize: 12, color: '#7ec8e3' }}>Бонусы: {RACES[selected].bonus1}</div>
         </div>
 
         {error && (<div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 11, color: '#ffb0a0', textAlign: 'center' }}>{error}</div>)}
 
-        <button onClick={handlePlay} disabled={loading} style={{ padding: '12px 0', fontSize: 15, letterSpacing: '0.12em', fontFamily: 'Georgia, serif', fontWeight: 700, background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 10, cursor: loading ? 'wait' : 'pointer', boxShadow: '0 6px 24px rgba(107,163,104,0.5)', opacity: loading ? 0.7 : 1 }}>{loading ? '...' : '⚔ ИГРАТЬ ⚔'}</button>
+        <button onClick={handlePlay} disabled={loading} style={{ padding: '12px 0', fontSize: 15, letterSpacing: '0.12em', fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 10, cursor: loading ? 'wait' : 'pointer', boxShadow: '0 6px 24px rgba(107,163,104,0.5)', opacity: loading ? 0.7 : 1 }}>{loading ? '...' : '⚔ ИГРАТЬ ⚔'}</button>
       </div>
     </div>
   );
@@ -726,7 +726,7 @@ function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => voi
       {message && <div style={{ background: 'rgba(74,127,184,0.4)', border: '1px solid #7ec8e3', borderRadius: 8, padding: 8, color: '#a0d8ff', textAlign: 'center' }}>{message}</div>}
 
       <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
-        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700, marginBottom: 10 }}>📦 Выдать ресурсы</div>
+        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700ight: 700, marginBottom: 10 }}>📦 Выдать ресурсы</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <select value={resPlayerId} onChange={e => setResPlayerId(e.target.value ? Number(e.target.value) : '')} style={{ padding: 8, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }}>
             <option value="">— игрок —</option>
@@ -736,33 +736,33 @@ function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => voi
             {Object.keys(RESOURCE_NAMES).map(k => <option key={k} value={k}>{RESOURCE_NAMES[k]}</option>)}
           </select>
           <input type="number" value={resAmount} onChange={e => setResAmount(Number(e.target.value))} style={{ padding: 8, width: 100, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }} />
-          <button onClick={giveResources} disabled={loading} style={{ padding: '8px 16px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Выдать</button>
+          <button onClick={giveResources} disabled={loading} style={{ padding: '8px 16px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, cursor: 'pointer' }}>Выдать</button>
         </div>
       </div>
 
       <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
-        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700, marginBottom: 10 }}>💎 Выдать кристаллы</div>
+        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700ight: 700, marginBottom: 10 }}>💎 Выдать кристаллы</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <select value={cryPlayerId} onChange={e => setCryPlayerId(e.target.value ? Number(e.target.value) : '')} style={{ padding: 8, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }}>
             <option value="">— игрок —</option>
             {players.map(p => <option key={p.id} value={p.id}>#{p.id} {p.username}</option>)}
           </select>
           <input type="number" value={cryAmount} onChange={e => setCryAmount(Number(e.target.value))} style={{ padding: 8, width: 100, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }} />
-          <button onClick={giveCrystals} disabled={loading} style={{ padding: '8px 16px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Выдать</button>
+          <button onClick={giveCrystals} disabled={loading} style={{ padding: '8px 16px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, cursor: 'pointer' }}>Выдать</button>
         </div>
       </div>
 
       <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #b84a3a', borderRadius: 12, padding: 14 }}>
-        <div style={{ fontSize: 15, color: '#ffb0a0', fontWeight: 700, marginBottom: 10 }}>🧹 Обслуживание</div>
+        <div style={{ fontSize: 15, color: '#ffb0a0', fontWeight: 700ight: 700, marginBottom: 10 }}>🧹 Обслуживание</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <button onClick={clearBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Очистить все здания (кроме ратуши)</button>
-          <button onClick={cleanupOrphans} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #c9a227, #8a6d1a)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Удалить мусорные здания</button>
-          <button onClick={finishAllBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #ffd24a, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>⚡ Завершить все стройки</button>
+          <button onClick={clearBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Очистить все здания (кроме ратуши)</button>
+          <button onClick={cleanupOrphans} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #c9a227, #8a6d1a)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Удалить мусорные здания</button>
+          <button onClick={finishAllBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #ffd24a, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>⚡ Завершить все стройки</button>
         </div>
       </div>
 
       <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
-        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700, marginBottom: 10 }}>📜 Игроки ({players.length})</div>
+        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700ight: 700, marginBottom: 10 }}>📜 Игроки ({players.length})</div>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
@@ -863,24 +863,24 @@ export function GameBottomPanel({
             <MiniMap selectedRegion={selectedRegion} ownRegion={ownRegion} onPick={onPickRegion} cellSize={30} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{selectedRegion + 1}</div>
+                <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700ight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{selectedRegion + 1}</div>
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   <button onClick={() => onPickRegion(Math.max(0, selectedRegion - 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
                   <button onClick={() => onPickRegion(Math.min(totalRegions - 1, selectedRegion + 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{(selectedRegion % 9) + 1}</div>
+                <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700ight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{(selectedRegion % 9) + 1}</div>
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   <button onClick={() => onPickRegion(Math.max(0, selectedRegion - 9))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
                   <button onClick={() => onPickRegion(Math.min(totalRegions - 1, selectedRegion + 9))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
                 </div>
               </div>
               <div style={{ width: 58, height: 58, borderRadius: '50%', border: '2px solid #c9a227', background: 'radial-gradient(circle at 30% 30%, #6a7a4a, #2a3a1a)', position: 'relative', boxShadow: 'inset 0 0 12px rgba(0,0,0,0.6)' }}>
-                <div style={{ position: 'absolute', top: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700 }}>N</div>
-                <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700 }}>S</div>
-                <div style={{ position: 'absolute', left: 2, top: '50%', transform: 'translateY(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700 }}>W</div>
-                <div style={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700 }}>E</div>
+                <div style={{ position: 'absolute', top: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700ight: 700 }}>N</div>
+                <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700ight: 700 }}>S</div>
+                <div style={{ position: 'absolute', left: 2, top: '50%', transform: 'translateY(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700ight: 700 }}>W</div>
+                <div style={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700ight: 700 }}>E</div>
                 <div style={{ position: 'absolute', left: '50%', top: '50%', width: 6, height: 26, background: 'linear-gradient(180deg, #ff4a3a 50%, #ffe07a 50%)', transform: 'translate(-50%, -50%) rotate(0deg)', borderRadius: 2 }} />
               </div>
             </div>
@@ -905,7 +905,7 @@ export function GameBottomPanel({
         </button>
       )}
 
-      <div title="Время сервера" style={{ position: 'absolute', left: 78, bottom: 16, padding: '8px 14px', background: 'linear-gradient(180deg, #3a2414 0%, #1a0e06 100%)', border: '2px solid #c9a227', borderRadius: 8, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.65)', color: '#ffe07a', fontFamily: 'Georgia, serif', fontSize: 15, fontWeight: 700, letterSpacing: '0.03em', textShadow: '0 1px 3px rgba(0,0,0,0.95)', whiteSpace: 'nowrap', zIndex: 310, pointerEvents: 'none' }}>
+      <div title="Время сервера" style={{ position: 'absolute', left: 78, bottom: 16, padding: '8px 14px', background: 'linear-gradient(180deg, #3a2414 0%, #1a0e06 100%)', border: '2px solid #c9a227', borderRadius: 8, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.65)', color: '#ffe07a', fontFamily: 'Georgia, serif', fontSize: 15, fontWeight: 700ight: 700, letterSpacing: '0.03em', textShadow: '0 1px 3px rgba(0,0,0,0.95)', whiteSpace: 'nowrap', zIndex: 310, pointerEvents: 'none' }}>
         {formatClock(Date.now() + SERVER_CLOCK_OFFSET)}
       </div>
 
@@ -1018,7 +1018,7 @@ function BuildingRadialMenu({
         <span
           style={{
             fontSize: 9,
-            fontWeight: 700,
+            fontWeight: 700ight: 700,
             color: '#fff3cc',
             textShadow: '0 1px 2px #000, 0 0 4px #000',
             fontFamily: 'Georgia, serif',
@@ -1117,7 +1117,7 @@ function BuildingRadialMenu({
           padding: '2px 10px',
           color: '#ffe07a',
           fontFamily: 'Georgia, serif',
-          fontWeight: 700,
+          fontWeight: 700ight: 700,
           fontSize: 10,
           whiteSpace: 'nowrap',
           textShadow: '0 1px 2px #000',
@@ -1288,7 +1288,7 @@ export function ArmyBar({ army }: { army: Army[] }) {
                     bottom: 2,
                     right: 3,
                     fontSize: 11,
-                    fontWeight: 800,
+                    fontWeight: 700ight: 800,
                     color: '#fff',
                     textShadow: '0 1px 3px #000, 0 0 4px #000',
                     lineHeight: 1,
@@ -1369,7 +1369,7 @@ export function ArmyBar({ army }: { army: Army[] }) {
               display: 'flex', flexDirection: 'column', gap: 12,
             }}
           >
-            <div style={{ fontSize: 15, color: '#ffe07a', fontWeight: 700 }}>Армия</div>
+            <div style={{ fontSize: 15, color: '#ffe07a', fontWeight: 700ight: 700 }}>Армия</div>
             <div style={{ fontSize: 13, color: '#d8c8a8' }}>{notice}</div>
             <button
               onClick={() => setNotice(null)}
@@ -1381,7 +1381,7 @@ export function ArmyBar({ army }: { army: Army[] }) {
                 border: '1px solid #c9a227',
                 borderRadius: 8,
                 fontFamily: 'Georgia, serif',
-                fontWeight: 700,
+                fontWeight: 700ight: 700,
                 cursor: 'pointer',
               }}
             >
@@ -1664,7 +1664,7 @@ function GraphicBottomPanel({
             borderRadius: 4,
             padding: '1px 5px',
             fontSize: 10,
-            fontWeight: 700,
+            fontWeight: 700ight: 700,
             whiteSpace: 'nowrap',
             pointerEvents: 'none',
             zIndex: 100,
@@ -1693,7 +1693,7 @@ function GraphicBottomPanel({
     border: '1px solid #c9a227',
     borderRadius: 6,
     fontFamily: 'Georgia, serif',
-    fontWeight: 700,
+    fontWeight: 700ight: 700,
     fontSize: 12,
     cursor: 'pointer',
     minWidth: 34,
@@ -1740,20 +1740,20 @@ function GraphicBottomPanel({
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
             <img src={UNIT_ICONS[unitHover.type]} alt="" draggable={false} style={{ width: 24, height: 24, objectFit: 'contain' }} />
-            <span style={{ fontWeight: 700, color: '#ffe07a', fontSize: 14 }}>{UNIT_NAMES[unitHover.type].name}</span>
+            <span style={{ fontWeight: 700ight: 700, color: '#ffe07a', fontSize: 14 }}>{UNIT_NAMES[unitHover.type].name}</span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
             <img src={icoAttack} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
-            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{UNIT_STATS[unitHover.type].attack}</span>
+            <span style={{ color: '#ffe07a', fontWeight: 700ight: 700 }}>{UNIT_STATS[unitHover.type].attack}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
             <img src={icoDefense} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
-            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{UNIT_STATS[unitHover.type].defense}</span>
+            <span style={{ color: '#ffe07a', fontWeight: 700ight: 700 }}>{UNIT_STATS[unitHover.type].defense}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
             <img src={icoHealth} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
-            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{UNIT_STATS[unitHover.type].health}</span>
+            <span style={{ color: '#ffe07a', fontWeight: 700ight: 700 }}>{UNIT_STATS[unitHover.type].health}</span>
           </div>
 
                     {(() => {
@@ -1911,7 +1911,7 @@ function GraphicBottomPanel({
           style={{
             color: '#fff6cc',
             fontFamily: 'Georgia, serif',
-            fontWeight: 800,
+            fontWeight: 700ight: 800,
             fontSize: 'clamp(12px, 1.05vw, 15px)',
             textShadow: '0 2px 4px rgba(0,0,0,0.95)',
             letterSpacing: '0.03em',
@@ -1987,7 +1987,7 @@ function GraphicBottomPanel({
                       right: 0,
                       textAlign: 'center',
                       fontSize: 'clamp(11px, 1.15vw, 18px)',
-                      fontWeight: 900,
+                      fontWeight: 700ight: 900,
                       color: '#fff',
                       textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000',
                       lineHeight: 1,
@@ -2111,7 +2111,7 @@ function GraphicBottomPanel({
                 color: '#1a1410',
                 border: '2px solid #ffe9a0',
                 borderRadius: 8,
-                fontWeight: 800,
+                fontWeight: 700ight: 800,
                 fontSize: 13,
                 cursor: 'pointer',
                 fontFamily: 'Georgia, serif',
@@ -2167,7 +2167,7 @@ function GraphicBottomPanel({
                 }}>
                   <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: cnt > 0 ? 1 : 0.4, filter: cnt > 0 ? 'none' : 'grayscale(1)' }} />
                   {cnt > 0 && (
-                    <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
+                    <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 700ight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
                   )}
                 </div>
               );
@@ -2267,7 +2267,7 @@ function GraphicBottomPanel({
                   color: '#1a1410',
                   border: '2px solid #ffe9a0',
                   borderRadius: 8,
-                  fontWeight: 800,
+                  fontWeight: 700ight: 800,
                   fontSize: 12,
                   cursor: shelterBusy === null ? 'pointer' : 'not-allowed',
                   fontFamily: 'Georgia, serif',
@@ -2286,7 +2286,7 @@ function GraphicBottomPanel({
                   color: '#1a1410',
                   border: '2px solid #a8e0b0',
                   borderRadius: 8,
-                  fontWeight: 800,
+                  fontWeight: 700ight: 800,
                   fontSize: 12,
                   cursor: shelterBusy === null ? 'pointer' : 'not-allowed',
                   fontFamily: 'Georgia, serif',
@@ -2336,7 +2336,7 @@ function GraphicBottomPanel({
               border: '2px solid #ffe9a0',
               borderRadius: 10,
               fontFamily: 'Georgia, serif',
-              fontWeight: 800,
+              fontWeight: 700ight: 800,
               fontSize: 14,
               cursor: 'pointer',
               boxShadow: '0 4px 14px rgba(0,0,0,0.7)',
@@ -2392,7 +2392,7 @@ function GraphicBottomPanel({
               boxShadow: '0 12px 40px rgba(0,0,0,0.9)',
             }}
           >
-            <div style={{ fontSize: 16, color: '#ffe07a', fontWeight: 700, textAlign: 'center', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
+            <div style={{ fontSize: 16, color: '#ffe07a', fontWeight: 700ight: 700, textAlign: 'center', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
               ⚙ Редакторы и настройки
             </div>
 
@@ -2410,7 +2410,7 @@ function GraphicBottomPanel({
                 border: '1px solid #c9a227',
                 borderRadius: 8,
                 fontFamily: 'Georgia, serif',
-                fontWeight: 700,
+                fontWeight: 700ight: 700,
                 fontSize: 14,
                 cursor: 'pointer',
                 textAlign: 'left',
@@ -2433,7 +2433,7 @@ function GraphicBottomPanel({
                 border: '1px solid #c9a227',
                 borderRadius: 8,
                 fontFamily: 'Georgia, serif',
-                fontWeight: 700,
+                fontWeight: 700ight: 700,
                 fontSize: 14,
                 cursor: 'pointer',
                 textAlign: 'left',
@@ -2457,7 +2457,7 @@ function GraphicBottomPanel({
                 border: '1px solid #c9a227',
                 borderRadius: 8,
                 fontFamily: 'Georgia, serif',
-                fontWeight: 700,
+                fontWeight: 700ight: 700,
                 fontSize: 14,
                 cursor: 'pointer',
                 textAlign: 'left',
@@ -2481,7 +2481,7 @@ function GraphicBottomPanel({
                 border: '1px solid #c9a227',
                 borderRadius: 8,
                 fontFamily: 'Georgia, serif',
-                fontWeight: 700,
+                fontWeight: 700ight: 700,
                 fontSize: 14,
                 cursor: 'pointer',
                 textAlign: 'left',
@@ -2503,7 +2503,7 @@ function GraphicBottomPanel({
                 border: '1px solid #ff9a3c',
                 borderRadius: 8,
                 fontFamily: 'Georgia, serif',
-                fontWeight: 700,
+                fontWeight: 700ight: 700,
                 fontSize: 14,
                 cursor: 'pointer',
                 textAlign: 'left',
@@ -2522,7 +2522,7 @@ function GraphicBottomPanel({
                 border: '1px solid #c9a227',
                 borderRadius: 8,
                 fontFamily: 'Georgia, serif',
-                fontWeight: 700,
+                fontWeight: 700ight: 700,
                 cursor: 'pointer',
               }}
             >
@@ -2557,7 +2557,7 @@ function GraphicBottomPanel({
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
-            <div style={{ fontWeight: 700, fontSize: 14 }}>🎯 Режим настройки кнопок</div>
+            <div style={{ fontWeight: 700ight: 700, fontSize: 14 }}>🎯 Режим настройки кнопок</div>
             <button
               onClick={() => { setPanelEditMode(false); setPanelSelected(null); }}
               style={{
@@ -2566,7 +2566,7 @@ function GraphicBottomPanel({
                 color: '#0a1a10',
                 border: '1px solid #7ec8e3',
                 borderRadius: 6,
-                fontWeight: 700,
+                fontWeight: 700ight: 700,
                 cursor: 'pointer',
                 fontFamily: 'Georgia, serif',
               }}
@@ -2584,7 +2584,7 @@ function GraphicBottomPanel({
             return (
               <>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, flexWrap: 'wrap' }}>
-                  <span style={{ color: '#ff9a3c', fontWeight: 700 }}>Выбрано:</span>
+                  <span style={{ color: '#ff9a3c', fontWeight: 700ight: 700 }}>Выбрано:</span>
                   <span style={{ color: '#fff6cc' }}>{HOTSPOT_LABELS[panelSelected]}</span>
                   <span style={{ color: '#a89878' }}>L {box.left} · T {box.top} · W {box.width} · H {box.height}</span>
                 </div>
@@ -2653,7 +2653,7 @@ function GraphicBottomPanel({
               display: 'flex', flexDirection: 'column', gap: 10,
             }}
           >
-            <div style={{ fontSize: 15, fontWeight: 700, color: '#ffe07a' }}>
+            <div style={{ fontSize: 15, fontWeight: 700ight: 700, color: '#ffe07a' }}>
               Настройки кнопок (можно скопировать и прислать)
             </div>
             <textarea
@@ -2719,7 +2719,7 @@ function GraphicBottomPanel({
               display: 'flex', flexDirection: 'column', gap: 12,
             }}
           >
-            <div style={{ fontSize: 15, color: '#ffe07a', fontWeight: 700 }}>Королевство</div>
+            <div style={{ fontSize: 15, color: '#ffe07a', fontWeight: 700ight: 700 }}>Королевство</div>
             <div style={{ fontSize: 13, color: '#d8c8a8' }}>{notice}</div>
             <button
               onClick={() => setNotice(null)}
@@ -2731,7 +2731,7 @@ function GraphicBottomPanel({
                 border: '1px solid #c9a227',
                 borderRadius: 8,
                 fontFamily: 'Georgia, serif',
-                fontWeight: 700,
+                fontWeight: 700ight: 700,
                 cursor: 'pointer',
               }}
             >
@@ -2808,7 +2808,7 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
         position: 'absolute', inset: 0,
         background: 'radial-gradient(circle at 50% 35%, #3a3a3a, #1a1a1a 85%)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 42, color: '#6a6a6a', fontFamily: 'Georgia, serif', fontWeight: 900,
+        fontSize: 42, color: '#6a6a6a', fontFamily: 'Georgia, serif', fontWeight: 700ight: 900,
         filter: 'grayscale(1)',
       }}>
         👑
@@ -2833,7 +2833,7 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
         border: '1.5px solid #c9a227',
         borderRadius: 6,
         fontSize: 16,
-        fontWeight: 900,
+        fontWeight: 700ight: 900,
         cursor: disabled ? 'not-allowed' : 'pointer',
         fontFamily: 'Georgia, serif',
         lineHeight: 1,
@@ -2868,9 +2868,9 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #4a3a26', paddingBottom: 8, marginBottom: 12 }}>
-          <div style={{ fontSize: 18, fontWeight: 700, color: '#ffe07a' }}>🏠 Убежище</div>
+          <div style={{ fontSize: 18, fontWeight: 700ight: 700, color: '#ffe07a' }}>🏠 Убежище</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <button onClick={nextStep} title="Изменить шаг" style={{ padding: '4px 14px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, fontWeight: 700, cursor: 'pointer', fontFamily: 'Georgia, serif', minWidth: 64 }}>{step}</button>
+            <button onClick={nextStep} title="Изменить шаг" style={{ padding: '4px 14px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, fontWeight: 700ight: 700, cursor: 'pointer', fontFamily: 'Georgia, serif', minWidth: 64 }}>{step}</button>
             <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', fontFamily: 'Georgia, serif' }}>✕</button>
           </div>
         </div>
@@ -2888,7 +2888,7 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
               <Slot key={u.key}>
                 <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: cnt > 0 ? 1 : 0.35, filter: cnt > 0 ? 'none' : 'grayscale(1)' }} />
                 {cnt > 0 && (
-                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 700ight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
                 )}
               </Slot>
             );
@@ -2919,7 +2919,7 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
               <Slot key={u.key}>
                 <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: cnt > 0 ? 1 : 0.35, filter: cnt > 0 ? 'none' : 'grayscale(1)' }} />
                 {cnt > 0 && (
-                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 700ight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
                 )}
               </Slot>
             );
@@ -3670,17 +3670,17 @@ useEffect(() => {
             ].map(({ img, value, limit, label }) => (
               <div key={label} title={`${label}: ${Math.floor(value)} / ${limit}`} style={{ display: 'flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap' }}>
                 <img src={img} alt={label} draggable={false} style={{ width: 13, height: 13, objectFit: 'contain', display: 'block' }} />
-                <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: resColor(value, limit), textShadow: '0 1px 2px rgba(0,0,0,0.95)' }}>{Math.floor(value)}</div>
+                <div style={{ fontSize: 10, fontWeight: 700ight: 700, lineHeight: 1, color: resColor(value, limit), textShadow: '0 1px 2px rgba(0,0,0,0.95)' }}>{Math.floor(value)}</div>
               </div>
             ))}
             <div title={`Население: ${city.population} / ${city.max_population}`} style={{ display: 'flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap' }}>
               <img src={iconPopulation} alt="Население" draggable={false} style={{ width: 13, height: 13, objectFit: 'contain', display: 'block' }} />
-              <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: resColor(city.population, popLimit), textShadow: '0 1px 2px rgba(0,0,0,0.95)' }}>{city.population}/{city.max_population}</div>
+              <div style={{ fontSize: 10, fontWeight: 700ight: 700, lineHeight: 1, color: resColor(city.population, popLimit), textShadow: '0 1px 2px rgba(0,0,0,0.95)' }}>{city.population}/{city.max_population}</div>
             </div>
           </div>
           <div title={`Кристаллы: ${player.crystals}`} style={{ position: 'absolute', right: 10, display: 'flex', alignItems: 'center', gap: 3, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 5, padding: '1px 5px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
             <img src={iconCrystal} alt="Кристаллы" draggable={false} style={{ width: 12, height: 12, objectFit: 'contain', display: 'block' }} />
-            <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: '#ffffff', textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
+            <div style={{ fontSize: 10, fontWeight: 700ight: 700, lineHeight: 1, color: '#ffffff', textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
           </div>
         </div>
       )}
@@ -3688,18 +3688,18 @@ useEffect(() => {
       {view === 'map' && (
         <div title={`Кристаллы: ${player.crystals}`} style={{ position: 'absolute', top: 12, right: 12, zIndex: 20, display: 'flex', alignItems: 'center', gap: 3, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 5, padding: '1px 5px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
           <img src={iconCrystal} alt="Кристаллы" draggable={false} style={{ width: 12, height: 12, objectFit: 'contain', display: 'block' }} />
-          <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: '#ffffff', textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
+          <div style={{ fontSize: 10, fontWeight: 700ight: 700, lineHeight: 1, color: '#ffffff', textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
         </div>
       )}
 
       {thEditorMode && view === 'city' && (
-        <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
+        <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
           🏰 Редактор ратуши: тащи её мышкой, меняй размер кнопками
         </div>
       )}
 
       {gridEditorMode && view === 'city' && (
-        <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#7ec8e3', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(126,200,227,0.5)' }}>
+        <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#7ec8e3', fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, boxShadow: '0 0 20px rgba(126,200,227,0.5)' }}>
           ▦ Редактор сетки: тащи гекс мышкой, крути и меняй размер
         </div>
       )}
@@ -3754,7 +3754,7 @@ useEffect(() => {
           })}
           {wallObjects.filter(o => o.type === 'gate').map(g => (
             (gateState === 'closing' || gateState === 'opening') && (
-              <div key={`gate-timer-${g.id}`} style={{ position: 'absolute', left: g.x, top: g.y - WALL_SIZE / 2 - 12, transform: 'translate(-50%, -50%)', background: 'rgba(20,14,8,0.9)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 11, fontWeight: 700, color: '#ffe07a', fontFamily: 'Georgia, serif', whiteSpace: 'nowrap', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
+              <div key={`gate-timer-${g.id}`} style={{ position: 'absolute', left: g.x, top: g.y - WALL_SIZE / 2 - 12, transform: 'translate(-50%, -50%)', background: 'rgba(20,14,8,0.9)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 11, fontWeight: 700ight: 700, color: '#ffe07a', fontFamily: 'Georgia, serif', whiteSpace: 'nowrap', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
                 {formatTime(Math.max(0, (gateEndTime || 0) - now))}
               </div>
             )
@@ -3937,14 +3937,14 @@ useEffect(() => {
                           }}
                         >
                           {!hasBuilding && isHovered && !gridEditorMode && (
-                            <span style={{ position: 'relative', zIndex: 2, color: '#fff6cc', fontSize: Math.max(9, Math.round(edit.size * 0.14)), fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', fontFamily: 'Georgia, serif', userSelect: 'none', pointerEvents: 'none', textAlign: 'center', lineHeight: 1.1 }}>
+                            <span style={{ position: 'relative', zIndex: 2, color: '#fff6cc', fontSize: Math.max(9, Math.round(edit.size * 0.14)), fontWeight: 700ight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', fontFamily: 'Georgia, serif', userSelect: 'none', pointerEvents: 'none', textAlign: 'center', lineHeight: 1.1 }}>
                               + Построить
                             </span>
                           )}
                           {hasBuilding && bType && (
                             <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
                               <BuildingVisual type={bType} size={Math.round(edit.size * 0.95)} forHex />
-                              <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
+                              <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700ight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
                                 {bLevel}
                               </span>
                                                                                                                             {(() => {
@@ -3962,7 +3962,7 @@ useEffect(() => {
                                         padding: '1px 4px',
                                         fontSize: Math.max(8, Math.round(edit.size * 0.16)),
                                         color: '#ffe066',
-                                        fontWeight: 800,
+                                        fontWeight: 700ight: 800,
                                         fontFamily: 'Georgia, serif',
                                         whiteSpace: 'nowrap',
                                         zIndex: 10,
@@ -4004,7 +4004,7 @@ useEffect(() => {
                       }}
                     >
                       <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none', outline: 'none' }} />
-                      <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(28, Math.round(thSize * 0.2)), color: '#fff', fontWeight: 700, textShadow: '0 2px 6px rgba(0,0,0,0.95)', pointerEvents: 'none', zIndex: 2 }}>
+                      <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(28, Math.round(thSize * 0.2)), color: '#fff', fontWeight: 700ight: 700, textShadow: '0 2px 6px rgba(0,0,0,0.95)', pointerEvents: 'none', zIndex: 2 }}>
                         {buildings.find(x => x.type === 'townhall')?.level ?? 1}
                       </span>
 
@@ -4126,7 +4126,7 @@ useEffect(() => {
                                   transition: 'background 0.15s ease',
                                 }}>
                                   {isHovered && !gridEditorMode && (
-                                    <span style={{ color: '#fff6cc', fontSize: Math.max(9, Math.round(edit.size * 0.14)), fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', fontFamily: 'Georgia, serif', userSelect: 'none', textAlign: 'center', lineHeight: 1.1 }}>
+                                    <span style={{ color: '#fff6cc', fontSize: Math.max(9, Math.round(edit.size * 0.14)), fontWeight: 700ight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', fontFamily: 'Georgia, serif', userSelect: 'none', textAlign: 'center', lineHeight: 1.1 }}>
                                       + Построить
                                     </span>
                                   )}
@@ -4135,7 +4135,7 @@ useEffect(() => {
                               {hasBuilding && bType && (
                                 <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
                                   <BuildingVisual type={bType} size={Math.round(edit.size * 0.95)} forHex />
-                                  <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
+                                  <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700ight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
                                     {bLevel}
                                   </span>
                                                                    {(() => {
@@ -4153,7 +4153,7 @@ useEffect(() => {
                                         padding: '2px 8px',
                                         fontSize: 13,
                                         color: '#ffe066',
-                                        fontWeight: 800,
+                                        fontWeight: 700ight: 800,
                                         fontFamily: 'Georgia, serif',
                                         whiteSpace: 'nowrap',
                                         zIndex: 10,
@@ -4174,7 +4174,7 @@ useEffect(() => {
                                   left: '50%',
                                   transform: `translate(-50%, -50%) rotate(${-edit.rot}deg)`,
                                   fontSize: Math.max(12, Math.round(edit.size * 0.3)),
-                                  fontWeight: 900,
+                                  fontWeight: 700ight: 900,
                                   color: '#ff4a3a',
                                   fontFamily: 'Georgia, serif',
                                   textShadow: '0 2px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.8)',
@@ -4281,7 +4281,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
 }}
 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: '#ffe07a' }}>🏗 Прогресс стройки</div>
+                    <div style={{ fontSize: 16, fontWeight: 700ight: 700, color: '#ffe07a' }}>🏗 Прогресс стройки</div>
                     <button onClick={() => setBuildProgressBuilding(null)} style={{ background: 'transparent', border: 'none', color: '#ffb0a0', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>✕</button>
                   </div>
 
@@ -4290,14 +4290,14 @@ display: 'flex', flexDirection: 'column', gap: 12,
                       <BuildingVisual type={buildProgressBuilding.bType} size={46} />
                     </div>
                     <div>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: '#ffe07a' }}>{info?.name || buildProgressBuilding.bType}</div>
+                      <div style={{ fontSize: 15, fontWeight: 700ight: 700, color: '#ffe07a' }}>{info?.name || buildProgressBuilding.bType}</div>
                       <div style={{ fontSize: 12, color: '#c8b898' }}>Уровень {buildProgressBuilding.bLevel}</div>
                     </div>
                   </div>
 
                   <div style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid #4a3a26', borderRadius: 8, padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: 13, color: '#c8b898' }}>Осталось времени:</span>
-                    <span style={{ fontSize: 16, fontWeight: 700, color: '#7dff8a', fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ fontSize: 16, fontWeight: 700ight: 700, color: '#7dff8a', fontVariantNumeric: 'tabular-nums' }}>
                       {formatTime(remainMs)}
                     </span>
                   </div>
@@ -4305,7 +4305,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6 }}>
                       <span style={{ color: '#c8b898' }}>Строители:</span>
-                      <span style={{ color: '#ffe07a', fontWeight: 700 }}>
+                      <span style={{ color: '#ffe07a', fontWeight: 700ight: 700 }}>
                         {buildProgressBuilders} / {need} (было {oldBuilders})
                       </span>
                     </div>
@@ -4332,7 +4332,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     <button
                       onClick={finishBuildingNow}
                       disabled={buildProgressLoading}
-                      style={{ padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #ffd24a, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, cursor: buildProgressLoading ? 'wait' : 'pointer' }}
+                      style={{ padding: '10px 0', fontSize: 14, fontWeight: 700ight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #ffd24a, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, cursor: buildProgressLoading ? 'wait' : 'pointer' }}
                     >
                       {buildProgressLoading ? '...' : '⚡ Достроить сейчас (админ)'}
                     </button>
@@ -4342,14 +4342,14 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     <button
                       onClick={applyWorkers}
                       disabled={buildProgressLoading}
-                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 8, cursor: buildProgressLoading ? 'wait' : 'pointer' }}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700ight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 8, cursor: buildProgressLoading ? 'wait' : 'pointer' }}
                     >
                       {buildProgressLoading ? '...' : 'Применить'}
                     </button>
                                                             <button
                       onClick={() => setBuildProgressBuilding(null)}
                       disabled={buildProgressLoading}
-                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontWe }}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700ight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontWeight: 700 }}
                     >
                       Закрыть
                     </button>
@@ -4367,7 +4367,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                 <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(540px, 92vw)', background: `url(${frameEagleImg}) center/115% 140% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', boxShadow: '0 12px 40px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 14 }}>
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: '#ffb0a0' }}>🗑 Снести здание?</div>
+                    <div style={{ fontSize: 16, fontWeight: 700ight: 700, color: '#ffb0a0' }}>🗑 Снести здание?</div>
                     <button onClick={() => setDemolishConfirm(null)} style={{ background: 'transparent', border: 'none', color: '#ffb0a0', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>✕</button>
                   </div>
 
@@ -4376,7 +4376,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                       <BuildingVisual type={demolishConfirm.type} size={46} />
                     </div>
                     <div>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: '#ffe07a' }}>{info.name}</div>
+                      <div style={{ fontSize: 15, fontWeight: 700ight: 700, color: '#ffe07a' }}>{info.name}</div>
                       <div style={{ fontSize: 12, color: '#c8b898' }}>Здание будет снесено</div>
                     </div>
                   </div>
@@ -4389,14 +4389,14 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     <button
                       onClick={doDemolish}
                       disabled={loading}
-                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #e06a5a, #7a2a20)', color: '#fff', border: '2px solid #ffb0a0', borderRadius: 8, cursor: loading ? 'wait' : 'pointer' }}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700ight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #e06a5a, #7a2a20)', color: '#fff', border: '2px solid #ffb0a0', borderRadius: 8, cursor: loading ? 'wait' : 'pointer' }}
                     >
                       {loading ? '...' : 'Снести'}
                     </button>
                     <button
                       onClick={() => setDemolishConfirm(null)}
                       disabled={loading}
-                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontWe }}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700ight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontWeight: 700 }}
                     >
                       Отмена
                     </button>
@@ -4419,11 +4419,11 @@ display: 'flex', flexDirection: 'column', gap: 12,
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                         <div style={{ fontSize: 28 }}>{info.icon}</div>
                         <div>
-                          <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700 }}>{info.name}</div>
+                          <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700ight: 700 }}>{info.name}</div>
                           <div style={{ fontSize: 12, color: '#a89878' }}>В строю: {a.count}</div>
                         </div>
                       </div>
-                      <button onClick={() => handleRecruit(a.unit_type)} disabled={loading} style={{ width: '100%', padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>Нанять</button>
+                      <button onClick={() => handleRecruit(a.unit_type)} disabled={loading} style={{ width: '100%', padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, cursor: 'pointer', fontSize: 13 }}>Нанять</button>
                     </div>
                   );
                 })}
@@ -4441,7 +4441,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
 
       {thEditorMode && view === 'city' && (
         <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 170 }}>
-          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Ратуша</div>
+          <div style={{ textAlign: 'center', fontWeight: 700ight: 700, color: '#e8c547', marginBottom: 2 }}>Ратуша</div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
             <button onClick={() => setThX(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
             <button onClick={() => setThY(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↑</button>
@@ -4452,7 +4452,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
             <button onClick={() => setThSize(v => Math.max(80, v - 10))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>－</button>
             <button onClick={() => setThSize(v => Math.min(500, v + 10))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>＋</button>
           </div>
-          <button onClick={() => { setThX(0); setThY(0); setThSize(280); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сброс</button>
+          <button onClick={() => { setThX(0); setThY(0); setThSize(280); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700ight: 700 }}>Сброс</button>
           <div style={{ background: '#0e1a14', borderRadius: 6, padding: 6, fontSize: 10, color: '#a8d8b8', userSelect: 'all', lineHeight: 1.5 }}>
             X = {thX}, Y = {thY}<br />
             SIZE = {thSize}
@@ -4462,15 +4462,15 @@ display: 'flex', flexDirection: 'column', gap: 12,
 
             {wallEditorMode && view === 'city' && (
         <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 200 }}>
-          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>🧱 Редактор стен</div>
+          <div style={{ textAlign: 'center', fontWeight: 700ight: 700, color: '#e8c547', marginBottom: 2 }}>🧱 Редактор стен</div>
           <div style={{ fontSize: 11, color: '#a89878', textAlign: 'center' }}>Тащи мышкой. Клик — выбрать.</div>
           {selectedWallId !== null ? (
             <>
               <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-                <button onClick={() => setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: o.angle - 15 } : o))} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700, fontSize: 16 }} title="Повернуть влево">↺</button>
-                <button onClick={() => setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: o.angle + 15 } : o))} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700, fontSize: 16 }} title="Повернуть вправо">↻</button>
+                <button onClick={() => setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: o.angle - 15 } : o))} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700ight: 700, fontSize: 16 }} title="Повернуть влево">↺</button>
+                <button onClick={() => setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: o.angle + 15 } : o))} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700ight: 700, fontSize: 16 }} title="Повернуть вправо">↻</button>
               </div>
-              <button onClick={() => { setWallObjects(prev => prev.filter(o => o.id !== selectedWallId)); setSelectedWallId(null); }} style={{ padding: '6px 0', background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Удалить выбранный</button>
+              <button onClick={() => { setWallObjects(prev => prev.filter(o => o.id !== selectedWallId)); setSelectedWallId(null); }} style={{ padding: '6px 0', background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700ight: 700 }}>Удалить выбранный</button>
             </>
           ) : (
             <div style={{ background: '#0e1a14', borderRadius: 6, padding: 6, fontSize: 11, color: '#a8d8b8', textAlign: 'center' }}>Кликни по стене, чтобы выбрать</div>
@@ -4481,22 +4481,22 @@ display: 'flex', flexDirection: 'column', gap: 12,
             const newId = wallObjects.reduce((m, o) => Math.max(m, o.id), 0) + 1;
             setWallObjects(prev => [...prev, { id: newId, type: 'straight', x: nx, y: ny, angle: 0, gateOpen: false }]);
             setSelectedWallId(newId);
-          }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '1px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Добавить стену</button>
-          <button onClick={() => { setWallEditorMode(false); setSelectedWallId(null); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Готово</button>
+          }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '1px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontWeight: 700ight: 700 }}>+ Добавить стену</button>
+          <button onClick={() => { setWallEditorMode(false); setSelectedWallId(null); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700ight: 700 }}>Готово</button>
         </div>
       )}
 
       {gridEditorMode && view === 'city' && (
         <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#7ec8e3', fontFamily: 'Georgia, serif', minWidth: 170 }}>
-          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Размер всех гексов</div>
+          <div style={{ textAlign: 'center', fontWeight: 700ight: 700, color: '#e8c547', marginBottom: 2 }}>Размер всех гексов</div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-            <button onClick={() => scaleAllHexes(-4)} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Все －</button>
-            <button onClick={() => scaleAllHexes(4)} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Все ＋</button>
+            <button onClick={() => scaleAllHexes(-4)} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700ight: 700 }}>Все －</button>
+            <button onClick={() => scaleAllHexes(4)} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700ight: 700 }}>Все ＋</button>
           </div>
           <div style={{ background: '#0e1a14', borderRadius: 6, padding: 6, fontSize: 10, color: '#a8d8b8', textAlign: 'center' }}>
             Размер по умолчанию: {defaultHexSize}px
           </div>
-          <button onClick={() => { setHexEdit({}); setSelectedHexKey(null); }} style={{ padding: '6px 0', background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сбросить все гексы</button>
+          <button onClick={() => { setHexEdit({}); setSelectedHexKey(null); }} style={{ padding: '6px 0', background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700ight: 700 }}>Сбросить все гексы</button>
         </div>
       )}
 
@@ -4532,12 +4532,12 @@ display: 'flex', flexDirection: 'column', gap: 12,
               <p style={{ color: '#d8c8a8', fontSize: 13, lineHeight: 1.5, marginBottom: 16 }}>{text}</p>
               {!isCounting && (
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-                  <button onClick={confirmGateAction} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Подтвердить</button>
+                  <button onClick={confirmGateAction} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, cursor: 'pointer' }}>Подтвердить</button>
                   <button onClick={() => setGateModal(false)} style={{ padding: '8px 18px', background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', cursor: 'pointer' }}>Отмена</button>
                 </div>
               )}
               {isCounting && (
-                <button onClick={() => setGateModal(false)} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+                <button onClick={() => setGateModal(false)} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, cursor: 'pointer' }}>Закрыть</button>
               )}
             </div>
           </div>
@@ -4619,7 +4619,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                       color: buildModalTab === t.key ? '#1a1410' : '#e8d0a0',
                       fontFamily: 'Georgia, serif',
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 700ight: 700,
                       cursor: 'pointer',
                     }}
                   >
@@ -4665,7 +4665,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                       }}
                     >
                       <BuildingVisual type={itemKey} size={52} />
-                      <div style={{ fontSize: 11, fontWeight: 700, color: '#ffe07a', textAlign: 'center', lineHeight: 1.15 }}>{info.name}</div>
+                      <div style={{ fontSize: 11, fontWeight: 700ight: 700, color: '#ffe07a', textAlign: 'center', lineHeight: 1.15 }}>{info.name}</div>
                     </button>
                   );
                 })}
@@ -4674,9 +4674,9 @@ display: 'flex', flexDirection: 'column', gap: 12,
               {selectedInfo && buildSelected && (
                 <div style={{ borderTop: '1px solid #5c4522', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                    <div style={{ fontSize: 15, color: '#ffe07a', fontWeight: 700 }}>{selectedInfo.name}</div>
+                    <div style={{ fontSize: 15, color: '#ffe07a', fontWeight: 700ight: 700 }}>{selectedInfo.name}</div>
                     {selectedInfo.limit && (
-                      <div style={{ fontSize: 12, color: '#ff5a4a', fontWeight: 700 }}>{selectedInfo.limit}</div>
+                      <div style={{ fontSize: 12, color: '#ff5a4a', fontWeight: 700ight: 700 }}>{selectedInfo.limit}</div>
                     )}
                   </div>
 
@@ -4699,7 +4699,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <span style={{ color: '#e8c547', fontSize: 13 }}>Строители</span>
-                      <span style={{ color: '#d8c8a8', fontSize: 13, fontWeight: 700 }}>{buildersUsed} / {needBuilders}</span>
+                      <span style={{ color: '#d8c8a8', fontSize: 13, fontWeight: 700ight: 700 }}>{buildersUsed} / {needBuilders}</span>
                     </div>
                     <input
                       type="range"
@@ -4726,7 +4726,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                   )}
 
                   {isAdmin && (
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', background: 'rgba(201,162,39,0.12)', border: '1px solid #6a5432', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', background: 'rgba(201,162,39,0.12)', border: '1px solid #6a5432', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 13, color: '#ffe07a', fontWeight: 700ight: 700 }}>
                       <input type="checkbox" checked={buildInstant} onChange={(e) => setBuildInstant(e.target.checked)} style={{ cursor: 'pointer', accentColor: '#c9a227', width: 16, height: 16 }} />
                       ⚡ Построить мгновенно (админ)
                     </label>
@@ -4752,7 +4752,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                         border: '2px solid #c9a227',
                         borderRadius: 8,
                         fontFamily: 'Georgia, serif',
-                        fontWeight: 700,
+                        fontWeight: 700ight: 700,
                         fontSize: 14,
                         cursor: (buildLoading || !canBuild) ? 'not-allowed' : 'pointer',
                         opacity: (buildLoading || !canBuild) ? 0.6 : 1,
@@ -4769,7 +4769,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                         border: '2px solid #c9a227',
                         borderRadius: 8,
                         fontFamily: 'Georgia, serif',
-                        fontWeight: 700,
+                        fontWeight: 700ight: 700,
                         fontSize: 14,
                         cursor: 'pointer',
                       }}
@@ -4798,7 +4798,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                   boxShadow: '0 8px 24px rgba(0,0,0,0.8)',
                 }}
               >
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#ffffff', marginBottom: 4 }}>{hoveredInfo.name}</div>
+                <div style={{ fontSize: 12, fontWeight: 700ight: 700, color: '#ffffff', marginBottom: 4 }}>{hoveredInfo.name}</div>
                 {hoverLines.map((line, i) => (
                   <div key={i} style={{ fontSize: 11, color: '#d0e0e8', lineHeight: 1.35 }}>
                     {buildHoverKey === 'alchemist' && line.includes('+5/час') ? (
@@ -4832,7 +4832,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     handleUpgrade(upgradeModalType, undefined);
                     setUpgradeModalType(null);
                   }}
-                  style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}
+                  style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, cursor: 'pointer' }}
                 >
                   Улучшить
                 </button>
@@ -4913,7 +4913,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
                       <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: 120, height: 120, objectFit: 'contain', filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.7))' }} />
                       <div style={{ textAlign: 'left' }}>
-                        <div style={{ fontSize: 16, color: '#ffe07a', fontWeight: 700 }}>{city.name}</div>
+                        <div style={{ fontSize: 16, color: '#ffe07a', fontWeight: 700ight: 700 }}>{city.name}</div>
                         <div style={{ fontSize: 13, color: '#a8d8b8', marginTop: 4 }}>Уровень города: {city.level}</div>
                         <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Построек в городе: {buildings.length}</div>
                         <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Войск всего: {totalArmy}</div>
@@ -4925,13 +4925,13 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     <div style={{ background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <img src={iconPopulation} alt="Население" style={{ width: 22, height: 22, objectFit: 'contain' }} />
-                        <span style={{ color: '#e8c547', fontWeight: 700, fontSize: 15 }}>Население</span>
+                        <span style={{ color: '#e8c547', fontWeight: 700ight: 700, fontSize: 15 }}>Население</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 14 }}>
-                        <span style={{ color: popOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
+                        <span style={{ color: popOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700ight: 700 }}>
                           {city.population} / {city.max_population}
                         </span>
-                        <span style={{ color: popNet >= 0 ? '#7dff8a' : '#ff5a4a', fontWeight: 700 }}>
+                        <span style={{ color: popNet >= 0 ? '#7dff8a' : '#ff5a4a', fontWeight: 700ight: 700 }}>
                           {popNet >= 0 ? `+${popNet}` : popNet} / час
                         </span>
                         {popOver && (
@@ -4961,7 +4961,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                                 <img src={r.icon} alt={r.name} style={{ width: 18, height: 18, objectFit: 'contain' }} />
                                 <span style={{ color: '#f0e6d2' }}>{r.name}</span>
                               </td>
-                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.over ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
+                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.over ? '#ff5a4a' : '#7dff8a', fontWeight: 700ight: 700 }}>
                                 {Math.floor(r.current)} / {r.limit}
                               </td>
                               <td style={{ padding: '6px 4px', textAlign: 'right', color: r.prod > 0 ? '#7dff8a' : '#a89878' }}>
@@ -4970,7 +4970,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                               <td style={{ padding: '6px 4px', textAlign: 'right', color: r.decay > 0 ? '#ff5a4a' : '#a89878' }}>
                                 {r.decay > 0 ? `−${r.decay}` : '0'}
                               </td>
-                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.net >= 0 ? '#7dff8a' : '#ff5a4a', fontWeight: 700 }}>
+                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.net >= 0 ? '#7dff8a' : '#ff5a4a', fontWeight: 700ight: 700 }}>
                                 {r.net >= 0 ? `+${r.net}` : r.net}
                               </td>
                             </tr>
@@ -4980,7 +4980,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     </div>
 
                     <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
-                      <button onClick={() => setEnterModalType(null)} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+                      <button onClick={() => setEnterModalType(null)} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
                         ОК
                       </button>
                     </div>
@@ -5007,7 +5007,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     if (recruitable.length === 0) return null;
                     return (
                       <div style={{ marginTop: 4, marginBottom: 12, borderTop: '1px solid #4a3a26', paddingTop: 10 }}>
-                        <div style={{ fontSize: 14, color: '#e8c547', fontWeight: 700, marginBottom: 8 }}>Найм войск</div>
+                        <div style={{ fontSize: 14, color: '#e8c547', fontWeight: 700ight: 700, marginBottom: 8 }}>Найм войск</div>
                         {recruitable.map((ut) => {
                           const u = UNIT_NAMES[ut];
                           const cost = UNIT_COSTS[ut];
@@ -5015,7 +5015,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                           return (
                             <div key={ut} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6, background: 'rgba(14,20,16,0.7)', border: '1px solid #4a3a26', borderRadius: 8, padding: '6px 8px' }}>
                               <div style={{ textAlign: 'left', fontSize: 12, color: '#d8c8a8' }}>
-                                <span style={{ color: '#ffe07a', fontWeight: 700 }}>{u.name}</span> (сейчас: {cnt})
+                                <span style={{ color: '#ffe07a', fontWeight: 700ight: 700 }}>{u.name}</span> (сейчас: {cnt})
                                 <div style={{ fontSize: 11, color: '#a89878' }}>
                                   {cost.gold ? `${cost.gold} зол. ` : ''}
                                   {cost.wood ? `${cost.wood} дер. ` : ''}
@@ -5028,7 +5028,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                               <button
                                 onClick={() => handleRecruit(ut)}
                                 disabled={loading}
-                                style={{ padding: '6px 12px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 12, cursor: loading ? 'not-allowed' : 'pointer' }}
+                                style={{ padding: '6px 12px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, fontSize: 12, cursor: loading ? 'not-allowed' : 'pointer' }}
                               >
                                 Нанять
                               </button>
@@ -5039,32 +5039,32 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     );
                   })()}
 
-                  <button onClick={() => setEnterModalType(null)} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+                  <button onClick={() => setEnterModalType(null)} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700ight: 700, cursor: 'pointer' }}>Закрыть</button>
                 </div>
               </div>
             );
           })()}
             {tileMode && (
         <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 600, background: 'rgba(20,14,8,0.95)', border: '2px solid #c9a227', borderRadius: 10, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'Georgia, serif', color: '#ffe07a', boxShadow: '0 0 20px rgba(255,224,122,0.4)', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12, fontWeight: 700 }}>Стена: {Math.round(wallZoom * 100)}%</span>
+          <span style={{ fontSize: 12, fontWeight: 700ight: 700 }}>Стена: {Math.round(wallZoom * 100)}%</span>
           <button onClick={() => setWallZoom(z => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Уменьшить стену">−</button>
           <button onClick={() => setWallZoom(z => Math.min(2.0, Math.round((z + 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Увеличить стену">+</button>
 
           <span style={{ width: 1, height: 24, background: '#5c4522', margin: '0 4px' }} />
 
-          <span style={{ fontSize: 12, fontWeight: 700 }}>Фон: {Math.round(bgZoom * 100)}%</span>
+          <span style={{ fontSize: 12, fontWeight: 700ight: 700 }}>Фон: {Math.round(bgZoom * 100)}%</span>
           <button onClick={() => setBgZoom(z => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Уменьшить фон">−</button>
           <button onClick={() => setBgZoom(z => Math.min(2.0, Math.round((z + 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Увеличить фон">+</button>
 
           <span style={{ width: 1, height: 24, background: '#5c4522', margin: '0 4px' }} />
 
-          <span style={{ fontSize: 12, fontWeight: 700 }}>Двигать стену:</span>
+          <span style={{ fontSize: 12, fontWeight: 700ight: 700 }}>Двигать стену:</span>
           <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, x: o.x - 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>←</button>
           <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, x: o.x + 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>→</button>
           <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, y: o.y - 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↑</button>
           <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, y: o.y + 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↓</button>
 
-          <button onClick={() => setTileMode(false)} style={{ marginLeft: 6, padding: '6px 14px', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>Готово</button>
+          <button onClick={() => setTileMode(false)} style={{ marginLeft: 6, padding: '6px 14px', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700ight: 700 }}>Готово</button>
         </div>
       )}
     </div>
