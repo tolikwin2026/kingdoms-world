@@ -3212,6 +3212,155 @@ function MerchantSchoolModal({
   );
 }
 
+function UpgradeModal({
+  type, level, city, loading, error, onClose, onConfirm,
+}: {
+  type: BuildingKey;
+  level: number;
+  city: City;
+  loading: boolean;
+  error: string;
+  onClose: () => void;
+  onConfirm: (buildersUsed: number) => void;
+}) {
+  const info = BUILDING_NAMES[type];
+  const newLevel = level + 1;
+  const [builders, setBuilders] = useState(1);
+
+  let cost: Record<string, number> = {};
+  let crystals = 0;
+  let baseTime = 0;
+  let need = 0;
+  let maxLevel = 100;
+
+  if (type === 'merchant_school') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Купеческое училище уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    cost = {
+      gold: 1000 * (newLevel - 1) * 2,
+      stone: [1000, 2000, 4000, 6000, 8000, 10000][idx],
+    };
+    const steel = [0, 100, 300, 500, 800, 1100][idx];
+    if (steel > 0) cost.steel = steel;
+    crystals = newLevel === 6 ? 20 : newLevel === 7 ? 40 : 0;
+    baseTime = [6, 12, 18, 24, 30, 36][idx] * 3600;
+    need = 200 + 20 * (newLevel - 1);
+  } else {
+    const mult = level === 0 ? 1 : level * 0.8;
+    for (const [res, val] of Object.entries(info.cost)) {
+      cost[res] = Math.floor(val * mult);
+    }
+    baseTime = info.buildTime;
+    need = info.builders;
+  }
+
+  const maxBuilders = Math.max(1, Math.min(city.population, need));
+  const used = Math.min(builders, maxBuilders);
+  const timeSec = baseTime > 0 && used > 0 ? Math.max(1, Math.round(baseTime * need / used)) : baseTime;
+  const h = Math.floor(timeSec / 3600);
+  const m = Math.floor((timeSec % 3600) / 60);
+  const timeStr = `${h}:${String(m).padStart(2, '0')}`;
+
+  const missing: string[] = [];
+  for (const [res, val] of Object.entries(cost)) {
+    if ((city as any)[res] < val) missing.push(RESOURCE_NAMES[res] || res);
+  }
+  const canConfirm = missing.length === 0 && used > 0 && !loading;
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(460px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>
+            Улучшить «{info.name}»?
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ textAlign: 'center', fontSize: 14, color: '#c8b898' }}>
+          Уровень {level} → <span style={{ color: '#ffe07a', fontWeight: 700 }}>{newLevel}</span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center', fontSize: 13 }}>
+          <span style={{ color: '#e8c547', fontWeight: 700 }}>Стоимость:</span>
+          {Object.entries(cost).map(([res, val]) => (
+            <span key={res} style={{ display: 'flex', alignItems: 'center', gap: 4, color: (city as any)[res] < val ? '#ff5a4a' : '#ffe07a', fontWeight: 700 }}>
+              {RESOURCE_ICONS[res] && <img src={RESOURCE_ICONS[res]} alt={res} style={{ width: 18, height: 18, objectFit: 'contain' }} />}
+              {val}
+            </span>
+          ))}
+          {crystals > 0 && (
+            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>+ {crystals} кристаллов</span>
+          )}
+        </div>
+
+        <div style={{ textAlign: 'center', fontSize: 13 }}>
+          <span style={{ color: '#c8b898' }}>Время: </span>
+          <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {timeStr}</span>
+          <span style={{ color: '#a89878' }}> (строителей нужно: {need})</span>
+        </div>
+
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#e8c547' }}>Строители</span>
+            <span style={{ color: '#d8c8a8', fontWeight: 700 }}>{used} / {need}</span>
+          </div>
+          <input
+            type="range"
+            min={1}
+            max={maxBuilders}
+            value={used}
+            onChange={(e) => setBuilders(Number(e.target.value))}
+            style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }}
+          />
+          <div style={{ fontSize: 11, color: '#a89878', marginTop: 4 }}>
+            Свободно населения: {city.population}. Чем больше строителей, тем быстрее улучшение.
+          </div>
+        </div>
+
+        {missing.length > 0 && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>
+            Не хватает: {missing.join(', ')}
+          </div>
+        )}
+        {error && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>
+            {error}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 4 }}>
+          <button
+            disabled={!canConfirm}
+            onClick={() => onConfirm(used)}
+            style={{ padding: '10px 26px', background: canConfirm ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#3a2a18', color: canConfirm ? '#1a1410' : '#8a7a5a', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 14, cursor: canConfirm ? 'pointer' : 'not-allowed', opacity: canConfirm ? 1 : 0.6 }}
+          >
+            {loading ? '...' : 'Улучшить'}
+          </button>
+          <button
+            onClick={onClose}
+            style={{ padding: '10px 26px', background: 'rgba(60,40,20,0.8)', color: '#e8c547', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}
+          >
+            Отмена
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [tileMode, setTileMode] = useState(false);
@@ -3248,7 +3397,7 @@ export default function App() {
   const [settlements, setSettlements] = useState<any[]>([]);
 
    const [radialBuilding, setRadialBuilding] = useState<{ type: BuildingKey; level: number; x: number; y: number; buildingId: number } | null>(null);
-  const [upgradeModalType, setUpgradeModalType] = useState<BuildingKey | null>(null);
+    const [upgradeModal, setUpgradeModal] = useState<{ type: BuildingKey; buildingId: number; level: number } | null>(null);
   const [enterModalType, setEnterModalType] = useState<BuildingKey | null>(null);
   const [enterModalBuildingId, setEnterModalBuildingId] = useState<number | null>(null);
     const [buildProgressBuilding, setBuildProgressBuilding] = useState<{ buildingId: number; bType: BuildingKey; bLevel: number; cell: any } | null>(null);
@@ -3719,11 +3868,11 @@ useEffect(() => {
 
   const handleRaceSelect = (_race: RaceKey) => { setStage('game'); };
 
-  const handleUpgrade = async (type: BuildingKey, buildingId?: number) => {
+    const handleUpgrade = async (type: BuildingKey, buildingId?: number, buildersUsed?: number) => {
     if (!token) return;
     setLoading(true); setError('');
     try {
-      await api('/api/upgrade', 'POST', { type, buildingId }, token);
+      await api('/api/upgrade', 'POST', { type, buildingId, buildersUsed }, token);
       await refreshAll();
     } catch (err: any) {
       setError(err.message);
@@ -4771,8 +4920,8 @@ useEffect(() => {
             setEnterModalBuildingId(radialBuilding.buildingId);
             setRadialBuilding(null);
           }}
-          onUpgrade={() => {
-            handleUpgrade(radialBuilding.type, radialBuilding.buildingId);
+                    onUpgrade={() => {
+            setUpgradeModal({ type: radialBuilding.type, buildingId: radialBuilding.buildingId, level: radialBuilding.level });
             setRadialBuilding(null);
           }}
           onDemolish={() => {
@@ -5035,29 +5184,21 @@ useEffect(() => {
         );
       })()}
 
-      {upgradeModalType && (() => {
-        const info = BUILDING_NAMES[upgradeModalType];
-        return (
-          <div onClick={() => setUpgradeModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.85)' }}>
-              <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 8 }}>Улучшить «{info.name}»?</h3>
-              <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>{info.desc}</p>
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-                <button
-                  onClick={() => {
-                    handleUpgrade(upgradeModalType, undefined);
-                    setUpgradeModalType(null);
-                  }}
-                  style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}
-                >
-                  Улучшить
-                </button>
-                <button onClick={() => setUpgradeModalType(null)} style={{ padding: '8px 18px', background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', cursor: 'pointer' }}>Отмена</button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+            {upgradeModal && (
+        <UpgradeModal
+          type={upgradeModal.type}
+          level={upgradeModal.level}
+          city={city}
+          loading={loading}
+          error={error}
+          onClose={() => { setUpgradeModal(null); setError(''); }}
+          onConfirm={(buildersUsed) => {
+            const t = upgradeModal;
+            setUpgradeModal(null);
+            handleUpgrade(t.type, t.buildingId, buildersUsed);
+          }}
+        />
+      )}
 
                        {enterModalType && (() => {
             const info = BUILDING_NAMES[enterModalType];
