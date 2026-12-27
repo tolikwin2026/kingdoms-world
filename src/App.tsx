@@ -3037,7 +3037,16 @@ function MerchantSchoolModal({
 }) {
   const rule = { gold: 1000, population: 100, baseTime: 3600, needed: 100 };
   const count = 1;
-  const [builders, setBuilders] = useState(1);
+    const [builders, setBuilders] = useState(() => {
+    if (type === 'merchant_school') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = 200 + 20 * (nl - 1);
+      return Math.max(1, Math.min(city.population, n));
+    }
+    const n = BUILDING_NAMES[type].builders || 1;
+    return Math.max(1, Math.min(city.population, n));
+  });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
@@ -3189,12 +3198,12 @@ function MerchantSchoolModal({
             <span style={{ color: '#e8c547' }}>Строители</span>
             <span style={{ color: '#d8c8a8', fontWeight: 700 }}>{Math.min(builders, maxBuilders)} / {needBuilders}</span>
           </div>
-          <input
+                    <input
             type="range"
             min={1}
             max={maxBuilders}
-            value={Math.min(builders, maxBuilders)}
-            onChange={(e) => setBuilders(Number(e.target.value))}
+            value={Math.max(1, used)}
+            onChange={(e) => setBuilders(Math.max(1, Math.min(Number(e.target.value), city.population || 1)))}
             style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }}
           />
           <div style={{ fontSize: 11, color: '#a89878', marginTop: 4 }}>
@@ -3265,18 +3274,20 @@ function UpgradeModal({
     need = info.builders;
   }
 
-  const maxBuilders = Math.max(1, Math.min(city.population, need));
-  const used = Math.min(builders, maxBuilders);
+    const maxBuilders = Math.max(1, need);
+  const used = need > 0 ? Math.max(0, Math.min(builders, city.population, need)) : 0;
   const timeSec = baseTime > 0 && used > 0 ? Math.max(1, Math.round(baseTime * need / used)) : baseTime;
   const h = Math.floor(timeSec / 3600);
   const m = Math.floor((timeSec % 3600) / 60);
-  const timeStr = `${h}:${String(m).padStart(2, '0')}`;
+  const timeStr = h >= 24
+    ? `${Math.floor(h / 24)} д ${h % 24} ч ${String(m).padStart(2, '0')} мин`
+    : `${h} ч ${String(m).padStart(2, '0')} мин`;
 
   const missing: string[] = [];
   for (const [res, val] of Object.entries(cost)) {
     if ((city as any)[res] < val) missing.push(RESOURCE_NAMES[res] || res);
   }
-  const canConfirm = missing.length === 0 && used > 0 && !loading;
+  const canConfirm = missing.length === 0 && (need === 0 || used > 0) && !loading;
 
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
