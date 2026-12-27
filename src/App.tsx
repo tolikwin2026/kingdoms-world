@@ -105,7 +105,6 @@ import iconBtnMissions from './assets/icon-btn-missions.png';
 import iconBtnAdmin from './assets/icon-btn-admin.png';
 import frameFullscreenImg from './assets/frame-fullscreen.png';
 import iconFullscreenImg from './assets/icon-fullscreen.png';
-import frameEagleImg from './assets/frame-eagle.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
@@ -476,7 +475,7 @@ function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void
         <div style={{ marginTop: 2, fontSize: 10, letterSpacing: '0.35em', color: '#7ec8e3' }}>ЛЕГЕНДА НАЧИНАЕТСЯ ЗДЕСЬ</div>
       </div>
 
-      <form onSubmit={handleSubmit} style={{ position: 'absolute', bottom: '4%', left: '50%', transform: 'translateX(-50%)', width: 'min(480px, 94vw)', background: 'linear-gradient(180deg, rgba(20,30,20,0.95), rgba(10,18,15,0.98))', border: '2px solid #6ba368', borderRadius: 14, padding: '16px 20px', boxShadow: '0 12px 40px rgba(0,0,0,0.85), 0 0 30px rgba(107,163,104,0.3)', display: 'flex', flexDirection: 'column', gap: 8, zIndex: 10 }}>
+      <form onSubmit={handleSubmit} style={{ position: 'absolute', bottom: '4%', left: '50%', transform: 'translateX(-50%)', width: 'min(420px, 92vw)', background: 'linear-gradient(180deg, rgba(20,30,20,0.95), rgba(10,18,15,0.98))', border: '2px solid #6ba368', borderRadius: 14, padding: '16px 20px', boxShadow: '0 12px 40px rgba(0,0,0,0.85), 0 0 30px rgba(107,163,104,0.3)', display: 'flex', flexDirection: 'column', gap: 8, zIndex: 10 }}>
         <div style={{ textAlign: 'center', fontSize: 15, color: '#7ec8e3', letterSpacing: '0.1em', fontWeight: 700 }}>{isRegister ? 'Регистрация' : 'Вход в королевство'}</div>
 
         {error && (<div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 11, color: '#ffb0a0', textAlign: 'center' }}>{error}</div>)}
@@ -1357,7 +1356,7 @@ export function ArmyBar({ army }: { army: Army[] }) {
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              width: 'min(420px, 94vw)',
+              width: 'min(360px, 92vw)',
               background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
               border: '2px solid #c9a227',
               borderRadius: 12,
@@ -2381,7 +2380,7 @@ function GraphicBottomPanel({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              width: 'min(400px, 94vw)',
+              width: 'min(340px, 92vw)',
               background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
               border: '2px solid #c9a227',
               borderRadius: 12,
@@ -2643,7 +2642,7 @@ function GraphicBottomPanel({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              width: 'min(650px, 96vw)',
+              width: 'min(560px, 94vw)',
               background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
               border: '2px solid #c9a227',
               borderRadius: 12,
@@ -2707,7 +2706,7 @@ function GraphicBottomPanel({
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              width: 'min(420px, 94vw)',
+              width: 'min(360px, 92vw)',
               background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
               border: '2px solid #c9a227',
               borderRadius: 12,
@@ -2857,7 +2856,7 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
           bottom: 200,
           left: '50%',
           transform: 'translateX(-50%)',
-          width: 'min(840px, 97vw)',
+          width: 'min(730px, 96vw)',
           background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
           border: '2px solid #c9a227',
           borderRadius: 14,
@@ -3644,20 +3643,8 @@ useEffect(() => {
   const resColor = (value: number, limit: number) => (limit > 0 && value >= limit) ? '#ff5a4a' : '#7dff8a';
 
   return (
-          <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
-        <style>{`
-          div[style*="frame-eagle"] {
-            box-shadow: none !important;
-            background-color: transparent !important;
-            border: none !important;
-            color: #000000 !important;
-            text-shadow: 0 0 8px rgba(255,255,255,1), 0 0 3px #ffffff, 0 1px 1px rgba(255,255,255,0.9) !important;
-          }
-          div[style*="frame-eagle"] *:not(button):not(button *):not(input) {
-            color: #000000 !important;
-            text-shadow: 0 0 8px rgba(255,255,255,1), 0 0 3px #ffffff, 0 1px 1px rgba(255,255,255,0.9) !important;
-          }
-        `}</style>
+    <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
+
       {view !== 'map' && (
         <div style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px 10px', gap: 6, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderBottom: '2px solid #c9a227', boxShadow: '0 4px 16px rgba(0,0,0,0.6)', height: 24, boxSizing: 'border-box', overflow: 'hidden' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flex: 1 }}>
@@ -4267,19 +4254,19 @@ useEffect(() => {
                     }}
                   >
                 <div
-onClick={(e) => e.stopPropagation()}
-style={{
-width: 'min(640px, 96vw)',
-background: `url(${frameEagleImg}) center/125% 150% no-repeat`,
-border: 'none',
-borderRadius: 0,
-padding: '40px 42px',
-boxShadow: '0 12px 40px rgba(0,0,0,0.9)',
-color: '#f0e6d2',
-fontFamily: 'Georgia, serif',
-display: 'flex', flexDirection: 'column', gap: 12,
-}}
->
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    width: 'min(420px, 94vw)',
+                    background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+                    border: '2px solid #c9a227',
+                    borderRadius: 14,
+                    padding: '18px 20px',
+                    boxShadow: '0 12px 40px rgba(0,0,0,0.9), 0 0 24px rgba(201,162,39,0.25)',
+                    color: '#f0e6d2',
+                    fontFamily: 'Georgia, serif',
+                    display: 'flex', flexDirection: 'column', gap: 12,
+                  }}
+                >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
                     <div style={{ fontSize: 16, fontWeight: 700, color: '#ffe07a' }}>🏗 Прогресс стройки</div>
                     <button onClick={() => setBuildProgressBuilding(null)} style={{ background: 'transparent', border: 'none', color: '#ffb0a0', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>✕</button>
@@ -4349,7 +4336,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                                                             <button
                       onClick={() => setBuildProgressBuilding(null)}
                       disabled={buildProgressLoading}
-                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8 }}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'rgba(60,40,20,0.8)', color: '#e8c547', border: '1px solid #c9a227', borderRadius: 8, cursor: 'pointer' }}
                     >
                       Закрыть
                     </button>
@@ -4364,7 +4351,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
             const info = BUILDING_NAMES[demolishConfirm.type];
             return createPortal(
               <div onClick={() => setDemolishConfirm(null)} style={{ position: 'fixed', inset: 0, zIndex: 999999, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-                <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(640px, 96vw)', background: `url(${frameEagleImg}) center/125% 150% no-repeat`, border: 'none', borderRadius: 0, padding: '40px 42px', boxShadow: '0 12px 40px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(420px, 92vw)', background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 20px', boxShadow: '0 12px 40px rgba(0,0,0,0.9), 0 0 24px rgba(201,162,39,0.25)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 14 }}>
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
                     <div style={{ fontSize: 16, fontWeight: 700, color: '#ffb0a0' }}>🗑 Снести здание?</div>
@@ -4396,7 +4383,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     <button
                       onClick={() => setDemolishConfirm(null)}
                       disabled={loading}
-                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8 }}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'rgba(60,40,20,0.8)', color: '#e8c547', border: '1px solid #c9a227', borderRadius: 8, cursor: 'pointer' }}
                     >
                       Отмена
                     </button>
@@ -4537,7 +4524,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                 </div>
               )}
               {isCounting && (
-                <button onClick={() => setGateModal(false)} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+                <button onClick={() => setGateModal(false)} style={{ padding: '8px 18px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', cursor: 'pointer' }}>Закрыть</button>
               )}
             </div>
           </div>
@@ -4597,7 +4584,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
 
         return (
           <div onClick={() => { setModalHex(null); setBuildHoverKey(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/125% 150% no-repeat`, border: 'none', borderRadius: 0, padding: '40px 42px', width: 'min(1080px, 97vw)', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '14px 16px', width: 'min(780px, 95vw)', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', display: 'flex', flexDirection: 'column', gap: 12 }}>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <h3 style={{ color: '#ffe07a', fontSize: 18 }}>Построить здание</h3>
@@ -4823,7 +4810,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
         const info = BUILDING_NAMES[upgradeModalType];
         return (
           <div onClick={() => setUpgradeModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/125% 150% no-repeat`, border: 'none', borderRadius: 0, padding: '40px 42px', width: 'min(600px, 95vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.9)' }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.85)' }}>
               <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 8 }}>Улучшить «{info.name}»?</h3>
               <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>{info.desc}</p>
               <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
@@ -4901,7 +4888,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
 
               return (
                 <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                 <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/125% 150% no-repeat`, border: 'none', borderRadius: 0, padding: '40px 42px', width: 'min(1060px, 97vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 14, color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+                  <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 16, padding: '18px 22px', width: 'min(760px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 14, color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
                       <div style={{ width: 28 }} />
                       <h3 style={{ color: '#ffe07a', fontSize: 20, textAlign: 'center', margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
@@ -4979,7 +4966,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                       </table>
                     </div>
 
-                    <div style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 8, alignSelf: 'center' }}>
+                    <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
                       <button onClick={() => setEnterModalType(null)} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
                         ОК
                       </button>
@@ -4991,7 +4978,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
 
                         return (
               <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/125% 150% no-repeat`, border: 'none', borderRadius: 0, padding: '40px 42px', width: 'min(640px, 96vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.9)' }}>
+                <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(420px, 90vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.85)' }}>
                   <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 6 }}>{info.name} · ур. {lvl}</h3>
                   <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 8 }}>{info.desc}</p>
                   <p style={{ color: '#7ec8e3', fontSize: 12, marginBottom: 14 }}>Эффект: {getBuildingOutputText(enterModalType, lvl)}</p>
@@ -5039,7 +5026,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     );
                   })()}
 
-                  <button onClick={() => setEnterModalType(null)} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+                  <button onClick={() => setEnterModalType(null)} style={{ padding: '8px 18px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', cursor: 'pointer' }}>Закрыть</button>
                 </div>
               </div>
             );
