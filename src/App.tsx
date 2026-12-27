@@ -3234,7 +3234,16 @@ function UpgradeModal({
 }) {
   const info = BUILDING_NAMES[type];
   const newLevel = level + 1;
-  const [builders, setBuilders] = useState(1);
+  const [builders, setBuilders] = useState(() => {
+    if (type === 'merchant_school') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = 200 + 20 * (nl - 1);
+      return Math.max(1, Math.min(city.population, n));
+    }
+    const n = BUILDING_NAMES[type].builders || 1;
+    return Math.max(1, Math.min(city.population, n));
+  });
 
   let cost: Record<string, number> = {};
   let crystals = 0;
@@ -3274,7 +3283,7 @@ function UpgradeModal({
     need = info.builders;
   }
 
-    const maxBuilders = Math.max(1, need);
+  const maxBuilders = Math.max(1, need);
   const used = need > 0 ? Math.max(0, Math.min(builders, city.population, need)) : 0;
   const timeSec = baseTime > 0 && used > 0 ? Math.max(1, Math.round(baseTime * need / used)) : baseTime;
   const h = Math.floor(timeSec / 3600);
@@ -3332,8 +3341,8 @@ function UpgradeModal({
             type="range"
             min={1}
             max={maxBuilders}
-            value={used}
-            onChange={(e) => setBuilders(Number(e.target.value))}
+            value={Math.max(1, used)}
+            onChange={(e) => setBuilders(Math.max(1, Math.min(Number(e.target.value), city.population || 1)))}
             style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }}
           />
           <div style={{ fontSize: 11, color: '#a89878', marginTop: 4 }}>
@@ -3372,6 +3381,7 @@ function UpgradeModal({
   );
 }
 
+export default function App() {
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [tileMode, setTileMode] = useState(false);
