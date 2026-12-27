@@ -1288,7 +1288,7 @@ export function ArmyBar({ army }: { army: Army[] }) {
                     bottom: 2,
                     right: 3,
                     fontSize: 11,
-                    fontWeight: 700ight: 800,
+                    fontWeight: 800,
                     color: '#fff',
                     textShadow: '0 1px 3px #000, 0 0 4px #000',
                     lineHeight: 1,
@@ -1911,7 +1911,7 @@ function GraphicBottomPanel({
           style={{
             color: '#fff6cc',
             fontFamily: 'Georgia, serif',
-            fontWeight: 700ight: 800,
+            fontWeight: 800,
             fontSize: 'clamp(12px, 1.05vw, 15px)',
             textShadow: '0 2px 4px rgba(0,0,0,0.95)',
             letterSpacing: '0.03em',
@@ -1987,7 +1987,7 @@ function GraphicBottomPanel({
                       right: 0,
                       textAlign: 'center',
                       fontSize: 'clamp(11px, 1.15vw, 18px)',
-                      fontWeight: 700ight: 900,
+                      fontWeight: 900,
                       color: '#fff',
                       textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000',
                       lineHeight: 1,
@@ -2111,7 +2111,7 @@ function GraphicBottomPanel({
                 color: '#1a1410',
                 border: '2px solid #ffe9a0',
                 borderRadius: 8,
-                fontWeight: 700ight: 800,
+                fontWeight: 800,
                 fontSize: 13,
                 cursor: 'pointer',
                 fontFamily: 'Georgia, serif',
@@ -2167,7 +2167,7 @@ function GraphicBottomPanel({
                 }}>
                   <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: cnt > 0 ? 1 : 0.4, filter: cnt > 0 ? 'none' : 'grayscale(1)' }} />
                   {cnt > 0 && (
-                    <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 700ight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
+                    <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
                   )}
                 </div>
               );
@@ -2267,7 +2267,7 @@ function GraphicBottomPanel({
                   color: '#1a1410',
                   border: '2px solid #ffe9a0',
                   borderRadius: 8,
-                  fontWeight: 700ight: 800,
+                  fontWeight: 800,
                   fontSize: 12,
                   cursor: shelterBusy === null ? 'pointer' : 'not-allowed',
                   fontFamily: 'Georgia, serif',
@@ -2286,7 +2286,7 @@ function GraphicBottomPanel({
                   color: '#1a1410',
                   border: '2px solid #a8e0b0',
                   borderRadius: 8,
-                  fontWeight: 700ight: 800,
+                  fontWeight: 800,
                   fontSize: 12,
                   cursor: shelterBusy === null ? 'pointer' : 'not-allowed',
                   fontFamily: 'Georgia, serif',
@@ -2336,7 +2336,7 @@ function GraphicBottomPanel({
               border: '2px solid #ffe9a0',
               borderRadius: 10,
               fontFamily: 'Georgia, serif',
-              fontWeight: 700ight: 800,
+              fontWeight: 800,
               fontSize: 14,
               cursor: 'pointer',
               boxShadow: '0 4px 14px rgba(0,0,0,0.7)',
@@ -2808,7 +2808,7 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
         position: 'absolute', inset: 0,
         background: 'radial-gradient(circle at 50% 35%, #3a3a3a, #1a1a1a 85%)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 42, color: '#6a6a6a', fontFamily: 'Georgia, serif', fontWeight: 700ight: 900,
+        fontSize: 42, color: '#6a6a6a', fontFamily: 'Georgia, serif', fontWeight: 900,
         filter: 'grayscale(1)',
       }}>
         👑
@@ -2833,7 +2833,7 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
         border: '1.5px solid #c9a227',
         borderRadius: 6,
         fontSize: 16,
-        fontWeight: 700ight: 900,
+        fontWeight: 900,
         cursor: disabled ? 'not-allowed' : 'pointer',
         fontFamily: 'Georgia, serif',
         lineHeight: 1,
@@ -2888,7 +2888,7 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
               <Slot key={u.key}>
                 <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: cnt > 0 ? 1 : 0.35, filter: cnt > 0 ? 'none' : 'grayscale(1)' }} />
                 {cnt > 0 && (
-                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 700ight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
                 )}
               </Slot>
             );
@@ -2919,7 +2919,7 @@ export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]
               <Slot key={u.key}>
                 <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: cnt > 0 ? 1 : 0.35, filter: cnt > 0 ? 'none' : 'grayscale(1)' }} />
                 {cnt > 0 && (
-                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 700ight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
                 )}
               </Slot>
             );
@@ -3962,7 +3962,7 @@ useEffect(() => {
                                         padding: '1px 4px',
                                         fontSize: Math.max(8, Math.round(edit.size * 0.16)),
                                         color: '#ffe066',
-                                        fontWeight: 700ight: 800,
+                                        fontWeight: 800,
                                         fontFamily: 'Georgia, serif',
                                         whiteSpace: 'nowrap',
                                         zIndex: 10,
@@ -4153,7 +4153,7 @@ useEffect(() => {
                                         padding: '2px 8px',
                                         fontSize: 13,
                                         color: '#ffe066',
-                                        fontWeight: 700ight: 800,
+                                        fontWeight: 800,
                                         fontFamily: 'Georgia, serif',
                                         whiteSpace: 'nowrap',
                                         zIndex: 10,
@@ -4174,7 +4174,7 @@ useEffect(() => {
                                   left: '50%',
                                   transform: `translate(-50%, -50%) rotate(${-edit.rot}deg)`,
                                   fontSize: Math.max(12, Math.round(edit.size * 0.3)),
-                                  fontWeight: 700ight: 900,
+                                  fontWeight: 900,
                                   color: '#ff4a3a',
                                   fontFamily: 'Georgia, serif',
                                   textShadow: '0 2px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.8)',
