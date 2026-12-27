@@ -3023,11 +3023,12 @@ function recomputeTileFromWalls(walls: WallObj[]): { x: number; y: number }[] {
 }
 
 function MerchantSchoolModal({
-  info, lvl, city, training, now, onClose, onTrain, onCancel,
+  info, lvl, city, army, training, now, onClose, onTrain, onCancel,
 }: {
   info: BuildingInfo;
   lvl: number;
   city: City;
+  army: Army[];
   training: TrainingRow[];
   now: number;
   onClose: () => void;
@@ -3035,31 +3036,27 @@ function MerchantSchoolModal({
   onCancel: (queueId: number) => Promise<void>;
 }) {
   const rule = { gold: 1000, population: 100, baseTime: 3600, needed: 100 };
-  const [count, setCount] = useState(1);
+  const count = 1;
   const [builders, setBuilders] = useState(1);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
+  const limit = lvl;
+  const prepared = army?.find(a => a.unit_type === 'merchant')?.count || 0;
   const needBuilders = rule.needed * count;
   const maxBuilders = Math.max(1, Math.min(city.population, needBuilders));
 
   useEffect(() => {
     setBuilders(Math.max(1, Math.min(city.population, needBuilders)));
-  }, [count, city.population]);
+  }, [city.population]);
 
   const totalGold = rule.gold * count;
   const totalPop = rule.population * count;
   const totalTime = builders > 0 ? Math.max(1, Math.round(rule.baseTime * needBuilders / builders)) : rule.baseTime;
-  const canOrder = builders > 0 && city.gold >= totalGold && city.population >= totalPop + builders && !busy;
 
   const myQueue = training.filter(q => q.unit_type === 'merchant');
   const inQueue = myQueue.reduce((s, q) => s + q.count, 0);
-  const nextEnd = myQueue.reduce((min, q) => {
-    const t = new Date(q.ends_at).getTime();
-    return min === 0 || t < min ? t : min;
-  }, 0);
-  const nextMs = nextEnd > 0 ? Math.max(0, nextEnd - now) : 0;
-
+  const canOrder = builders > 0 && city.gold >= totalGold && city.population >= totalPop + builders && !busy && inQueue === 0 && (prepared + inQueue + count <= limit);
   const fmt = (sec: number) => {
     const s = Math.max(0, Math.round(sec));
     const h = Math.floor(s / 3600);
@@ -3100,23 +3097,16 @@ function MerchantSchoolModal({
         )}
 
         <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-          <div style={{ width: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                    <div style={{ width: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
             <img src={icoMerchant} alt="Купец" draggable={false} style={{ width: 64, height: 64, objectFit: 'contain' }} />
             <div style={{ fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>{UNIT_NAMES.merchant.name}</div>
-            <div style={{ fontSize: 11, color: '#a89878' }}>в очереди: {inQueue}</div>
+            <div style={{ fontSize: 11, color: '#a89878' }}>{prepared}/{limit}</div>
           </div>
 
           <div style={{ flex: 1, minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ fontSize: 13, color: '#c8b898', minWidth: 84 }}>Количество</span>
-              <input
-                type="number"
-                min={1}
-                max={100}
-                value={count}
-                onChange={(e) => setCount(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
-                style={{ width: 70, padding: '6px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 13 }}
-              />
+              <div style={{ width: 70, padding: '6px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 13, textAlign: 'center' }}>1</div>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13 }}>
@@ -3154,9 +3144,9 @@ function MerchantSchoolModal({
               >
                 {busy ? '...' : 'Заказать'}
               </button>
-              {!canOrder && (
+                            {!canOrder && (
                 <span style={{ fontSize: 11, color: '#ffb0a0' }}>
-                  {city.gold < totalGold ? 'Не хватает золота' : city.population < totalPop + builders ? 'Не хватает населения' : 'Нужен хотя бы 1 строитель'}
+                  {inQueue > 0 ? 'Уже идёт обучение купца' : (prepared + inQueue + count > limit) ? `Лимит купцов: ${limit} (уровень училища)` : city.gold < totalGold ? 'Не хватает золота' : city.population < totalPop + builders ? 'Не хватает населения' : 'Нужен хотя бы 1 строитель'}
                 </span>
               )}
             </div>
@@ -3164,13 +3154,15 @@ function MerchantSchoolModal({
         </div>
 
         <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 13, flexWrap: 'wrap' }}>
-            <span style={{ color: '#e8c547', fontWeight: 700 }}>Тренируются:</span>
-            <span style={{ color: '#7dff8a', fontWeight: 700 }}>⏳ {inQueue}</span>
-            <span style={{ color: '#c8b898' }}>следующий</span>
-            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {nextMs > 0 ? fmt(nextMs / 1000) : '00:00:00'}</span>
-            <span style={{ color: '#c8b898' }}>все</span>
-            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{inQueue}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 13, flexWrap: 'wrap' }}>
+            <span style={{ color: '#e8c547', fontWeight: 700 }}>Тренируется:</span>
+            <span style={{ color: '#ffe07a' }}>Купец</span>
+            <span style={{ color: '#c8b898' }}>Заказано:</span>
+            <span style={{ color: '#7dff8a', fontWeight: 700 }}>{inQueue > 0 ? `⏳ ${inQueue}` : 'ничего'}</span>
+            <span style={{ color: '#c8b898' }}>Подготовлено:</span>
+            <span style={{ color: '#7dff8a', fontWeight: 700 }}>{prepared}/{limit}</span>
+            <span style={{ color: '#c8b898' }}>Свободно:</span>
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{Math.max(0, limit - prepared - inQueue)}/{limit}</span>
           </div>
 
           {myQueue.map(q => {
@@ -5074,10 +5066,11 @@ useEffect(() => {
 
                         if (enterModalType === 'merchant_school') {
               return (
-                <MerchantSchoolModal
+                                <MerchantSchoolModal
                   info={info}
                   lvl={lvl}
                   city={city}
+                  army={army}
                   training={state?.training || []}
                   now={now}
                   onClose={() => setEnterModalType(null)}
