@@ -4901,7 +4901,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
 
               return (
                 <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                 <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/115% 140% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', width: 'min(940px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 14, color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+                 <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/100% 100% no-repeat`, border: 'none', borderRadius: 0, padding: '68px 54px 58px', width: 'min(1040px, 96vw)', maxHeight: '92vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 12, color: '#ffffff', fontFamily: 'Georgia, serif', textShadow: '0 1px 3px rgba(0,0,0,1)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
                       <div style={{ width: 28 }} />
                       <h3 style={{ color: '#ffe07a', fontSize: 20, textAlign: 'center', margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
@@ -4910,24 +4910,24 @@ display: 'flex', flexDirection: 'column', gap: 12,
                       <button onClick={() => setEnterModalType(null)} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, flexWrap: 'wrap', background: 'rgba(3,12,32,0.78)', border: '1px solid rgba(255,210,90,0.55)', borderRadius: 10, padding: '8px 14px' }}>
                       <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: 120, height: 120, objectFit: 'contain', filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.7))' }} />
                       <div style={{ textAlign: 'left' }}>
                         <div style={{ fontSize: 16, color: '#ffe07a', fontWeight: 700 }}>{city.name}</div>
-                        <div style={{ fontSize: 13, color: '#a8d8b8', marginTop: 4 }}>Уровень города: {city.level}</div>
-                        <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Построек в городе: {buildings.length}</div>
-                        <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Войск всего: {totalArmy}</div>
-                        <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Лимит склада: {storageLimit}</div>
+                        <div style={{ fontSize: 14, color: '#d8ffe2', marginTop: 4 }}>Уровень города: {city.level}</div>
+                        <div style={{ fontSize: 14, color: '#ffffff', marginTop: 3 }}>Построек в городе: {buildings.length}</div>
+                        <div style={{ fontSize: 14, color: '#ffffff', marginTop: 3 }}>Войск всего: {totalArmy}</div>
+                        <div style={{ fontSize: 14, color: '#ffffff', marginTop: 3 }}>Лимит склада: {storageLimit}</div>
                       </div>
                     </div>
 
                     {/* Отдельный блок населения */}
-                    <div style={{ background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                    <div style={{ background: 'rgba(3,10,24,0.94)', border: '1px solid #c9a227', borderRadius: 10, padding: '11px 15px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <img src={iconPopulation} alt="Население" style={{ width: 22, height: 22, objectFit: 'contain' }} />
                         <span style={{ color: '#e8c547', fontWeight: 700, fontSize: 15 }}>Население</span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 14 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 15, textShadow: '0 1px 3px #000' }}>
                         <span style={{ color: popOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
                           {city.population} / {city.max_population}
                         </span>
@@ -4943,34 +4943,34 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     </div>
 
                     {/* Таблица ресурсов */}
-                    <div style={{ background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '10px 14px', overflowX: 'auto' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                    <div style={{ background: 'rgba(3,10,24,0.96)', border: '1px solid #c9a227', borderRadius: 10, padding: '10px 14px', overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, textShadow: '0 1px 3px #000' }}>
                         <thead>
                           <tr style={{ color: '#e8c547', borderBottom: '1px solid #5c4522' }}>
-                            <th style={{ textAlign: 'left', padding: '6px 4px' }}>Ресурс</th>
-                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Запас / Лимит</th>
-                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Добыча</th>
-                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Расхищение</th>
-                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Итого в час</th>
+                            <th style={{ textAlign: 'left', padding: '8px 5px' }}>Ресурс</th>
+                            <th style={{ textAlign: 'right', padding: '8px 5px' }}>Запас / Лимит</th>
+                            <th style={{ textAlign: 'right', padding: '8px 5px' }}>Добыча</th>
+                            <th style={{ textAlign: 'right', padding: '8px 5px' }}>Расхищение</th>
+                            <th style={{ textAlign: 'right', padding: '8px 5px' }}>Итого в час</th>
                           </tr>
                         </thead>
                         <tbody>
                           {rows.map(r => (
                             <tr key={r.key} style={{ borderBottom: '1px solid #2a2018' }}>
-                              <td style={{ padding: '6px 4px', display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <td style={{ padding: '8px 5px', display: 'flex', alignItems: 'center', gap: 6 }}>
                                 <img src={r.icon} alt={r.name} style={{ width: 18, height: 18, objectFit: 'contain' }} />
-                                <span style={{ color: '#f0e6d2' }}>{r.name}</span>
+                                <span style={{ color: '#ffffff', fontWeight: 700 }}>{r.name}</span>
                               </td>
-                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.over ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
+                              <td style={{ padding: '8px 5px', textAlign: 'right', color: r.over ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
                                 {Math.floor(r.current)} / {r.limit}
                               </td>
-                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.prod > 0 ? '#7dff8a' : '#a89878' }}>
+                              <td style={{ padding: '8px 5px', textAlign: 'right', color: r.prod > 0 ? '#7dff8a' : '#a89878' }}>
                                 {r.prod > 0 ? `+${r.prod}` : '0'}
                               </td>
-                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.decay > 0 ? '#ff5a4a' : '#a89878' }}>
+                              <td style={{ padding: '8px 5px', textAlign: 'right', color: r.decay > 0 ? '#ff5a4a' : '#a89878' }}>
                                 {r.decay > 0 ? `−${r.decay}` : '0'}
                               </td>
-                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.net >= 0 ? '#7dff8a' : '#ff5a4a', fontWeight: 700 }}>
+                              <td style={{ padding: '8px 5px', textAlign: 'right', color: r.net >= 0 ? '#7dff8a' : '#ff5a4a', fontWeight: 700 }}>
                                 {r.net >= 0 ? `+${r.net}` : r.net}
                               </td>
                             </tr>
