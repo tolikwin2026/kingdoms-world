@@ -4537,7 +4537,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                 </div>
               )}
               {isCounting && (
-                <button onClick={() => setGateModal(false)} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFaointer' }}>Закрыть</button>
+                <button onClick={() => setGateModal(false)} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
               )}
             </div>
           </div>
@@ -5039,7 +5039,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     );
                   })()}
 
-                  <button onClick={() => setEnterModalType(null)} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFaointer' }}>Закрыть</button>
+                  <button onClick={() => setEnterModalType(null)} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
                 </div>
               </div>
             );
