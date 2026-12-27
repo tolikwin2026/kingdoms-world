@@ -4349,7 +4349,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                                                             <button
                       onClick={() => setBuildProgressBuilding(null)}
                       disabled={buildProgressLoading}
-                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontWeight: 700 }}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8 }}
                     >
                       Закрыть
                     </button>
@@ -4396,7 +4396,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                     <button
                       onClick={() => setDemolishConfirm(null)}
                       disabled={loading}
-                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontWeight: 700 }}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8 }}
                     >
                       Отмена
                     </button>
