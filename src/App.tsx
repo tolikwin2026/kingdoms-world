@@ -89,6 +89,7 @@ import icoCavalry from './assets/ico-cavalry.png';
 import icoSky from './assets/ico-sky.png';
 import icoArcher from './assets/ico-archer.png';
 import icoMonk from './assets/ico-monk.png';
+import icoMerchant from './assets/ico-merchant.png';
 // === ДЕЙСТВИЯ ЗДАНИЯ ===
 import iconUpgrade from './assets/icon-upgrade.png';
 import iconEnter from './assets/icon-enter.png';
@@ -116,7 +117,7 @@ type BuildingKey =
   | 'construction_academy' | 'merchant_school' | 'scout_house' | 'watch_yard' | 'discovery_academy'
   | 'vision_sanctuary' | 'reflection_chamber' | 'fortification' | 'magic_bastion';
 
-type UnitKey = 'warrior' | 'archer' | 'cavalry' | 'servants' | 'sky' | 'monk';
+type UnitKey = 'warrior' | 'archer' | 'cavalry' | 'servants' | 'sky' | 'monk' | 'merchant';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
 type NavTab = 'city' | 'map' | 'army' | 'ratings' | 'messages' | 'missions' | 'shop' | 'science' | 'settings' | 'fullscreen';
 type GateState = 'open' | 'closing' | 'closed' | 'opening';
@@ -216,6 +217,7 @@ const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
   servants: { name: 'Служитель', icon: '👤' },
   sky:      { name: 'Летающий',  icon: '🦅' },
   monk:     { name: 'Монах',     icon: '🙏' },
+  merchant: { name: 'Купец',     icon: '🛒' },
 };
 
 const UNIT_STATS: Record<UnitKey, { attack: number; defense: number; health: number }> = {
@@ -225,6 +227,7 @@ const UNIT_STATS: Record<UnitKey, { attack: number; defense: number; health: num
   sky:      { attack: 15, defense: 0, health: 60 },
   archer:   { attack: 50, defense: 0, health: 15 },
   monk:     { attack: 2,  defense: 0, health: 20 },
+  merchant: { attack: 0,  defense: 0, health: 10 },
 };
 
 const UNIT_ICONS: Record<UnitKey, string> = {
@@ -234,6 +237,7 @@ const UNIT_ICONS: Record<UnitKey, string> = {
   sky:      icoSky,
   archer:   icoArcher,
   monk:     icoMonk,
+  merchant: icoMerchant,
 };
 
 const UNIT_TARGETS: Record<UnitKey, { beats: UnitKey[]; beatenBy: UnitKey[]; note?: string }> = {
@@ -242,7 +246,8 @@ const UNIT_TARGETS: Record<UnitKey, { beats: UnitKey[]; beatenBy: UnitKey[]; not
   cavalry:  { beats: ['warrior'], beatenBy: ['sky'] },
   sky:      { beats: ['cavalry'], beatenBy: ['archer'] },
   archer:   { beats: ['sky'],     beatenBy: ['warrior'] },
-  monk:     { beats: [], beatenBy: [], note: 'Воскрешает 3 персонажей после боя' },
+    monk:     { beats: [], beatenBy: [], note: 'Воскрешает 3 персонажей после боя' },
+  merchant: { beats: [], beatenBy: [], note: 'Торговец' },
 };
 
 const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number; food?: number; steel?: number; population: number }> = {
@@ -252,6 +257,7 @@ const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number
   servants: { gold: 10, wood: 8, food: 1, population: 4 },
   sky:      { gold: 40, food: 40, steel: 10, population: 40 },
   monk:     { gold: 60, food: 450, steel: 70, population: 20 },
+  merchant: { gold: 1000, population: 100 },
 };
 
 const RECRUIT_MAP: Record<string, UnitKey[]> = {
@@ -262,6 +268,7 @@ const RECRUIT_MAP: Record<string, UnitKey[]> = {
   servants: ['servants'],
   sky_academy: ['sky'],
   monastery: ['monk'],
+  merchant_school: ['merchant'],
 };
 
 const RESOURCE_NAMES: Record<string, string> = {
