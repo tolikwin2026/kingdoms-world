@@ -126,6 +126,16 @@ type City = { id: number; name: string; level: number; gold: number; wood: numbe
 type Building = { id: number; city_id: number; type: BuildingKey; level: number; grid_x: number | null; grid_y: number | null };
 type Army = { id: number; city_id: number; unit_type: UnitKey; count: number; shelter_count?: number };
 type LogEntry = { id: number; message: string; created_at: string };
+type TrainingRow = {
+  id: number;
+  city_id: number;
+  unit_type: UnitKey;
+  count: number;
+  started_at: string;
+  ends_at: string;
+  builders: number;
+  needed: number;
+};
 type MapCell = { id: number; x: number; y: number; type: string; owner_city_id: number | null; name: string | null };
 
 type State = {
@@ -135,6 +145,7 @@ type State = {
   army: Army[];
   log: LogEntry[];
   map: MapCell[];
+  training?: TrainingRow[];
 };
 
 type AdminPlayer = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number; created_at?: string };
@@ -3011,6 +3022,204 @@ function recomputeTileFromWalls(walls: WallObj[]): { x: number; y: number }[] {
     .map(o => ({ x: o.x, y: o.y + 24 }));
 }
 
+function MerchantSchoolModal({
+  info, lvl, city, training, now, onClose, onTrain, onCancel,
+}: {
+  info: BuildingInfo;
+  lvl: number;
+  city: City;
+  training: TrainingRow[];
+  now: number;
+  onClose: () => void;
+  onTrain: (count: number, builders: number) => Promise<void>;
+  onCancel: (queueId: number) => Promise<void>;
+}) {
+  const rule = { gold: 1000, population: 100, baseTime: 3600, needed: 100 };
+  const [count, setCount] = useState(1);
+  const [builders, setBuilders] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const needBuilders = rule.needed * count;
+  const maxBuilders = Math.max(1, Math.min(city.population, needBuilders));
+
+  useEffect(() => {
+    setBuilders(Math.max(1, Math.min(city.population, needBuilders)));
+  }, [count, city.population]);
+
+  const totalGold = rule.gold * count;
+  const totalPop = rule.population * count;
+  const totalTime = builders > 0 ? Math.max(1, Math.round(rule.baseTime * needBuilders / builders)) : rule.baseTime;
+  const canOrder = builders > 0 && city.gold >= totalGold && city.population >= totalPop + builders && !busy;
+
+  const myQueue = training.filter(q => q.unit_type === 'merchant');
+  const inQueue = myQueue.reduce((s, q) => s + q.count, 0);
+  const nextEnd = myQueue.reduce((min, q) => {
+    const t = new Date(q.ends_at).getTime();
+    return min === 0 || t < min ? t : min;
+  }, 0);
+  const nextMs = nextEnd > 0 ? Math.max(0, nextEnd - now) : 0;
+
+  const fmt = (sec: number) => {
+    const s = Math.max(0, Math.round(sec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const ss = s % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+  };
+
+  const order = async () => {
+    if (!canOrder) return;
+    setBusy(true); setErr('');
+    try { await onTrain(count, builders); }
+    catch (e: any) { setErr(e?.message || 'Ошибка'); }
+    setBusy(false);
+  };
+
+  const cancel = async (id: number) => {
+    if (busy) return;
+    setBusy(true); setErr('');
+    try { await onCancel(id); }
+    catch (e: any) { setErr(e?.message || 'Ошибка'); }
+    setBusy(false);
+  };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(720px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 19, margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)', textAlign: 'center' }}>
+            {info.name} · ур. {lvl}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        {err && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>{err}</div>
+        )}
+
+        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div style={{ width: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+            <img src={icoMerchant} alt="Купец" draggable={false} style={{ width: 64, height: 64, objectFit: 'contain' }} />
+            <div style={{ fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>{UNIT_NAMES.merchant.name}</div>
+            <div style={{ fontSize: 11, color: '#a89878' }}>в очереди: {inQueue}</div>
+          </div>
+
+          <div style={{ flex: 1, minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 13, color: '#c8b898', minWidth: 84 }}>Количество</span>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={count}
+                onChange={(e) => setCount(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
+                style={{ width: 70, padding: '6px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 13 }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13 }}>
+              <span style={{ color: '#c8b898' }}>за</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconGold} alt="Золото" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalGold}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconPopulation} alt="Население" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalPop}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+              <span style={{ color: '#c8b898' }}>Время</span>
+              <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(totalTime)}</span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                onClick={order}
+                disabled={!canOrder}
+                style={{
+                  padding: '8px 22px',
+                  background: canOrder ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#3a2a18',
+                  color: canOrder ? '#1a1410' : '#8a7a5a',
+                  border: '2px solid #c9a227',
+                  borderRadius: 8,
+                  fontFamily: 'Georgia, serif',
+                  fontWeight: 700,
+                  fontSize: 14,
+                  cursor: canOrder ? 'pointer' : 'not-allowed',
+                }}
+              >
+                {busy ? '...' : 'Заказать'}
+              </button>
+              {!canOrder && (
+                <span style={{ fontSize: 11, color: '#ffb0a0' }}>
+                  {city.gold < totalGold ? 'Не хватает золота' : city.population < totalPop + builders ? 'Не хватает населения' : 'Нужен хотя бы 1 строитель'}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 13, flexWrap: 'wrap' }}>
+            <span style={{ color: '#e8c547', fontWeight: 700 }}>Тренируются:</span>
+            <span style={{ color: '#7dff8a', fontWeight: 700 }}>⏳ {inQueue}</span>
+            <span style={{ color: '#c8b898' }}>следующий</span>
+            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {nextMs > 0 ? fmt(nextMs / 1000) : '00:00:00'}</span>
+            <span style={{ color: '#c8b898' }}>все</span>
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{inQueue}</span>
+          </div>
+
+          {myQueue.map(q => {
+            const ms = Math.max(0, new Date(q.ends_at).getTime() - now);
+            return (
+              <div key={q.id} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(14,20,16,0.75)', border: '1px solid #4a3a26', borderRadius: 8, padding: '6px 10px', fontSize: 12, flexWrap: 'wrap' }}>
+                <span style={{ color: '#ffe07a', fontWeight: 700 }}>×{q.count}</span>
+                <span style={{ color: '#7ec8e3' }}>⏳ {fmt(ms / 1000)}</span>
+                <span style={{ color: '#a89878' }}>строители: {q.builders}/{q.needed}</span>
+                <button
+                  onClick={() => cancel(q.id)}
+                  disabled={busy}
+                  style={{ marginLeft: 'auto', padding: '4px 12px', background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 6, cursor: busy ? 'not-allowed' : 'pointer', fontFamily: 'Georgia, serif', fontSize: 11 }}
+                >
+                  Отменить
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#e8c547' }}>Строители</span>
+            <span style={{ color: '#d8c8a8', fontWeight: 700 }}>{Math.min(builders, maxBuilders)} / {needBuilders}</span>
+          </div>
+          <input
+            type="range"
+            min={1}
+            max={maxBuilders}
+            value={Math.min(builders, maxBuilders)}
+            onChange={(e) => setBuilders(Number(e.target.value))}
+            style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }}
+          />
+          <div style={{ fontSize: 11, color: '#a89878', marginTop: 4 }}>
+            Свободно населения: {city.population}. Чем больше строителей, тем быстрее обучение.
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [tileMode, setTileMode] = useState(false);
@@ -3607,6 +3816,34 @@ useEffect(() => {
       await refreshAll();
     } catch (err: any) { setError(err.message); }
     setLoading(false);
+  };
+
+    const handleTrain = async (unitType: UnitKey, count: number, builders: number) => {
+    if (!token) return;
+    setLoading(true); setError('');
+    try {
+      await api('/api/train', 'POST', { unitType, count, builders }, token);
+      await refreshAll();
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
+  const handleTrainWorkers = async (queueId: number, builders: number) => {
+    if (!token) return;
+    setError('');
+    try {
+      await api('/api/train-workers', 'POST', { queueId, builders }, token);
+      await refreshAll();
+    } catch (err: any) { setError(err.message); }
+  };
+
+  const handleTrainCancel = async (queueId: number) => {
+    if (!token) return;
+    setError('');
+    try {
+      await api('/api/train/cancel', 'POST', { queueId }, token);
+      await refreshAll();
+    } catch (err: any) { setError(err.message); }
   };
 
   const handleLogout = () => {
@@ -4841,6 +5078,21 @@ useEffect(() => {
             const info = BUILDING_NAMES[enterModalType];
             const currentBuilding = enterModalBuildingId ? buildings.find(b => b.id === enterModalBuildingId) : undefined;
             const lvl = currentBuilding?.level ?? 1;
+
+                        if (enterModalType === 'merchant_school') {
+              return (
+                <MerchantSchoolModal
+                  info={info}
+                  lvl={lvl}
+                  city={city}
+                  training={state?.training || []}
+                  now={now}
+                  onClose={() => setEnterModalType(null)}
+                  onTrain={(c, b) => handleTrain('merchant', c, b)}
+                  onCancel={(id) => handleTrainCancel(id)}
+                />
+              );
+            }
 
             if (enterModalType === 'townhall') {
               const raceMult = (res: string) => {
