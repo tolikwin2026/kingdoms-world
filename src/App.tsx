@@ -5030,7 +5030,98 @@ useEffect(() => {
                 </div>
               </div>
             );
+
+            // === НОВЫЙ СТИЛЬ ОКНА (КОРОЛЕВСКИЙ) ===
+            const royalWindowStyle = {
+              background: 'linear-gradient(180deg, #1a1208 0%, #0d0804 100%)',
+              border: '3px solid #d4af37',
+              borderRadius: '16px',
+              boxShadow: '0 0 0 2px #5c4522, 0 20px 60px rgba(0,0,0,0.9), inset 0 0 30px rgba(0,0,0,0.8)',
+              padding: '24px',
+              width: 'min(480px, 92vw)',
+              position: 'relative',
+              overflow: 'hidden',
+              fontFamily: 'Georgia, serif',
+              color: '#f0e6d2'
+            };
+
+            const cornerStyle = {
+              position: 'absolute', width: '40px', height: '40px',
+              border: '2px solid #d4af37', opacity: 0.6, pointerEvents: 'none'
+            };
+
+            const btnRoyal = {
+              background: 'linear-gradient(180deg, #e8c547 0%, #b8860b 100%)',
+              border: '1px solid #ffd700', borderRadius: '8px', padding: '8px 20px',
+              color: '#1a1208', fontWeight: 700, fontSize: '14px', cursor: 'pointer',
+              boxShadow: '0 4px 10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.4)',
+              textShadow: '0 1px 0 rgba(255,255,255,0.3)', transition: 'all 0.2s ease'
+            };
+
+            const btnCloseRoyal = {
+              background: 'transparent', border: '1px solid #5c4522', borderRadius: '8px',
+              padding: '8px 20px', color: '#a89878', fontSize: '13px', cursor: 'pointer',
+              transition: 'all 0.2s ease'
+            };
+
+            return (
+              <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(2px)' }}>
+                <div onClick={(e) => e.stopPropagation()} style={royalWindowStyle}>
+                  <div style={{...cornerStyle, top: 8, left: 8, borderTop: 'none', borderLeft: 'none', borderRadius: '0 0 12px 0'}} />
+                  <div style={{...cornerStyle, top: 8, right: 8, borderTop: 'none', borderRight: 'none', borderRadius: '0 0 0 12px'}} />
+                  <div style={{...cornerStyle, bottom: 8, left: 8, borderBottom: 'none', borderLeft: 'none', borderRadius: '0 12px 0 0'}} />
+                  <div style={{...cornerStyle, bottom: 8, right: 8, borderBottom: 'none', borderRight: 'none', borderRadius: '12px 0 0 0'}} />
+
+                  <div style={{ textAlign: 'center', marginBottom: 16, borderBottom: '1px solid rgba(212,175,55,0.3)', paddingBottom: 12 }}>
+                    <h3 style={{ color: '#ffe07a', fontSize: 22, margin: 0, textShadow: '0 2px 4px rgba(0,0,0,0.8)' }}>
+                      {info.name} <span style={{fontSize: 16, color: '#a89878'}}>· ур. {lvl}</span>
+                    </h3>
+                    <p style={{ color: '#d8c8a8', fontSize: 13, margin: '6px 0 0 0' }}>{info.desc}</p>
+                    <p style={{ color: '#7ec8e3', fontSize: 12, margin: '4px 0 0 0', fontStyle: 'italic' }}>Эффект: {getBuildingOutputText(enterModalType, lvl)}</p>
+                  </div>
+
+                  {error && (
+                    <div style={{ background: 'rgba(184,74,58,0.2)', border: '1px solid #b84a3a', borderRadius: 6, padding: 8, fontSize: 12, color: '#ffb0a0', textAlign: 'center', marginBottom: 12 }}>
+                      ⚠ {error}
+                    </div>
+                  )}
+
+                  {(() => {
+                    const recruitable = RECRUIT_MAP[enterModalType] || [];
+                    if (recruitable.length === 0) return null;
+                    return (
+                      <div style={{ marginBottom: 20 }}>
+                        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700, marginBottom: 10, textAlign: 'center', letterSpacing: '0.05em' }}>⚔ НАЙМ ВОЙСК ⚔</div>
+                        {recruitable.map((ut) => {
+                          const u = UNIT_NAMES[ut];
+                          const cost = UNIT_COSTS[ut];
+                          const cnt = army.find(a => a.unit_type === ut)?.count ?? 0;
+                          return (
+                            <div key={ut} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 8, background: 'rgba(26,18,8,0.8)', border: '1px solid #5c4522', borderRadius: 8, padding: '10px 12px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)' }}>
+                              <div style={{ textAlign: 'left', flex: 1 }}>
+                                <div style={{ fontSize: 14, color: '#ffe07a', fontWeight: 700, marginBottom: 2 }}>{u.name} <span style={{fontSize: 11, color: '#7ec8e3'}}>(сейчас: {cnt})</span></div>
+                                <div style={{ fontSize: 11, color: '#a89878', lineHeight: 1.4 }}>
+                                  {cost.gold ? `🪙 ${cost.gold} ` : ''}{cost.wood ? `🪵 ${cost.wood} ` : ''}{cost.stone ? `🪨 ${cost.stone} ` : ''}{cost.food ? `🍞 ${cost.food} ` : ''}{cost.steel ? `⚙️ ${cost.steel} ` : ''}{cost.population ? `👥 ${cost.population} ` : ''}
+                                </div>
+                              </div>
+                              <button onClick={() => handleRecruit(ut)} disabled={loading} onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.05)'; e.currentTarget.style.filter = 'brightness(1.2)'; }} onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.filter = 'none'; }} style={btnRoyal}>Нанять</button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+
+                  <div style={{ textAlign: 'center' }}>
+                    <button onClick={() => setEnterModalType(null)} onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(92,69,34,0.3)'; e.currentTarget.style.color = '#ffe07a'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#a89878'; }} style={btnCloseRoyal}>Закрыть</button>
+                  </div>
+                </div>
+              </div>
+            );
           })()}
+    </div>
+  );
+}
             {tileMode && (
         <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 600, background: 'rgba(20,14,8,0.95)', border: '2px solid #c9a227', borderRadius: 10, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'Georgia, serif', color: '#ffe07a', boxShadow: '0 0 20px rgba(255,224,122,0.4)', flexWrap: 'wrap' }}>
           <span style={{ fontSize: 12, fontWeight: 700 }}>Стена: {Math.round(wallZoom * 100)}%</span>
