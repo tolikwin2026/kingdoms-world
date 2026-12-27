@@ -3828,14 +3828,7 @@ useEffect(() => {
     setLoading(false);
   };
 
-  const handleTrainWorkers = async (queueId: number, builders: number) => {
-    if (!token) return;
-    setError('');
-    try {
-      await api('/api/train-workers', 'POST', { queueId, builders }, token);
-      await refreshAll();
-    } catch (err: any) { setError(err.message); }
-  };
+  
 
   const handleTrainCancel = async (queueId: number) => {
     if (!token) return;
