@@ -4270,10 +4270,10 @@ useEffect(() => {
 onClick={(e) => e.stopPropagation()}
 style={{
 width: 'min(640px, 96vw)',
-background: `url(${frameEagleImg}) center/125% 150% no-repeat`,
+background: `url(${frameEagleImg}) center/100% 100% no-repeat`,
 border: 'none',
 borderRadius: 0,
-padding: '40px 42px',
+padding: '32px 30px',
 boxShadow: '0 12px 40px rgba(0,0,0,0.9)',
 color: '#f0e6d2',
 fontFamily: 'Georgia, serif',
@@ -4364,7 +4364,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
             const info = BUILDING_NAMES[demolishConfirm.type];
             return createPortal(
               <div onClick={() => setDemolishConfirm(null)} style={{ position: 'fixed', inset: 0, zIndex: 999999, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-                <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(640px, 96vw)', background: `url(${frameEagleImg}) center/125% 150% no-repeat`, border: 'none', borderRadius: 0, padding: '40px 42px', boxShadow: '0 12px 40px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(640px, 96vw)', background: `url(${frameEagleImg}) center/100% 100% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', boxShadow: '0 12px 40px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 14 }}>
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
                     <div style={{ fontSize: 16, fontWeight: 700, color: '#ffb0a0' }}>🗑 Снести здание?</div>
@@ -4597,7 +4597,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
 
         return (
           <div onClick={() => { setModalHex(null); setBuildHoverKey(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/125% 150% no-repeat`, border: 'none', borderRadius: 0, padding: '40px 42px', width: 'min(1080px, 97vw)', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/100% 100% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', width: 'min(1080px, 97vw)', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 12 }}>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <h3 style={{ color: '#ffe07a', fontSize: 18 }}>Построить здание</h3>
@@ -4823,7 +4823,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
         const info = BUILDING_NAMES[upgradeModalType];
         return (
           <div onClick={() => setUpgradeModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/125% 150% no-repeat`, border: 'none', borderRadius: 0, padding: '40px 42px', width: 'min(600px, 95vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.9)' }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/100% 100% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', width: 'min(600px, 95vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.9)' }}>
               <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 8 }}>Улучшить «{info.name}»?</h3>
               <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>{info.desc}</p>
               <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
@@ -4901,7 +4901,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
 
               return (
                 <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                 <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/125% 150% no-repeat`, border: 'none', borderRadius: 0, padding: '40px 42px', width: 'min(1060px, 97vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 14, color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+                 <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/100% 100% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', width: 'min(1060px, 97vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 14, color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
                       <div style={{ width: 28 }} />
                       <h3 style={{ color: '#ffe07a', fontSize: 20, textAlign: 'center', margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
@@ -4979,7 +4979,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
                       </table>
                     </div>
 
-                    <div style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 8, alignSelf: 'center' }}>
+                    <div style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: -8, alignSelf: 'center' }}>
                       <button onClick={() => setEnterModalType(null)} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
                         ОК
                       </button>
@@ -4991,7 +4991,7 @@ display: 'flex', flexDirection: 'column', gap: 12,
 
                         return (
               <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/125% 150% no-repeat`, border: 'none', borderRadius: 0, padding: '40px 42px', width: 'min(640px, 96vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.9)' }}>
+                <div onClick={(e) => e.stopPropagation()} style={{ background: `url(${frameEagleImg}) center/100% 100% no-repeat`, border: 'none', borderRadius: 0, padding: '32px 30px', width: 'min(640px, 96vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.9)' }}>
                   <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 6 }}>{info.name} · ур. {lvl}</h3>
                   <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 8 }}>{info.desc}</p>
                   <p style={{ color: '#7ec8e3', fontSize: 12, marginBottom: 14 }}>Эффект: {getBuildingOutputText(enterModalType, lvl)}</p>
