@@ -123,7 +123,7 @@ type GateState = 'open' | 'closing' | 'closed' | 'opening';
 
 type Player = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number };
 type City = { id: number; name: string; level: number; gold: number; wood: number; stone: number; food: number; science: number; steel?: number; population: number; max_population: number; storage_limit: number; x: number; y: number };
-type Building = { id: number; city_id: number; type: BuildingKey; level: number; grid_x: number | null; grid_y: number | null };
+type Building = { id: number; city_id: number; type: BuildingKey; level: number; grid_x: number | null; grid_y: number | null; trained_count?: number };
 type Army = { id: number; city_id: number; unit_type: UnitKey; count: number; shelter_count?: number };
 type LogEntry = { id: number; message: string; created_at: string };
 type TrainingRow = {
@@ -135,6 +135,7 @@ type TrainingRow = {
   ends_at: string;
   builders: number;
   needed: number;
+  building_id?: number | null;
 };
 type MapCell = { id: number; x: number; y: number; type: string; owner_city_id: number | null; name: string | null };
 
@@ -3023,7 +3024,7 @@ function recomputeTileFromWalls(walls: WallObj[]): { x: number; y: number }[] {
 }
 
 function MerchantSchoolModal({
-  info, lvl, city, army, training, now, onClose, onTrain, onCancel,
+  info, lvl, city, army, training, now, buildingId, trainedCount, onClose, onTrain, onCancel,
 }: {
   info: BuildingInfo;
   lvl: number;
@@ -3031,45 +3032,52 @@ function MerchantSchoolModal({
   army: Army[];
   training: TrainingRow[];
   now: number;
+  buildingId: number;
+  trainedCount: number;
   onClose: () => void;
   onTrain: (count: number, builders: number) => Promise<void>;
   onCancel: (queueId: number) => Promise<void>;
 }) {
-  const rule = { gold: 1000, population: 100, baseTime: 3600, needed: 100 };
-  const count = 1;
+  const rule = { gold: 1000, population: 100, needed: 100, levelTimes: [3600, 2400, 1500, 900, 600, 300, 120] };
+  const [count, setCount] = useState(1);
   const [builders, setBuilders] = useState(1);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
   const limit = lvl;
-  const prepared = army?.find(a => a.unit_type === 'merchant')?.count || 0;
-  const needBuilders = rule.needed * count;
+  const prepared = trainedCount;
+  const myQueue = training.filter(q => q.unit_type === 'merchant' && (q.building_id ?? 0) === buildingId);
+  const inQueue = myQueue.reduce((s, q) => s + q.count, 0);
+  const free = Math.max(0, limit - prepared - inQueue);
+
+  const safeCount = Math.max(1, Math.min(count, Math.max(1, free)));
+  const needBuilders = rule.needed * safeCount;
   const maxBuilders = Math.max(1, Math.min(city.population, needBuilders));
 
   useEffect(() => {
     setBuilders(Math.max(1, Math.min(city.population, needBuilders)));
-  }, [city.population]);
+  }, [safeCount, city.population]);
 
-  const totalGold = rule.gold * count;
-  const totalPop = rule.population * count;
-  const totalTime = builders > 0 ? Math.max(1, Math.round(rule.baseTime * needBuilders / builders)) : rule.baseTime;
+  useEffect(() => {
+    if (count > Math.max(1, free)) setCount(Math.max(1, free));
+  }, [free]);
 
-  const myQueue = training.filter(q => q.unit_type === 'merchant');
-  const inQueue = myQueue.reduce((s, q) => s + q.count, 0);
-  const canOrder = builders > 0 && city.gold >= totalGold && city.population >= totalPop + builders && !busy && inQueue === 0 && (prepared + inQueue + count <= limit);
+  const baseTime = rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime || 3600;
+  const totalGold = rule.gold * safeCount;
+  const totalPop = rule.population * safeCount;
+  const totalTime = builders > 0 ? Math.max(1, Math.round(baseTime * needBuilders / builders)) : baseTime;
+
+  const canOrder = free > 0 && builders > 0 && city.gold >= totalGold && city.population >= totalPop + builders && !busy;
 
   const fmt = (sec: number) => {
     const s = Math.max(0, Math.round(sec));
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    const ss = s % 60;
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+    return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   };
 
   const order = async () => {
     if (!canOrder) return;
     setBusy(true); setErr('');
-    try { await onTrain(count, builders); }
+    try { await onTrain(safeCount, builders); setCount(1); }
     catch (e: any) { setErr(e?.message || 'Ошибка'); }
     setBusy(false);
   };
@@ -3107,7 +3115,16 @@ function MerchantSchoolModal({
           <div style={{ flex: 1, minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ fontSize: 13, color: '#c8b898', minWidth: 84 }}>Количество</span>
-              <div style={{ width: 70, padding: '6px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 13, textAlign: 'center' }}>1</div>
+              <input
+                type="number"
+                min={1}
+                max={Math.max(1, free)}
+                value={safeCount}
+                onChange={(e) => setCount(Math.max(1, Math.min(free || 1, Number(e.target.value) || 1)))}
+                disabled={free <= 0}
+                style={{ width: 70, padding: '6px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 13 }}
+              />
+              <span style={{ fontSize: 11, color: '#a89878' }}>из {free} свободно</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13 }}>
@@ -3147,7 +3164,7 @@ function MerchantSchoolModal({
               </button>
               {!canOrder && (
                 <span style={{ fontSize: 11, color: '#ffb0a0' }}>
-                  {inQueue > 0 ? 'Уже идёт обучение купца' : (prepared + inQueue + count > limit) ? `Лимит купцов: ${limit} (уровень училища)` : city.gold < totalGold ? 'Не хватает золота' : city.population < totalPop + builders ? 'Не хватает населения' : 'Нужен хотя бы 1 строитель'}
+                  {free <= 0 ? 'Лимит купцов исчерпан' : city.gold < totalGold ? 'Не хватает золота' : city.population < totalPop + builders ? 'Не хватает населения' : 'Нужен хотя бы 1 строитель'}
                 </span>
               )}
             </div>
@@ -3163,7 +3180,7 @@ function MerchantSchoolModal({
             <span style={{ color: '#c8b898' }}>Подготовлено:</span>
             <span style={{ color: '#7dff8a', fontWeight: 700 }}>{prepared}/{limit}</span>
             <span style={{ color: '#c8b898' }}>Свободно:</span>
-            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{Math.max(0, limit - prepared - inQueue)}/{limit}</span>
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{free}/{limit}</span>
           </div>
 
           {myQueue.map(q => {
@@ -3212,6 +3229,7 @@ function MerchantSchoolModal({
     </div>
   );
 }
+
 
 function UpgradeModal({
   type, level, city, loading, error, onClose, onConfirm,
@@ -4003,11 +4021,11 @@ useEffect(() => {
     setLoading(false);
   };
 
-    const handleTrain = async (unitType: UnitKey, count: number, builders: number) => {
+      const handleTrain = async (unitType: UnitKey, count: number, builders: number, buildingId?: number) => {
     if (!token) return;
     setLoading(true); setError('');
     try {
-      await api('/api/train', 'POST', { unitType, count, builders }, token);
+      await api('/api/train', 'POST', { unitType, count, builders, buildingId }, token);
       await refreshAll();
     } catch (err: any) { setError(err.message); }
     setLoading(false);
@@ -5249,17 +5267,19 @@ useEffect(() => {
             const currentBuilding = enterModalBuildingId ? buildings.find(b => b.id === enterModalBuildingId) : undefined;
             const lvl = currentBuilding?.level ?? 1;
 
-                        if (enterModalType === 'merchant_school') {
+                                    if (enterModalType === 'merchant_school') {
               return (
-                                <MerchantSchoolModal
+                <MerchantSchoolModal
                   info={info}
-                  lvl={lvl}
+                  lvl={currentBuilding?.level ?? lvl}
                   city={city}
                   army={army}
                   training={state?.training || []}
                   now={now}
+                  buildingId={enterModalBuildingId ?? 0}
+                  trainedCount={currentBuilding?.trained_count ?? 0}
                   onClose={() => setEnterModalType(null)}
-                  onTrain={(c, b) => handleTrain('merchant', c, b)}
+                  onTrain={(c, b) => handleTrain('merchant', c, b, enterModalBuildingId ?? undefined)}
                   onCancel={(id) => handleTrainCancel(id)}
                 />
               );
