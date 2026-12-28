@@ -3108,7 +3108,7 @@ function MerchantSchoolModal({
           <div style={{ width: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
             <img src={icoMerchant} alt="Купец" draggable={false} style={{ width: 64, height: 64, objectFit: 'contain' }} />
             <div style={{ fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>{UNIT_NAMES.merchant.name}</div>
-            <div style={{ fontSize: 11, color: '#a89878' }}>{prepared}/{limit}</div>
+                        <div style={{ fontSize: 11, color: '#a89878' }}>{limit}/{limit}</div>
           </div>
 
           <div style={{ flex: 1, minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -3176,8 +3176,8 @@ function MerchantSchoolModal({
             <span style={{ color: '#ffe07a' }}>Купец</span>
             <span style={{ color: '#c8b898' }}>Заказано:</span>
             <span style={{ color: '#7dff8a', fontWeight: 700 }}>{inQueue > 0 ? `⏳ ${inQueue}` : 'ничего'}</span>
-            <span style={{ color: '#c8b898' }}>Подготовлено:</span>
-            <span style={{ color: '#7dff8a', fontWeight: 700 }}>{prepared}/{limit}</span>
+                        <span style={{ color: '#c8b898' }}>Подготовлено:</span>
+            <span style={{ color: '#7dff8a', fontWeight: 700 }}>{limit}/{limit}</span>
             <span style={{ color: '#c8b898' }}>Свободно:</span>
             <span style={{ color: '#ffe07a', fontWeight: 700 }}>{free}/{limit}</span>
           </div>
@@ -4303,7 +4303,7 @@ useEffect(() => {
                         <div
                           key={key}
                           data-building-trigger={hasBuilding ? 'true' : undefined}
-                          title={`Гекс #${cell?.cell_number ?? i + 1}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
+                          
                           style={{
                             position: 'absolute',
                             left: edit.x, top: edit.y,
@@ -4426,7 +4426,7 @@ useEffect(() => {
                         e.stopPropagation();
                         setDraggingTh({ startX: e.clientX - thX, startY: e.clientY - thY });
                       }}
-                      title="Ратуша"
+                     
                       style={{
                         position: 'absolute',
                         left: `calc(50% + ${thX}px)`,
@@ -4497,7 +4497,7 @@ useEffect(() => {
                             <div
                               key={cell.id}
                               data-building-trigger={hasBuilding ? 'true' : undefined}
-                              title={`Ячейка #${cell.cell_number}${bType ? ' — ' + BUILDING_NAMES[bType]?.name : ''}`}
+                              
                               style={{
                                 position: 'absolute',
                                 left: edit.x, top: edit.y,
@@ -5011,7 +5011,7 @@ useEffect(() => {
               <>
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Тренирует: Купец</div>
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {inQueue > 0 ? inQueue : 'ничего'}</div>
-                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{limit}</div>
+                                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {limit}/{limit}</div>
                 <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {free}/{limit}</div>
               </>
             ) : (
