@@ -4988,7 +4988,7 @@ useEffect(() => {
         const bld = buildings.find(b => b.id === buildingHover.buildingId);
         const prepared = bld?.trained_count || 0;
         const limit = buildingHover.bLevel;
-        const free = Math.max(0, limit - prepared - inQueue);
+        
         const isMerchant = buildingHover.bType === 'merchant_school';
         return createPortal(
           <div style={{ position: 'fixed', left: buildingHover.x, top: buildingHover.y, transform: 'translate(-50%, -100%)', zIndex: 999999, background: 'rgba(18,14,10,0.97)', border: '2px solid #c9a227', borderRadius: 8, padding: '8px 12px', color: '#f0e6d2', fontFamily: 'Georgia, serif', fontSize: 12, pointerEvents: 'none', boxShadow: '0 6px 16px rgba(0,0,0,0.9)', minWidth: 160 }}>
