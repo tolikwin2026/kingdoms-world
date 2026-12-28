@@ -3278,12 +3278,7 @@ function UpgradeModal({
   const maxBuilders = Math.max(1, need);
   const used = need > 0 ? Math.max(0, Math.min(builders, city.population, need)) : 0;
   const timeSec = baseTime > 0 && used > 0 ? Math.max(1, Math.round(baseTime * need / used)) : baseTime;
-  const h = Math.floor(timeSec / 3600);
-  const m = Math.floor((timeSec % 3600) / 60);
-  const timeStr = h >= 24
-    ? `${Math.floor(h / 24)} д ${h % 24} ч ${String(m).padStart(2, '0')} мин`
-    : `${h} ч ${String(m).padStart(2, '0')} мин`;
-
+    const timeStr = `${String(Math.floor(timeSec / 3600)).padStart(2, '0')}:${String(Math.floor((timeSec % 3600) / 60)).padStart(2, '0')}:${String(timeSec % 60).padStart(2, '0')}`;
   const missing: string[] = [];
   for (const [res, val] of Object.entries(cost)) {
     if ((city as any)[res] < val) missing.push(RESOURCE_NAMES[res] || res);
@@ -3301,9 +3296,39 @@ function UpgradeModal({
           <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
         </div>
 
-        <div style={{ textAlign: 'center', fontSize: 14, color: '#c8b898' }}>
-          Уровень {level} → <span style={{ color: '#ffe07a', fontWeight: 700 }}>{newLevel}</span>
-        </div>
+                {type === 'merchant_school' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            {(() => {
+              const times = [3600, 2400, 1500, 900, 600, 300, 120];
+              const fmtT = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+              const cur = times[Math.max(0, Math.min(6, level - 1))];
+              const nxt = times[Math.max(0, Math.min(6, newLevel - 1))];
+              return (
+                <>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: 12, color: '#c8b898', marginBottom: 6 }}>Уровень {level}</div>
+                    <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto' }}>
+                      <img src={icoMerchant} alt="Купец" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                    </div>
+                    <div style={{ fontSize: 12, color: '#7ec8e3', fontWeight: 700, marginTop: 6 }}>⏳ {fmtT(cur)}</div>
+                  </div>
+                  <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: 12, color: '#c8b898', marginBottom: 6 }}>Уровень {newLevel}</div>
+                    <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                      <img src={icoMerchant} alt="Купец" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                    </div>
+                    <div style={{ fontSize: 12, color: '#7dff8a', fontWeight: 700, marginTop: 6 }}>⏳ {fmtT(nxt)}</div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        ) : (
+          <div style={{ textAlign: 'center', fontSize: 14, color: '#c8b898' }}>
+            Уровень {level} → <span style={{ color: '#ffe07a', fontWeight: 700 }}>{newLevel}</span>
+          </div>
+        )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center', fontSize: 13 }}>
           <span style={{ color: '#e8c547', fontWeight: 700 }}>Стоимость:</span>
@@ -3354,12 +3379,19 @@ function UpgradeModal({
         )}
 
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 4 }}>
-          <button
+                    <button
             disabled={!canConfirm}
             onClick={() => onConfirm(used)}
             style={{ padding: '10px 26px', background: canConfirm ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#3a2a18', color: canConfirm ? '#1a1410' : '#8a7a5a', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 14, cursor: canConfirm ? 'pointer' : 'not-allowed', opacity: canConfirm ? 1 : 0.6 }}
           >
             {loading ? '...' : 'Улучшить'}
+          </button>
+          <button
+            disabled
+            title="Доступно с премиумом"
+            style={{ padding: '10px 22px', background: '#2a2018', color: '#6a5a3a', border: '2px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 14, cursor: 'not-allowed', opacity: 0.7 }}
+          >
+            В очередь
           </button>
           <button
             onClick={onClose}
