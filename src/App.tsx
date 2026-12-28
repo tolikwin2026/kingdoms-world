@@ -3023,7 +3023,7 @@ function recomputeTileFromWalls(walls: WallObj[]): { x: number; y: number }[] {
     .map(o => ({ x: o.x, y: o.y + 24 }));
 }
 
-ffunction MerchantSchoolModal({
+function MerchantSchoolModal({
   info, lvl, city, training, now, buildingId, trainedCount, onClose, onTrain,
 }: {
   info: BuildingInfo;
