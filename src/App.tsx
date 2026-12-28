@@ -3374,9 +3374,6 @@ function UpgradeModal({
 }
 
 export default function App() {
-
-export default function App() {
-export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
   const [tileMode, setTileMode] = useState(false);
       const [tilePoints, setTilePoints] = useState<{ x: number; y: number }[]>(() => {
