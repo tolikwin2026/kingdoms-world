@@ -3037,16 +3037,7 @@ function MerchantSchoolModal({
 }) {
   const rule = { gold: 1000, population: 100, baseTime: 3600, needed: 100 };
   const count = 1;
-    const [builders, setBuilders] = useState(() => {
-    if (type === 'merchant_school') {
-      const nl = level + 1;
-      if (nl > 7) return 1;
-      const n = 200 + 20 * (nl - 1);
-      return Math.max(1, Math.min(city.population, n));
-    }
-    const n = BUILDING_NAMES[type].builders || 1;
-    return Math.max(1, Math.min(city.population, n));
-  });
+  const [builders, setBuilders] = useState(1);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
@@ -3066,6 +3057,7 @@ function MerchantSchoolModal({
   const myQueue = training.filter(q => q.unit_type === 'merchant');
   const inQueue = myQueue.reduce((s, q) => s + q.count, 0);
   const canOrder = builders > 0 && city.gold >= totalGold && city.population >= totalPop + builders && !busy && inQueue === 0 && (prepared + inQueue + count <= limit);
+
   const fmt = (sec: number) => {
     const s = Math.max(0, Math.round(sec));
     const h = Math.floor(s / 3600);
@@ -3106,7 +3098,7 @@ function MerchantSchoolModal({
         )}
 
         <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                    <div style={{ width: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+          <div style={{ width: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
             <img src={icoMerchant} alt="Купец" draggable={false} style={{ width: 64, height: 64, objectFit: 'contain' }} />
             <div style={{ fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>{UNIT_NAMES.merchant.name}</div>
             <div style={{ fontSize: 11, color: '#a89878' }}>{prepared}/{limit}</div>
@@ -3153,7 +3145,7 @@ function MerchantSchoolModal({
               >
                 {busy ? '...' : 'Заказать'}
               </button>
-                            {!canOrder && (
+              {!canOrder && (
                 <span style={{ fontSize: 11, color: '#ffb0a0' }}>
                   {inQueue > 0 ? 'Уже идёт обучение купца' : (prepared + inQueue + count > limit) ? `Лимит купцов: ${limit} (уровень училища)` : city.gold < totalGold ? 'Не хватает золота' : city.population < totalPop + builders ? 'Не хватает населения' : 'Нужен хотя бы 1 строитель'}
                 </span>
@@ -3163,7 +3155,7 @@ function MerchantSchoolModal({
         </div>
 
         <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 13, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 13, flexWrap: 'wrap' }}>
             <span style={{ color: '#e8c547', fontWeight: 700 }}>Тренируется:</span>
             <span style={{ color: '#ffe07a' }}>Купец</span>
             <span style={{ color: '#c8b898' }}>Заказано:</span>
@@ -3198,12 +3190,12 @@ function MerchantSchoolModal({
             <span style={{ color: '#e8c547' }}>Строители</span>
             <span style={{ color: '#d8c8a8', fontWeight: 700 }}>{Math.min(builders, maxBuilders)} / {needBuilders}</span>
           </div>
-                    <input
+          <input
             type="range"
             min={1}
             max={maxBuilders}
-            value={Math.max(1, used)}
-            onChange={(e) => setBuilders(Math.max(1, Math.min(Number(e.target.value), city.population || 1)))}
+            value={Math.min(builders, maxBuilders)}
+            onChange={(e) => setBuilders(Number(e.target.value))}
             style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }}
           />
           <div style={{ fontSize: 11, color: '#a89878', marginTop: 4 }}>
@@ -3380,6 +3372,8 @@ function UpgradeModal({
     </div>
   );
 }
+
+export default function App() {
 
 export default function App() {
 export default function App() {
