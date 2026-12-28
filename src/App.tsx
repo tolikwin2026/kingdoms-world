@@ -3257,20 +3257,20 @@ function HouseEnterModal({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 }}>
-          {houseCount > 1 && (
-            <button onClick={onPrev} disabled={houseIdx <= 0} title="Предыдущее жилище"
-              style={{ ...arrowBtnStyle, opacity: houseIdx <= 0 ? 0.35 : 1, cursor: houseIdx <= 0 ? 'not-allowed' : 'pointer' }}>
+                   {houseCount > 1 && (
+            <button onClick={onPrev} title="Предыдущее жилище"
+              style={{ ...arrowBtnStyle, cursor: 'pointer' }}>
               <svg width="26" height="26" viewBox="0 0 24 24">
-                <polygon points="16,4 6,12 16,20" fill={houseIdx <= 0 ? '#5a6a5a' : '#7dff8a'} stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+                <polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
               </svg>
             </button>
           )}
           <BuildingVisual type="house" size={100} />
           {houseCount > 1 && (
-            <button onClick={onNext} disabled={houseIdx >= houseCount - 1} title="Следующее жилище"
-              style={{ ...arrowBtnStyle, opacity: houseIdx >= houseCount - 1 ? 0.35 : 1, cursor: houseIdx >= houseCount - 1 ? 'not-allowed' : 'pointer' }}>
+            <button onClick={onNext} title="Следующее жилище"
+              style={{ ...arrowBtnStyle, cursor: 'pointer' }}>
               <svg width="26" height="26" viewBox="0 0 24 24">
-                <polygon points="8,4 18,12 8,20" fill={houseIdx >= houseCount - 1 ? '#5a6a5a' : '#7dff8a'} stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+                <polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
               </svg>
             </button>
           )}
@@ -5488,8 +5488,8 @@ useEffect(() => {
                   cellNumber={cell?.cell_number ?? null}
                   houseIdx={curIdx}
                   houseCount={houses.length}
-                  onPrev={() => { if (curIdx > 0) setEnterModalBuildingId(houses[curIdx - 1].id); }}
-                  onNext={() => { if (curIdx >= 0 && curIdx < houses.length - 1) setEnterModalBuildingId(houses[curIdx + 1].id); }}
+                                    onPrev={() => { setEnterModalBuildingId(houses[(curIdx - 1 + houses.length) % houses.length].id); }}
+                  onNext={() => { setEnterModalBuildingId(houses[(curIdx + 1) % houses.length].id); }}
                   onClose={() => setEnterModalType(null)}
                   onShop={() => alert('Магазин — скоро.')}
                 />
