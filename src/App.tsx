@@ -3024,7 +3024,9 @@ function recomputeTileFromWalls(walls: WallObj[]): { x: number; y: number }[] {
 }
 
 function MerchantSchoolModal({
-  info, lvl, city, training, now, buildingId, trainedCount, onClose, onTrain,
+  info, lvl, city, training, now, buildingId, trainedCount,
+  cellNumber, schoolCount, onPrev, onNext,
+  onClose, onTrain,
 }: {
   info: BuildingInfo;
   lvl: number;
@@ -3033,6 +3035,10 @@ function MerchantSchoolModal({
   now: number;
   buildingId: number;
   trainedCount: number;
+  cellNumber: number | null;
+  schoolCount: number;
+  onPrev: () => void;
+  onNext: () => void;
   onClose: () => void;
   onTrain: (count: number, builders: number) => Promise<void>;
 }) {
@@ -3093,15 +3099,50 @@ function MerchantSchoolModal({
           <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
         </div>
 
-        {err && (
+               {err && (
           <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>{err}</div>
         )}
 
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 }}>
+          {schoolCount > 1 && (
+            <button onClick={onPrev} title="Предыдущее училище" style={{ width: 40, height: 40, background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))' }}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+          <BuildingVisual type="merchant_school" size={80} />
+          {schoolCount > 1 && (
+            <button onClick={onNext} title="Следующее училище" style={{ width: 40, height: 40, background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))' }}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>
+        )}
+
         <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-          <div style={{ width: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                    <div style={{ width: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
             <img src={icoMerchant} alt="Купец" draggable={false} style={{ width: 64, height: 64, objectFit: 'contain' }} />
             <div style={{ fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>{UNIT_NAMES.merchant.name}</div>
-            <div style={{ fontSize: 11, color: '#a89878' }}>{prepared}/{limit}</div>
+            <div style={{ fontSize: 11, color: '#a89878' }}>{limit}/{limit}</div>
+            <button
+              title="Длительность исходящих миссий (доступно с премиумом)"
+              style={{ width: 36, height: 36, background: 'linear-gradient(180deg, #3a2a18, #1f1408)', border: '2px solid #c9a227', borderRadius: 6, cursor: 'help', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.7)' }}
+            >
+              <svg width="24" height="24" viewBox="0 0 32 32">
+                <rect x="6" y="4" width="20" height="24" fill="#e8d8a8" stroke="#8a6d1a" strokeWidth="1.5" />
+                <ellipse cx="16" cy="4" rx="10" ry="2.5" fill="#c9a227" stroke="#8a6d1a" strokeWidth="1" />
+                <ellipse cx="16" cy="28" rx="10" ry="2.5" fill="#c9a227" stroke="#8a6d1a" strokeWidth="1" />
+                <path d="M12 9 H20 L16 16 Z" fill="#8a6d1a" />
+                <path d="M12 23 H20 L16 16 Z" fill="#c9a227" />
+                <line x1="16" y1="9" x2="16" y2="23" stroke="#8a6d1a" strokeWidth="1" />
+              </svg>
+            </button>
           </div>
 
           <div style={{ flex: 1, minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -5476,9 +5517,12 @@ useEffect(() => {
             const currentBuilding = enterModalBuildingId ? buildings.find(b => b.id === enterModalBuildingId) : undefined;
             const lvl = currentBuilding?.level ?? 1;
 
-                                    if (enterModalType === 'merchant_school') {
+                                                if (enterModalType === 'merchant_school') {
+              const schools = buildings.filter(b => b.type === 'merchant_school');
+              const curIdx = schools.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
               return (
-                                <MerchantSchoolModal
+                <MerchantSchoolModal
                   info={info}
                   lvl={currentBuilding?.level ?? lvl}
                   city={city}
@@ -5486,9 +5530,12 @@ useEffect(() => {
                   now={now}
                   buildingId={enterModalBuildingId ?? 0}
                   trainedCount={currentBuilding?.trained_count ?? 0}
+                  cellNumber={cell?.cell_number ?? null}
+                  schoolCount={schools.length}
+                  onPrev={() => { if (schools.length > 0) setEnterModalBuildingId(schools[((curIdx < 0 ? 0 : curIdx) - 1 + schools.length) % schools.length].id); }}
+                  onNext={() => { if (schools.length > 0) setEnterModalBuildingId(schools[((curIdx < 0 ? 0 : curIdx) + 1) % schools.length].id); }}
                   onClose={() => setEnterModalType(null)}
                   onTrain={(c, b) => handleTrain('merchant', c, b, enterModalBuildingId ?? undefined)}
-                  
                 />
               );
             }
