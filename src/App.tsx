@@ -3200,6 +3200,125 @@ function MerchantSchoolModal({
 }
 
 
+function HouseEnterModal({
+  level, population, maxPopulation, cellNumber,
+  houseIdx, houseCount, onPrev, onNext, onClose, onShop,
+}: {
+  level: number;
+  population: number;
+  maxPopulation: number;
+  cellNumber: number | null;
+  houseIdx: number;
+  houseCount: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onShop: () => void;
+}) {
+  const slots = 50 * level + 50;
+  const over = maxPopulation > 0 && population >= maxPopulation;
+  const growth = over ? 0 : level + 1;
+
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  const shopBtnStyle: React.CSSProperties = {
+    width: 44, height: 44,
+    background: 'linear-gradient(180deg, #3a2a18, #1f1408)',
+    border: '2px solid #c9a227', borderRadius: 6,
+    cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, position: 'relative',
+    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.7)',
+  };
+
+  const plusBadge: React.CSSProperties = {
+    position: 'absolute', top: -6, right: -6,
+    width: 18, height: 18, borderRadius: '50%',
+    background: 'radial-gradient(circle at 35% 30%, #8fd18f, #2a6a2a)',
+    border: '1.5px solid #c9a227',
+    color: '#fff', fontSize: 14, fontWeight: 900,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    lineHeight: 1, boxShadow: '0 1px 3px rgba(0,0,0,0.8)',
+  };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(460px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 10 }}>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>
+            Жилище · ур. {level}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 }}>
+          {houseCount > 1 && (
+            <button onClick={onPrev} disabled={houseIdx <= 0} title="Предыдущее жилище"
+              style={{ ...arrowBtnStyle, opacity: houseIdx <= 0 ? 0.35 : 1, cursor: houseIdx <= 0 ? 'not-allowed' : 'pointer' }}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="16,4 6,12 16,20" fill={houseIdx <= 0 ? '#5a6a5a' : '#7dff8a'} stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+          <BuildingVisual type="house" size={100} />
+          {houseCount > 1 && (
+            <button onClick={onNext} disabled={houseIdx >= houseCount - 1} title="Следующее жилище"
+              style={{ ...arrowBtnStyle, opacity: houseIdx >= houseCount - 1 ? 0.35 : 1, cursor: houseIdx >= houseCount - 1 ? 'not-allowed' : 'pointer' }}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="8,4 18,12 8,20" fill={houseIdx >= houseCount - 1 ? '#5a6a5a' : '#7dff8a'} stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878', marginBottom: 4 }}>Ячейка {cellNumber}</div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, fontSize: 13 }}>
+          <span style={{ color: '#c8b898' }}>Жилых мест:</span>
+          <span style={{ color: '#ffe07a', fontWeight: 700, minWidth: 34 }}>{slots}</span>
+          <button onClick={onShop} title="Увеличить вместимость (в магазине)" style={shopBtnStyle}>
+            <img src={iconHouse} alt="" draggable={false} style={{ width: 24, height: 24, objectFit: 'contain' }} />
+            <span style={plusBadge}>+</span>
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, fontSize: 13 }}>
+          <span style={{ color: '#c8b898' }}>Прирост:</span>
+          <img src={iconPopulation} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+          <span
+            title={over ? 'Жилища переполнены' : undefined}
+            style={{ color: over ? '#ff5a4a' : '#7dff8a', fontWeight: 700, minWidth: 44, cursor: over ? 'help' : 'default' }}
+          >
+            {growth}/час
+          </span>
+          <button onClick={onShop} title="Увеличить прирост (в магазине)" style={shopBtnStyle}>
+            <img src={iconPopulation} alt="" draggable={false} style={{ width: 24, height: 24, objectFit: 'contain' }} />
+            <span style={plusBadge}>+</span>
+          </button>
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8, marginTop: 4 }}>
+          <div style={{ fontSize: 13, color: '#7a6a4a', marginBottom: 4 }}>Строители</div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function UpgradeModal({
   type, level, city, loading, error, onClose, onConfirm,
 }: {
@@ -5353,6 +5472,26 @@ useEffect(() => {
                   onClose={() => setEnterModalType(null)}
                   onTrain={(c, b) => handleTrain('merchant', c, b, enterModalBuildingId ?? undefined)}
                   
+                />
+              );
+            }
+
+                        if (enterModalType === 'house') {
+              const houses = buildings.filter(b => b.type === 'house');
+              const curIdx = houses.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <HouseEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  population={city.population}
+                  maxPopulation={city.max_population}
+                  cellNumber={cell?.cell_number ?? null}
+                  houseIdx={curIdx}
+                  houseCount={houses.length}
+                  onPrev={() => { if (curIdx > 0) setEnterModalBuildingId(houses[curIdx - 1].id); }}
+                  onNext={() => { if (curIdx >= 0 && curIdx < houses.length - 1) setEnterModalBuildingId(houses[curIdx + 1].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onShop={() => alert('Магазин — скоро.')}
                 />
               );
             }
