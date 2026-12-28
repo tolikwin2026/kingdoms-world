@@ -3061,17 +3061,21 @@ function MerchantSchoolModal({
   const totalPop = rule.population * safeCount;
     const totalTime = baseTime;
 
-    const canOrder = free > 0 && city.gold >= totalGold && city.population >= totalPop && !busy;
+  
 
   const fmt = (sec: number) => {
     const s = Math.max(0, Math.round(sec));
     return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   };
 
-  const order = async () => {
-    if (!canOrder) return;
-    setBusy(true); setErr('');
-        try { await onTrain(safeCount, 0); setCount(1); }
+    const order = async () => {
+    if (busy) return;
+    setErr('');
+    if (free <= 0) { setErr('Лимит купцов исчерпан'); return; }
+    if (city.gold < totalGold) { setErr('Не хватает золота'); return; }
+    if (city.population < totalPop) { setErr('Не хватает населения'); return; }
+    setBusy(true);
+    try { await onTrain(safeCount, 0); setCount(1); }
     catch (e: any) { setErr(e?.message || 'Ошибка'); }
     setBusy(false);
   };
@@ -3133,19 +3137,20 @@ function MerchantSchoolModal({
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <button
+                            <button
                 onClick={order}
-                disabled={!canOrder}
+                disabled={busy}
                 style={{
                   padding: '8px 22px',
-                  background: canOrder ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#3a2a18',
-                  color: canOrder ? '#1a1410' : '#8a7a5a',
+                  background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+                  color: '#1a1410',
                   border: '2px solid #c9a227',
                   borderRadius: 8,
                   fontFamily: 'Georgia, serif',
                   fontWeight: 700,
                   fontSize: 14,
-                  cursor: canOrder ? 'pointer' : 'not-allowed',
+                  cursor: busy ? 'wait' : 'pointer',
+                  opacity: busy ? 0.7 : 1,
                 }}
               >
                 {busy ? '...' : 'Заказать'}
