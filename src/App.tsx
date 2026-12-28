@@ -3024,12 +3024,11 @@ function recomputeTileFromWalls(walls: WallObj[]): { x: number; y: number }[] {
 }
 
 function MerchantSchoolModal({
-  info, lvl, city, army, training, now, buildingId, trainedCount, onClose, onTrain, onCancel,
+  info, lvl, city, training, now, buildingId, trainedCount, onClose, onTrain, onCancel,
 }: {
   info: BuildingInfo;
   lvl: number;
   city: City;
-  army: Army[];
   training: TrainingRow[];
   now: number;
   buildingId: number;
@@ -3038,7 +3037,7 @@ function MerchantSchoolModal({
   onTrain: (count: number, builders: number) => Promise<void>;
   onCancel: (queueId: number) => Promise<void>;
 }) {
-  const rule = { gold: 1000, population: 100, needed: 100, levelTimes: [3600, 2400, 1500, 900, 600, 300, 120] };
+    const rule = { gold: 1000, population: 100, needed: 100, baseTime: 3600, levelTimes: [3600, 2400, 1500, 900, 600, 300, 120] };
   const [count, setCount] = useState(1);
   const [builders, setBuilders] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -5269,11 +5268,10 @@ useEffect(() => {
 
                                     if (enterModalType === 'merchant_school') {
               return (
-                <MerchantSchoolModal
+                                <MerchantSchoolModal
                   info={info}
                   lvl={currentBuilding?.level ?? lvl}
                   city={city}
-                  army={army}
                   training={state?.training || []}
                   now={now}
                   buildingId={enterModalBuildingId ?? 0}
