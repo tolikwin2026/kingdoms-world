@@ -3100,7 +3100,7 @@ function MerchantSchoolModal({
           <div style={{ width: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
             <img src={icoMerchant} alt="Купец" draggable={false} style={{ width: 64, height: 64, objectFit: 'contain' }} />
             <div style={{ fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>{UNIT_NAMES.merchant.name}</div>
-                        <div style={{ fontSize: 11, color: '#a89878' }}>{limit}/{limit}</div>
+            <div style={{ fontSize: 11, color: '#a89878' }}>{prepared}/{limit}</div>
           </div>
 
           <div style={{ flex: 1, minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -3153,11 +3153,7 @@ function MerchantSchoolModal({
               >
                 {busy ? '...' : 'Заказать'}
               </button>
-              {!canOrder && (
-                <span style={{ fontSize: 11, color: '#ffb0a0' }}>
-              {free <= 0 ? 'Лимит купцов исчерпан' : city.gold < totalGold ? 'Не хватает золота' : city.population < totalPop ? 'Не хватает населения' : 'Ошибка'}
-                </span>
-              )}
+              
             </div>
           </div>
         </div>
@@ -3169,9 +3165,9 @@ function MerchantSchoolModal({
             <span style={{ color: '#c8b898' }}>Заказано:</span>
             <span style={{ color: '#7dff8a', fontWeight: 700 }}>{inQueue > 0 ? `⏳ ${inQueue}` : 'ничего'}</span>
                         <span style={{ color: '#c8b898' }}>Подготовлено:</span>
-            <span style={{ color: '#7dff8a', fontWeight: 700 }}>{limit}/{limit}</span>
+            <span style={{ color: '#7dff8a', fontWeight: 700 }}>{prepared}/{limit}</span>
             <span style={{ color: '#c8b898' }}>Свободно:</span>
-            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{free}/{limit}</span>
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{prepared}/{limit}</span>
           </div>
 
           {myQueue.map(q => {
@@ -5003,8 +4999,8 @@ useEffect(() => {
               <>
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Тренирует: Купец</div>
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {inQueue > 0 ? inQueue : 'ничего'}</div>
-                                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {limit}/{limit}</div>
-                <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {free}/{limit}</div>
+                                                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{limit}</div>
+                <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {prepared}/{limit}</div>
               </>
             ) : (
               <div style={{ color: '#a89878', fontSize: 11 }}>{info.desc}</div>
