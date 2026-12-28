@@ -3155,7 +3155,7 @@ function MerchantSchoolModal({
               </button>
               {!canOrder && (
                 <span style={{ fontSize: 11, color: '#ffb0a0' }}>
-                  {free <= 0 ? 'Лимит купцов исчерпан' : city.gold < totalGold ? 'Не хватает золота' : city.population < totalPop + builders ? 'Не хватает населения' : 'Нужен хотя бы 1 строитель'}
+              {free <= 0 ? 'Лимит купцов исчерпан' : city.gold < totalGold ? 'Не хватает золота' : city.population < totalPop ? 'Не хватает населения' : 'Ошибка'}
                 </span>
               )}
             </div>
