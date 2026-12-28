@@ -3052,8 +3052,8 @@ function MerchantSchoolModal({
   const free = Math.max(0, limit - prepared - inQueue);
 
   const safeCount = Math.max(1, Math.min(count, Math.max(1, free)));
-    useEffect(() => {
-    if (count > Math.max(1, free)) setCount(Math.max(1, free));
+      useEffect(() => {
+    setCount(Math.max(1, free));
   }, [free]);
 
   const baseTime = rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime || 3600;
@@ -3112,7 +3112,7 @@ function MerchantSchoolModal({
                 disabled={free <= 0}
                 style={{ width: 70, padding: '6px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 13 }}
               />
-              <span style={{ fontSize: 11, color: '#a89878' }}>из {free} свободно</span>
+              
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13 }}>
@@ -3181,9 +3181,7 @@ function MerchantSchoolModal({
             disabled
             style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }}
           />
-          <div style={{ fontSize: 11, color: '#7a6a4a', marginTop: 4 }}>
-            Население 100 списывается сразу при заказе. Время обучения зависит только от уровня училища.
-          </div>
+          
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
@@ -3330,7 +3328,7 @@ function UpgradeModal({
         <div style={{ textAlign: 'center', fontSize: 13 }}>
           <span style={{ color: '#c8b898' }}>Время: </span>
           <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {timeStr}</span>
-          <span style={{ color: '#a89878' }}> (строителей нужно: {need})</span>
+          
         </div>
 
         <div>
@@ -3346,9 +3344,7 @@ function UpgradeModal({
             onChange={(e) => setBuilders(Math.max(1, Math.min(Number(e.target.value), city.population || 1)))}
             style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }}
           />
-          <div style={{ fontSize: 11, color: '#a89878', marginTop: 4 }}>
-            Свободно населения: {city.population}. Чем больше строителей, тем быстрее улучшение.
-          </div>
+          
         </div>
 
         {missing.length > 0 && (
