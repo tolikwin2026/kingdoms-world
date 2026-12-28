@@ -4323,8 +4323,19 @@ useEffect(() => {
                             overflow: 'visible',
                             transition: 'background 0.15s ease',
                           }}
-                          onMouseEnter={() => { if (!gridEditorMode && !hasBuilding) setHoveredHexKey(key); }}
-                          onMouseLeave={() => { if (hoveredHexKey === key) setHoveredHexKey(null); }}
+                                                    onMouseEnter={(e) => {
+                            if (gridEditorMode) return;
+                            if (hasBuilding && bType && cell?.building_id) {
+                              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                              setBuildingHover({ x: rect.left + rect.width / 2, y: rect.top - 8, bType, bLevel, buildingId: (cityBuilding?.id ?? cell.building_id) });
+                            } else if (!hasBuilding) {
+                              setHoveredHexKey(key);
+                            }
+                          }}
+                          onMouseLeave={() => {
+                            if (hoveredHexKey === key) setHoveredHexKey(null);
+                            setBuildingHover(null);
+                          }}
                           onMouseDown={(e) => {
                             if (!gridEditorMode) return;
                             e.preventDefault();
@@ -4500,8 +4511,19 @@ useEffect(() => {
                                 outlineOffset: 2,
                                 overflow: 'visible',
                               }}
-                              onMouseEnter={() => { if (!gridEditorMode && !hasBuilding) setHoveredHexKey(key); }}
-                              onMouseLeave={() => { if (hoveredHexKey === key) setHoveredHexKey(null); }}
+                                                            onMouseEnter={(e) => {
+                                if (gridEditorMode) return;
+                                if (hasBuilding && bType && cell?.building_id) {
+                                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                  setBuildingHover({ x: rect.left + rect.width / 2, y: rect.top - 8, bType, bLevel, buildingId: (buildingFromState?.id ?? cell.building_id) });
+                                } else if (!hasBuilding) {
+                                  setHoveredHexKey(key);
+                                }
+                              }}
+                              onMouseLeave={() => {
+                                if (hoveredHexKey === key) setHoveredHexKey(null);
+                                setBuildingHover(null);
+                              }}
                               onMouseDown={(e) => {
                                 if (!gridEditorMode) return;
                                 e.preventDefault();
@@ -4968,6 +4990,35 @@ useEffect(() => {
               )}
             </div>
           </div>
+        );
+      })()}
+
+            {buildingHover && !radialBuilding && !modalHex && !enterModalType && (() => {
+        const info = BUILDING_NAMES[buildingHover.bType];
+        const tr = state?.training || [];
+        const inQueue = tr.filter(q => q.building_id === buildingHover.buildingId).reduce((s, q) => s + q.count, 0);
+        const bld = buildings.find(b => b.id === buildingHover.buildingId);
+        const prepared = bld?.trained_count || 0;
+        const limit = buildingHover.bLevel;
+        const free = Math.max(0, limit - prepared - inQueue);
+        const isMerchant = buildingHover.bType === 'merchant_school';
+        return createPortal(
+          <div style={{ position: 'fixed', left: buildingHover.x, top: buildingHover.y, transform: 'translate(-50%, -100%)', zIndex: 999999, background: 'rgba(18,14,10,0.97)', border: '2px solid #c9a227', borderRadius: 8, padding: '8px 12px', color: '#f0e6d2', fontFamily: 'Georgia, serif', fontSize: 12, pointerEvents: 'none', boxShadow: '0 6px 16px rgba(0,0,0,0.9)', minWidth: 160 }}>
+            <div style={{ fontWeight: 700, color: '#ffe07a', fontSize: 13, marginBottom: 4 }}>
+              {info.name} · {buildingHover.bLevel} ур.
+            </div>
+            {isMerchant ? (
+              <>
+                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Тренирует: Купец</div>
+                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {inQueue > 0 ? inQueue : 'ничего'}</div>
+                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{limit}</div>
+                <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {free}/{limit}</div>
+              </>
+            ) : (
+              <div style={{ color: '#a89878', fontSize: 11 }}>{info.desc}</div>
+            )}
+          </div>,
+          document.body
         );
       })()}
 
