@@ -3038,8 +3038,7 @@ function MerchantSchoolModal({
   onCancel: (queueId: number) => Promise<void>;
 }) {
     const rule = { gold: 1000, population: 100, needed: 100, baseTime: 3600, levelTimes: [3600, 2400, 1500, 900, 600, 300, 120] };
-  const [count, setCount] = useState(1);
-  const [builders, setBuilders] = useState(1);
+    const [count, setCount] = useState(1);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
@@ -3050,14 +3049,7 @@ function MerchantSchoolModal({
   const free = Math.max(0, limit - prepared - inQueue);
 
   const safeCount = Math.max(1, Math.min(count, Math.max(1, free)));
-  const needBuilders = rule.needed * safeCount;
-  const maxBuilders = Math.max(1, Math.min(city.population, needBuilders));
-
-  useEffect(() => {
-    setBuilders(Math.max(1, Math.min(city.population, needBuilders)));
-  }, [safeCount, city.population]);
-
-  useEffect(() => {
+    useEffect(() => {
     if (count > Math.max(1, free)) setCount(Math.max(1, free));
   }, [free]);
 
