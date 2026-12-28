@@ -5141,7 +5141,11 @@ useEffect(() => {
         const prepared = bld?.trained_count || 0;
         const limit = buildingHover.bLevel;
         
-        const isMerchant = buildingHover.bType === 'merchant_school';
+                const isMerchant = buildingHover.bType === 'merchant_school';
+        const isHouse = buildingHover.bType === 'house';
+        const houseSlots = 50 * buildingHover.bLevel + 50;
+        const houseGrowth = buildingHover.bLevel + 1;
+        const houseOver = (city.max_population || 0) > 0 && city.population >= city.max_population;
         return createPortal(
           <div style={{ position: 'fixed', left: buildingHover.x, top: buildingHover.y, transform: 'translate(-50%, -100%)', zIndex: 999999, background: 'rgba(18,14,10,0.97)', border: '2px solid #c9a227', borderRadius: 8, padding: '8px 12px', color: '#f0e6d2', fontFamily: 'Georgia, serif', fontSize: 12, pointerEvents: 'none', boxShadow: '0 6px 16px rgba(0,0,0,0.9)', minWidth: 160 }}>
             <div style={{ fontWeight: 700, color: '#ffe07a', fontSize: 13, marginBottom: 4 }}>
@@ -5151,8 +5155,22 @@ useEffect(() => {
               <>
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Тренирует: Купец</div>
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {inQueue > 0 ? inQueue : 'ничего'}</div>
-                                                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{limit}</div>
+                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{limit}</div>
                 <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {prepared}/{limit}</div>
+              </>
+            ) : isHouse ? (
+              <>
+                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Жилых мест: {houseSlots}</div>
+                <div style={{ color: houseOver ? '#ff5a4a' : '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  Прирост:
+                  <img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                  <span style={{ color: houseOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
+                    {houseOver ? 0 : houseGrowth}/час
+                  </span>
+                </div>
+                {houseOver && (
+                  <div style={{ color: '#ffb0a0', fontSize: 10, marginTop: 2 }}>Жилища переполнены</div>
+                )}
               </>
             ) : (
               <div style={{ color: '#a89878', fontSize: 11 }}>{info.desc}</div>
