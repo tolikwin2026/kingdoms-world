@@ -3064,9 +3064,9 @@ function MerchantSchoolModal({
   const baseTime = rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime || 3600;
   const totalGold = rule.gold * safeCount;
   const totalPop = rule.population * safeCount;
-  const totalTime = builders > 0 ? Math.max(1, Math.round(baseTime * needBuilders / builders)) : baseTime;
+    const totalTime = baseTime;
 
-  const canOrder = free > 0 && builders > 0 && city.gold >= totalGold && city.population >= totalPop + builders && !busy;
+    const canOrder = free > 0 && city.gold >= totalGold && city.population >= totalPop && !busy;
 
   const fmt = (sec: number) => {
     const s = Math.max(0, Math.round(sec));
@@ -3076,7 +3076,7 @@ function MerchantSchoolModal({
   const order = async () => {
     if (!canOrder) return;
     setBusy(true); setErr('');
-    try { await onTrain(safeCount, builders); setCount(1); }
+        try { await onTrain(safeCount, 0); setCount(1); }
     catch (e: any) { setErr(e?.message || 'Ошибка'); }
     setBusy(false);
   };
@@ -3201,21 +3201,21 @@ function MerchantSchoolModal({
           })}
         </div>
 
-        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
+                <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
-            <span style={{ color: '#e8c547' }}>Строители</span>
-            <span style={{ color: '#d8c8a8', fontWeight: 700 }}>{Math.min(builders, maxBuilders)} / {needBuilders}</span>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
           </div>
           <input
             type="range"
             min={1}
-            max={maxBuilders}
-            value={Math.min(builders, maxBuilders)}
-            onChange={(e) => setBuilders(Number(e.target.value))}
-            style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }}
+            max={1}
+            value={1}
+            disabled
+            style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }}
           />
-          <div style={{ fontSize: 11, color: '#a89878', marginTop: 4 }}>
-            Свободно населения: {city.population}. Чем больше строителей, тем быстрее обучение.
+          <div style={{ fontSize: 11, color: '#7a6a4a', marginTop: 4 }}>
+            Население 100 списывается сразу при заказе. Время обучения зависит только от уровня училища.
           </div>
         </div>
 
