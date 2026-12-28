@@ -3213,11 +3213,17 @@ function UpgradeModal({
 }) {
   const info = BUILDING_NAMES[type];
   const newLevel = level + 1;
-  const [builders, setBuilders] = useState(() => {
+    const [builders, setBuilders] = useState(() => {
     if (type === 'merchant_school') {
       const nl = level + 1;
       if (nl > 7) return 1;
       const n = 200 + 20 * (nl - 1);
+      return Math.max(1, Math.min(city.population, n));
+    }
+    if (type === 'house') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [100, 150, 200, 250, 300, 350][nl - 2];
       return Math.max(1, Math.min(city.population, n));
     }
     const n = BUILDING_NAMES[type].builders || 1;
@@ -3253,6 +3259,33 @@ function UpgradeModal({
     crystals = newLevel === 6 ? 20 : newLevel === 7 ? 40 : 0;
     baseTime = [6, 12, 18, 24, 30, 36][idx] * 3600;
     need = 200 + 20 * (newLevel - 1);
+    } else if (type === 'house') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Жилище уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const goldCosts = [500, 1000, 1500, 2250, 3000, 4500];
+    const woodCosts = [1500, 3000, 6000, 15000, 40000, 60000];
+    const stoneCosts = [650, 1300, 2600, 5000, 12500, 20000];
+    const steelCosts = [0, 0, 0, 0, 2000, 3000];
+    const crystalCosts = [0, 0, 0, 0, 10, 20];
+    const timeHours = [1, 4, 8, 16, 32, 48];
+    const builderNums = [100, 150, 200, 250, 300, 350];
+
+    cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx] };
+    if (steelCosts[idx] > 0) cost.steel = steelCosts[idx];
+    crystals = crystalCosts[idx];
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
   } else {
     const mult = level === 0 ? 1 : level * 0.8;
     for (const [res, val] of Object.entries(info.cost)) {
@@ -3310,6 +3343,34 @@ function UpgradeModal({
                 </>
               );
             })()}
+          </div>
+                ) : type === 'house' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                <BuildingVisual type="house" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', marginBottom: 4 }}>
+                Жилых мест: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{100 + 50 * (level - 1)}</span>
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                Прирост: <img src={iconPopulation} alt="" draggable={false} style={{ width: 16, height: 16, verticalAlign: 'middle', objectFit: 'contain' }} /> <span style={{ color: '#7dff8a', fontWeight: 700 }}>{level + 1}/час</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                <BuildingVisual type="house" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', marginBottom: 4 }}>
+                Жилых мест: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{100 + 50 * (newLevel - 1)}</span>
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                Прирост: <img src={iconPopulation} alt="" draggable={false} style={{ width: 16, height: 16, verticalAlign: 'middle', objectFit: 'contain' }} /> <span style={{ color: '#7dff8a', fontWeight: 700 }}>{newLevel + 1}/час</span>
+              </div>
+            </div>
           </div>
         ) : (
           <div style={{ textAlign: 'center', fontSize: 14, color: '#c8b898' }}>
