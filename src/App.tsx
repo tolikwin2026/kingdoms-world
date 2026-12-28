@@ -3202,13 +3202,12 @@ function MerchantSchoolModal({
 
 function HouseEnterModal({
   level, population, maxPopulation, cellNumber,
-  houseIdx, houseCount, onPrev, onNext, onClose, onShop,
+  houseCount, onPrev, onNext, onClose, onShop,
 }: {
   level: number;
   population: number;
   maxPopulation: number;
   cellNumber: number | null;
-  houseIdx: number;
   houseCount: number;
   onPrev: () => void;
   onNext: () => void;
@@ -5486,7 +5485,7 @@ useEffect(() => {
                   population={city.population}
                   maxPopulation={city.max_population}
                   cellNumber={cell?.cell_number ?? null}
-                  houseIdx={curIdx}
+                  
                   houseCount={houses.length}
                                     onPrev={() => { setEnterModalBuildingId(houses[(curIdx - 1 + houses.length) % houses.length].id); }}
                   onNext={() => { setEnterModalBuildingId(houses[(curIdx + 1) % houses.length].id); }}
