@@ -3023,8 +3023,8 @@ function recomputeTileFromWalls(walls: WallObj[]): { x: number; y: number }[] {
     .map(o => ({ x: o.x, y: o.y + 24 }));
 }
 
-function MerchantSchoolModal({
-  info, lvl, city, training, now, buildingId, trainedCount, onClose, onTrain, onCancel,
+ffunction MerchantSchoolModal({
+  info, lvl, city, training, now, buildingId, trainedCount, onClose, onTrain,
 }: {
   info: BuildingInfo;
   lvl: number;
@@ -3035,7 +3035,6 @@ function MerchantSchoolModal({
   trainedCount: number;
   onClose: () => void;
   onTrain: (count: number, builders: number) => Promise<void>;
-  onCancel: (queueId: number) => Promise<void>;
 }) {
     const rule = { gold: 1000, population: 100, needed: 100, baseTime: 3600, levelTimes: [3600, 2400, 1500, 900, 600, 300, 120] };
     const [count, setCount] = useState(1);
@@ -3045,7 +3044,11 @@ function MerchantSchoolModal({
   const limit = lvl;
   const prepared = trainedCount;
   const myQueue = training.filter(q => q.unit_type === 'merchant' && (q.building_id ?? 0) === buildingId);
-  const inQueue = myQueue.reduce((s, q) => s + q.count, 0);
+    const inQueue = myQueue.reduce((s, q) => s + q.count, 0);
+  const queueEnd = myQueue.length > 0 ? Math.max(...myQueue.map(q => new Date(q.ends_at).getTime())) : 0;
+  const totalRemainMs = Math.max(0, queueEnd - now);
+  const stepMs = (rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime || 3600) * 1000;
+  const nextMs = Math.min(totalRemainMs, stepMs);
   const free = Math.max(0, limit - prepared - inQueue);
 
   const safeCount = Math.max(1, Math.min(count, Math.max(1, free)));
@@ -3073,13 +3076,7 @@ function MerchantSchoolModal({
     setBusy(false);
   };
 
-  const cancel = async (id: number) => {
-    if (busy) return;
-    setBusy(true); setErr('');
-    try { await onCancel(id); }
-    catch (e: any) { setErr(e?.message || 'Ошибка'); }
-    setBusy(false);
-  };
+  
 
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
@@ -3159,34 +3156,16 @@ function MerchantSchoolModal({
         </div>
 
         <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 13, flexWrap: 'wrap' }}>
-            <span style={{ color: '#e8c547', fontWeight: 700 }}>Тренируется:</span>
-            <span style={{ color: '#ffe07a' }}>Купец</span>
-            <span style={{ color: '#c8b898' }}>Заказано:</span>
-            <span style={{ color: '#7dff8a', fontWeight: 700 }}>{inQueue > 0 ? `⏳ ${inQueue}` : 'ничего'}</span>
-                        <span style={{ color: '#c8b898' }}>Подготовлено:</span>
-            <span style={{ color: '#7dff8a', fontWeight: 700 }}>{prepared}/{limit}</span>
-            <span style={{ color: '#c8b898' }}>Свободно:</span>
-            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{prepared}/{limit}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 13, flexWrap: 'wrap' }}>
+            <span style={{ color: '#e8c547', fontWeight: 700 }}>Тренируются</span>
+            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(nextMs / 1000)}</span>
+            <span style={{ color: '#c8b898' }}>следующий</span>
+            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(totalRemainMs / 1000)}</span>
+            <span style={{ color: '#c8b898' }}>все</span>
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{inQueue}</span>
           </div>
 
-          {myQueue.map(q => {
-            const ms = Math.max(0, new Date(q.ends_at).getTime() - now);
-            return (
-              <div key={q.id} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(14,20,16,0.75)', border: '1px solid #4a3a26', borderRadius: 8, padding: '6px 10px', fontSize: 12, flexWrap: 'wrap' }}>
-                <span style={{ color: '#ffe07a', fontWeight: 700 }}>×{q.count}</span>
-                <span style={{ color: '#7ec8e3' }}>⏳ {fmt(ms / 1000)}</span>
-                <span style={{ color: '#a89878' }}>строители: {q.builders}/{q.needed}</span>
-                <button
-                  onClick={() => cancel(q.id)}
-                  disabled={busy}
-                  style={{ marginLeft: 'auto', padding: '4px 12px', background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 6, cursor: busy ? 'not-allowed' : 'pointer', fontFamily: 'Georgia, serif', fontSize: 11 }}
-                >
-                  Отменить
-                </button>
-              </div>
-            );
-          })}
+          
         </div>
 
                 <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
@@ -4021,14 +4000,7 @@ useEffect(() => {
 
   
 
-  const handleTrainCancel = async (queueId: number) => {
-    if (!token) return;
-    setError('');
-    try {
-      await api('/api/train/cancel', 'POST', { queueId }, token);
-      await refreshAll();
-    } catch (err: any) { setError(err.message); }
-  };
+  
 
   const handleLogout = () => {
     if (refreshAbortRef.current) refreshAbortRef.current.abort();
@@ -5318,7 +5290,7 @@ useEffect(() => {
                   trainedCount={currentBuilding?.trained_count ?? 0}
                   onClose={() => setEnterModalType(null)}
                   onTrain={(c, b) => handleTrain('merchant', c, b, enterModalBuildingId ?? undefined)}
-                  onCancel={(id) => handleTrainCancel(id)}
+                  
                 />
               );
             }
