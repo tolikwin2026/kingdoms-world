@@ -3457,7 +3457,8 @@ export default function App() {
   const [territoryCells, setTerritoryCells] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
 
-   const [radialBuilding, setRadialBuilding] = useState<{ type: BuildingKey; level: number; x: number; y: number; buildingId: number } | null>(null);
+      const [radialBuilding, setRadialBuilding] = useState<{ type: BuildingKey; level: number; x: number; y: number; buildingId: number } | null>(null);
+  const [buildingHover, setBuildingHover] = useState<{ x: number; y: number; bType: BuildingKey; bLevel: number; buildingId: number } | null>(null);
     const [upgradeModal, setUpgradeModal] = useState<{ type: BuildingKey; buildingId: number; level: number } | null>(null);
   const [enterModalType, setEnterModalType] = useState<BuildingKey | null>(null);
   const [enterModalBuildingId, setEnterModalBuildingId] = useState<number | null>(null);
