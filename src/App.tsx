@@ -3288,8 +3288,70 @@ function MerchantSchoolModal({
   );
 }
 
+function WarehouseEnterModal({
+  level, whCount, onPrev, onNext, onClose,
+}: {
+  level: number;
+  whCount: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+}) {
+  const caps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
+  const cap = caps[Math.max(0, Math.min(6, level - 1))] || 20000;
 
-function HouseEnterModal({
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, cursor: 'pointer',
+    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(460px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>
+            Склад · ур. {level}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 }}>
+          {whCount > 1 && (
+            <button onClick={onPrev} title="Предыдущий склад" style={arrowBtnStyle}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+          <BuildingVisual type="warehouse" size={100} />
+          {whCount > 1 && (
+            <button onClick={onNext} title="Следующий склад" style={arrowBtnStyle}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, marginTop: 4 }}>
+          <span style={{ color: '#c8b898' }}>Вмещает ресурсы:</span>
+          <span style={{ color: '#ffe07a', fontWeight: 700 }}>{cap}</span>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+  function HouseEnterModal({
   level, population, maxPopulation, cellNumber,
   houseCount, onPrev, onNext, onClose, onShop,
 }: {
@@ -3433,7 +3495,13 @@ function UpgradeModal({
       const n = [100, 150, 200, 250, 300, 350][nl - 2];
       return Math.max(1, Math.min(city.population, n));
     }
-    const n = BUILDING_NAMES[type].builders || 1;
+        if (type === 'warehouse') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [100, 150, 200, 300, 400, 500][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
+    }
+  const n = BUILDING_NAMES[type].builders || 1;
     return Math.max(1, Math.min(city.population, n));
   });
 
@@ -3490,6 +3558,33 @@ function UpgradeModal({
 
     cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx] };
     if (steelCosts[idx] > 0) cost.steel = steelCosts[idx];
+    crystals = crystalCosts[idx];
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else {
+      } else if (type === 'warehouse') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Склад уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const goldCosts = [2000, 4000, 8000, 16000, 32000, 64000];
+    const woodCosts = [3000, 6000, 10000, 16000, 26000, 40000];
+    const stoneCosts = [3000, 6000, 10000, 16000, 26000, 40000];
+    const steelCosts = [200, 500, 1200, 2500, 4500, 8000];
+    const crystalCosts = [0, 0, 0, 0, 20, 50];
+    const timeHours = [1, 2, 5, 12, 28, 64];
+    const builderNums = [100, 150, 200, 300, 400, 500];
+
+    cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx], steel: steelCosts[idx] };
     crystals = crystalCosts[idx];
     baseTime = timeHours[idx] * 3600;
     need = builderNums[idx];
@@ -3579,7 +3674,34 @@ function UpgradeModal({
               </div>
             </div>
           </div>
-        ) : (
+                ) : type === 'warehouse' ? (() => {
+          const caps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
+          const capCur = caps[Math.max(0, Math.min(6, level - 1))];
+          const capNxt = caps[Math.max(0, Math.min(6, newLevel - 1))];
+          return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                  <BuildingVisual type="warehouse" size={56} />
+                </div>
+                <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                  Вмещает ресурсы: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{capCur}</span>
+                </div>
+              </div>
+              <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                  <BuildingVisual type="warehouse" size={56} />
+                </div>
+                <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                  Вмещает ресурсы: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{capNxt}</span>
+                </div>
+              </div>
+            </div>
+          );
+        })() : (
           <div style={{ textAlign: 'center', fontSize: 14, color: '#c8b898' }}>
             Уровень {level} → <span style={{ color: '#ffe07a', fontWeight: 700 }}>{newLevel}</span>
           </div>
@@ -5298,8 +5420,11 @@ useEffect(() => {
         const prepared = bld?.trained_count || 0;
         const limit = buildingHover.bLevel;
         
-                const isMerchant = buildingHover.bType === 'merchant_school';
+                      const isMerchant = buildingHover.bType === 'merchant_school';
         const isHouse = buildingHover.bType === 'house';
+        const isWarehouse = buildingHover.bType === 'warehouse';
+        const whCaps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
+        const whCap = whCaps[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
         const houseSlots = 50 * buildingHover.bLevel + 50;
         const houseGrowth = buildingHover.bLevel + 1;
         const houseOver = (city.max_population || 0) > 0 && city.population >= city.max_population;
@@ -5329,6 +5454,8 @@ useEffect(() => {
                   <div style={{ color: '#ffb0a0', fontSize: 10, marginTop: 2 }}>Жилища переполнены</div>
                 )}
               </>
+                        ) : isWarehouse ? (
+              <div style={{ color: '#d8c8a8', fontSize: 11 }}>Вмещает ресурсы: {whCap}</div>
             ) : (
               <div style={{ color: '#a89878', fontSize: 11 }}>{info.desc}</div>
             )}
@@ -5672,6 +5799,20 @@ useEffect(() => {
                   onNext={() => { setEnterModalBuildingId(houses[(curIdx + 1) % houses.length].id); }}
                   onClose={() => setEnterModalType(null)}
                   onShop={() => alert('Магазин — скоро.')}
+                />
+              );
+            }
+
+            if (enterModalType === 'warehouse') {
+              const whs = buildings.filter(b => b.type === 'warehouse');
+              const curIdx = whs.findIndex(b => b.id === enterModalBuildingId);
+              return (
+                <WarehouseEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  whCount={whs.length}
+                  onPrev={() => { if (whs.length > 0) setEnterModalBuildingId(whs[((curIdx < 0 ? 0 : curIdx) - 1 + whs.length) % whs.length].id); }}
+                  onNext={() => { if (whs.length > 0) setEnterModalBuildingId(whs[((curIdx < 0 ? 0 : curIdx) + 1) % whs.length].id); }}
+                  onClose={() => setEnterModalType(null)}
                 />
               );
             }
