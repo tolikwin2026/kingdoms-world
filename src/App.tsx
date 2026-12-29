@@ -106,6 +106,7 @@ import iconBtnMissions from './assets/icon-btn-missions.png';
 import iconBtnAdmin from './assets/icon-btn-admin.png';
 import frameFullscreenImg from './assets/frame-fullscreen.png';
 import iconFullscreenImg from './assets/icon-fullscreen.png';
+import cartImg from './assets/cart.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
@@ -459,6 +460,26 @@ function clampMenuPos(x: number, y: number) {
 }
 
 const WALL_SIZE = 64;
+
+const CART_ROUTE = [
+  { x: 610, y: 780 },
+  { x: 460, y: 740 },
+  { x: 350, y: 715 },
+  { x: 215, y: 520 },
+  { x: 210, y: 410 },
+  { x: 310, y: 275 },
+  { x: 445, y: 230 },
+  { x: 750, y: 150 },
+  { x: 940, y: 135 },
+  { x: 1150, y: 140 },
+  { x: 1360, y: 160 },
+  { x: 1540, y: 310 },
+  { x: 1610, y: 520 },
+  { x: 1540, y: 680 },
+  { x: 1450, y: 730 },
+  { x: 1220, y: 760 },
+  { x: 980, y: 785 },
+];
 
 type WallObj = { id: number; type: 'straight' | 'corner' | 'gate'; x: number; y: number; angle: number; gateOpen?: boolean };
 
@@ -3666,6 +3687,59 @@ export default function App() {
     const [buildBuilders, setBuildBuilders] = useState<number>(0);
   const [buildInstant, setBuildInstant] = useState<boolean>(false);
 
+  // === АНИМАЦИЯ ПОВОЗКИ ПО ДОРОГАМ ===
+  const [cartPos, setCartPos] = useState({ x: CART_ROUTE[0].x, y: CART_ROUTE[0].y, scaleX: 1, bob: 0 });
+  const cartStateRef = useRef({
+    pointIdx: 0,
+    progress: 0,
+    speed: 1.1,
+    bobTime: 0,
+  });
+
+  useEffect(() => {
+    if (view !== 'city' || stage !== 'game') return;
+
+    let animId: number;
+    const updateCart = () => {
+      const s = cartStateRef.current;
+      const currentPt = CART_ROUTE[s.pointIdx];
+      const nextPtIdx = (s.pointIdx + 1) % CART_ROUTE.length;
+      const nextPt = CART_ROUTE[nextPtIdx];
+
+      const dx = nextPt.x - currentPt.x;
+      const dy = nextPt.y - currentPt.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > 0) {
+        s.progress += s.speed / dist;
+        if (s.progress >= 1) {
+          s.progress = 0;
+          s.pointIdx = nextPtIdx;
+        }
+
+        const t = s.progress;
+        const curX = currentPt.x + dx * t;
+        const curY = currentPt.y + dy * t;
+        const isGoingLeft = dx < 0;
+
+        s.bobTime += 0.12;
+        const bob = Math.sin(s.bobTime) * 1.5;
+
+        setCartPos({
+          x: curX,
+          y: curY,
+          scaleX: isGoingLeft ? -1 : 1,
+          bob,
+        });
+      }
+
+      animId = requestAnimationFrame(updateCart);
+    };
+
+    animId = requestAnimationFrame(updateCart);
+    return () => cancelAnimationFrame(animId);
+  }, [view, stage]);
+
     useEffect(() => {
     if (!buildSelected) { setBuildBuilders(0); return; }
     const info = BUILDING_NAMES[buildSelected];
@@ -4367,6 +4441,29 @@ useEffect(() => {
               </div>
             )
           ))}
+
+          {/* АНИМИРОВАННАЯ ПОВОЗКА */}
+          <div
+            style={{
+              position: 'absolute',
+              left: cartPos.x,
+              top: cartPos.y + cartPos.bob,
+              transform: `translate(-50%, -75%) scaleX(${cartPos.scaleX})`,
+              width: 52,
+              height: 52,
+              pointerEvents: 'none',
+              zIndex: 4,
+              filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.65))',
+              transition: 'transform 0.05s linear',
+            }}
+          >
+            <img
+              src={cartImg}
+              alt="Повозка"
+              draggable={false}
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            />
+          </div>
         </div>
       )}
 
