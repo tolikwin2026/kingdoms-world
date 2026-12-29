@@ -106,6 +106,7 @@ import iconBtnMissions from './assets/icon-btn-missions.png';
 import iconBtnAdmin from './assets/icon-btn-admin.png';
 import frameFullscreenImg from './assets/frame-fullscreen.png';
 import iconFullscreenImg from './assets/icon-fullscreen.png';
+import cartImg from './assets/cart.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
@@ -459,6 +460,35 @@ function clampMenuPos(x: number, y: number) {
 }
 
 const WALL_SIZE = 64;
+
+// Координаты центра дороги на bg-human.png в долях от ширины/высоты фона.
+// Точки идут по кольцевой дороге вокруг центральной поляны.
+const CART_ROUTE = [
+  { x: 460 / 1672, y: 160 / 941 },
+  { x: 375 / 1672, y: 235 / 941 },
+  { x: 345 / 1672, y: 330 / 941 },
+  { x: 325 / 1672, y: 440 / 941 },
+  { x: 360 / 1672, y: 530 / 941 },
+  { x: 470 / 1672, y: 575 / 941 },
+  { x: 560 / 1672, y: 630 / 941 },
+  { x: 650 / 1672, y: 665 / 941 },
+  { x: 780 / 1672, y: 690 / 941 },
+  { x: 900 / 1672, y: 670 / 941 },
+  { x: 1010 / 1672, y: 650 / 941 },
+  { x: 1120 / 1672, y: 640 / 941 },
+  { x: 1190 / 1672, y: 590 / 941 },
+  { x: 1300 / 1672, y: 530 / 941 },
+  { x: 1340 / 1672, y: 440 / 941 },
+  { x: 1315 / 1672, y: 340 / 941 },
+  { x: 1285 / 1672, y: 235 / 941 },
+  { x: 1295 / 1672, y: 145 / 941 },
+  { x: 1175 / 1672, y: 185 / 941 },
+  { x: 1045 / 1672, y: 145 / 941 },
+  { x: 920 / 1672, y: 150 / 941 },
+  { x: 790 / 1672, y: 110 / 941 },
+  { x: 690 / 1672, y: 108 / 941 },
+  { x: 575 / 1672, y: 145 / 941 },
+];
 
 type WallObj = { id: number; type: 'straight' | 'corner' | 'gate'; x: number; y: number; angle: number; gateOpen?: boolean };
 
@@ -3666,6 +3696,9 @@ export default function App() {
     const [buildBuilders, setBuildBuilders] = useState<number>(0);
   const [buildInstant, setBuildInstant] = useState<boolean>(false);
 
+  // Положение и угол повозки. Саму анимацию запускаем ниже, когда известны размеры сцены.
+  const [cartPos, setCartPos] = useState({ x: 0, y: 0, angle: 0, bob: 0 });
+
     useEffect(() => {
     if (!buildSelected) { setBuildBuilders(0); return; }
     const info = BUILDING_NAMES[buildSelected];
@@ -3894,6 +3927,75 @@ const sceneH = sceneBase?.h ?? viewport.h;
   const sceneScale = Math.min(viewport.w / Math.max(sceneW, 1), viewport.h / Math.max(sceneH, 1));
   const sceneLeft = (viewport.w - sceneW * sceneScale) / 2;
   const sceneTop = (viewport.h - sceneH * sceneScale) / 2;
+
+  // Маршрут привязан к пикселям фоновой картинки, поэтому учитывает размер сцены,
+  // масштаб фона и масштаб слоя стен/объектов. Фон начинается на 24 px выше сцены.
+  useEffect(() => {
+    if (view !== 'city' || stage !== 'game') return;
+
+    const route = CART_ROUTE.map(({ x, y }) => {
+      const bgX = sceneW / 2 + (x - 0.5) * sceneW * bgZoom;
+      const bgY = sceneH / 2 + (y - 0.5) * sceneH * bgZoom;
+      return {
+        x: (bgX - sceneW * (1 - wallZoom) / 2) / wallZoom,
+        y: (bgY - sceneH * (1 - wallZoom) / 2 - 24) / wallZoom,
+      };
+    });
+
+    let frameId = 0;
+    let lastTime = 0;
+    let segmentIndex = 0;
+    let segmentProgress = 0;
+    let bobTime = 0;
+    const speed = 92; // пикселей в секунду
+
+    const animate = (time: number) => {
+      if (!lastTime) lastTime = time;
+      const dt = Math.min((time - lastTime) / 1000, 0.05);
+      lastTime = time;
+      let distanceToMove = speed * dt;
+
+      // Корректно переходим через несколько коротких сегментов за один кадр.
+      while (distanceToMove > 0) {
+        const a = route[segmentIndex];
+        const b = route[(segmentIndex + 1) % route.length];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const segmentLength = Math.hypot(dx, dy) || 1;
+        const remaining = segmentLength - segmentProgress;
+        const step = Math.min(distanceToMove, remaining);
+        segmentProgress += step;
+        distanceToMove -= step;
+        if (segmentProgress >= segmentLength - 0.001) {
+          segmentIndex = (segmentIndex + 1) % route.length;
+          segmentProgress = 0;
+        }
+      }
+
+      const a = route[segmentIndex];
+      const b = route[(segmentIndex + 1) % route.length];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const segmentLength = Math.hypot(dx, dy) || 1;
+      const t = segmentProgress / segmentLength;
+      bobTime += dt * 8;
+
+      setCartPos({
+        x: a.x + dx * t,
+        y: a.y + dy * t,
+        // Исходная картинка смотрит вправо, поэтому поворачиваем её по касательной дороги.
+        angle: Math.atan2(dy, dx) * 180 / Math.PI,
+        bob: Math.sin(bobTime) * 1.2,
+      });
+
+      frameId = requestAnimationFrame(animate);
+    };
+
+    // Стартуем на первой точке дороги.
+    setCartPos({ x: route[0].x, y: route[0].y, angle: 0, bob: 0 });
+    frameId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frameId);
+  }, [view, stage, sceneW, sceneH, bgZoom, wallZoom]);
 
   useEffect(() => {
     const flag = 'sceneBaseNormalized_v1';
@@ -4367,6 +4469,30 @@ useEffect(() => {
               </div>
             )
           ))}
+
+          {/* АНИМИРОВАННАЯ ПОВОЗКА: естественный размер и поворот по направлению дороги */}
+          <div
+            style={{
+              position: 'absolute',
+              left: cartPos.x,
+              top: cartPos.y + cartPos.bob,
+              width: 116,
+              height: 76,
+              transform: `translate(-50%, -50%) rotate(${cartPos.angle}deg)`,
+              transformOrigin: '50% 50%',
+              pointerEvents: 'none',
+              zIndex: 4,
+              filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.65))',
+              transition: 'transform 0.12s linear',
+            }}
+          >
+            <img
+              src={cartImg}
+              alt="Повозка"
+              draggable={false}
+              style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+            />
+          </div>
         </div>
       )}
 
