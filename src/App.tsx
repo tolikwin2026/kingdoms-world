@@ -106,7 +106,7 @@ import iconBtnMissions from './assets/icon-btn-missions.png';
 import iconBtnAdmin from './assets/icon-btn-admin.png';
 import frameFullscreenImg from './assets/frame-fullscreen.png';
 import iconFullscreenImg from './assets/icon-fullscreen.png';
-import cartImg from './assets/cart.png';
+import cartImg from './assets/cart-walk.gif';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
@@ -3697,7 +3697,7 @@ export default function App() {
   const [buildInstant, setBuildInstant] = useState<boolean>(false);
 
   // Положение и угол повозки. Саму анимацию запускаем ниже, когда известны размеры сцены.
-  const [cartPos, setCartPos] = useState({ x: 0, y: 0, angle: 0, bob: 0 });
+  const [cartPos, setCartPos] = useState({ x: 0, y: 0, angle: 0, bob: 0, faceX: 1 });
 
     useEffect(() => {
     if (!buildSelected) { setBuildBuilders(0); return; }
@@ -3947,7 +3947,8 @@ const sceneH = sceneBase?.h ?? viewport.h;
     let segmentIndex = 0;
     let segmentProgress = 0;
     let bobTime = 0;
-    const speed = 92; // пикселей в секунду
+    let facing = 1; // 1 — вправо, -1 — влево; не переворачиваем повозку на верхней дороге
+    const speed = 24; // медленная прогулочная скорость, пикселей в секунду
 
     const animate = (time: number) => {
       if (!lastTime) lastTime = time;
@@ -3980,19 +3981,25 @@ const sceneH = sceneBase?.h ?? viewport.h;
       const t = segmentProgress / segmentLength;
       bobTime += dt * 8;
 
+      // Лошадь смотрит только влево/вправо: не вращаем весь рисунок на 90–180°,
+      // иначе на верхней и боковых дорогах она оказывается вверх ногами или боком.
+      if (Math.abs(dx) > Math.abs(dy) * 0.22) facing = dx < 0 ? -1 : 1;
+      const slope = Math.atan2(dy * facing, Math.max(Math.abs(dx), 1));
+      const gentleTilt = Math.max(-12, Math.min(12, slope * 180 / Math.PI));
+
       setCartPos({
         x: a.x + dx * t,
         y: a.y + dy * t,
-        // Исходная картинка смотрит вправо, поэтому поворачиваем её по касательной дороги.
-        angle: Math.atan2(dy, dx) * 180 / Math.PI,
-        bob: Math.sin(bobTime) * 1.2,
+        angle: gentleTilt,
+        bob: Math.sin(bobTime) * 0.45,
+        faceX: facing,
       });
 
       frameId = requestAnimationFrame(animate);
     };
 
     // Стартуем на первой точке дороги.
-    setCartPos({ x: route[0].x, y: route[0].y, angle: 0, bob: 0 });
+    setCartPos({ x: route[0].x, y: route[0].y, angle: 0, bob: 0, faceX: 1 });
     frameId = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frameId);
   }, [view, stage, sceneW, sceneH, bgZoom, wallZoom]);
@@ -4476,14 +4483,14 @@ useEffect(() => {
               position: 'absolute',
               left: cartPos.x,
               top: cartPos.y + cartPos.bob,
-              width: 116,
-              height: 76,
-              transform: `translate(-50%, -50%) rotate(${cartPos.angle}deg)`,
+              width: 154,
+              height: 98,
+              transform: `translate(-50%, -50%) rotate(${cartPos.angle}deg) scaleX(${cartPos.faceX})`,
               transformOrigin: '50% 50%',
               pointerEvents: 'none',
               zIndex: 4,
               filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.65))',
-              transition: 'transform 0.12s linear',
+              transition: 'transform 0.18s linear',
             }}
           >
             <img
