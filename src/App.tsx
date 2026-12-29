@@ -3561,8 +3561,7 @@ function UpgradeModal({
     crystals = crystalCosts[idx];
     baseTime = timeHours[idx] * 3600;
     need = builderNums[idx];
-  } else {
-      } else if (type === 'warehouse') {
+    } else if (type === 'warehouse') {
     maxLevel = 7;
     if (newLevel > 7) {
       return (
