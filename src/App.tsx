@@ -756,6 +756,40 @@ function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => voi
     setLoading(false);
   };
 
+    const saveLayoutAsTemplate = async () => {
+    if (!confirm('Сохранить текущую раскладку города как эталон для всех новых игроков?')) return;
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      const keys = [
+        'citySceneBase', 'sceneBaseNormalized_v1', 'cityWallsCentered_v1',
+        'wallObjects', 'tilePoints', 'tilePointCount',
+        'thX', 'thY', 'thSize', 'defaultHexSize', 'hexGridEdit',
+        'wallZoom', 'bgZoom', 'panelHotspotsEdit_v2',
+        'gateState', 'gateEndTime',
+      ];
+      const data: Record<string, string | null> = {};
+      for (const k of keys) {
+        let v = localStorage.getItem(k);
+        if (k === 'hexGridEdit' && v) {
+          try {
+            const parsed = JSON.parse(v);
+            const clean: Record<string, any> = {};
+            for (const [hk, hv] of Object.entries(parsed)) {
+              if (/^city-\d+$/.test(hk)) clean[hk] = hv;
+              else if (/^settlement-[0-3]-\d+$/.test(hk)) clean[hk] = hv;
+            }
+            v = JSON.stringify(clean);
+          } catch {}
+        }
+        data[k] = v;
+      }
+      await api('/api/layout', 'POST', { data }, token);
+      localStorage.setItem('layoutApplied_v1', '1');
+      setMessage('Эталон сохранён. Новые игроки получат его при первом входе.');
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
   const finishAllBuildings = async () => {
     setError(''); setMessage(''); setLoading(true);
     try {
@@ -806,6 +840,16 @@ function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => voi
           <button onClick={clearBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Очистить все здания (кроме ратуши)</button>
           <button onClick={cleanupOrphans} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #c9a227, #8a6d1a)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Удалить мусорные здания</button>
           <button onClick={finishAllBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #ffd24a, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>⚡ Завершить все стройки</button>
+        </div>
+      </div>
+
+            <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #7ec8e3', borderRadius: 12, padding: 14 }}>
+        <div style={{ fontSize: 15, color: '#7ec8e3', fontWeight: 700, marginBottom: 10 }}>📐 Эталон раскладки города</div>
+        <button onClick={saveLayoutAsTemplate} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #7ec8e3, #3a6b9b)', color: '#0a1410', border: '1px solid #7ec8e3', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>
+          💾 Сохранить раскладку как эталон для всех
+        </button>
+        <div style={{ fontSize: 11, color: '#a89878', marginTop: 8 }}>
+          Все новые игроки получат твой город (стены, плитку, гексы, ратушу, посёлки) при первом входе.
         </div>
       </div>
 
@@ -2065,17 +2109,19 @@ function GraphicBottomPanel({
           onClick={() => setNotice('Подмога — раздел скоро появится в игре.')}
         />
 
-        {/* 10. Сетка — Редактор сетки */}
-        <Hotspot
-          hkey="grid"
-          title="Редактор сетки"
-          active={gridEditorMode}
-          onClick={() => {
-            setGridEditorMode(!gridEditorMode);
-            setThEditorMode(false);
-            setTileMode(false);
-          }}
-        />
+                {/* 10. Сетка — Редактор сетки (только админ) */}
+        {isAdmin && (
+          <Hotspot
+            hkey="grid"
+            title="Редактор сетки"
+            active={gridEditorMode}
+            onClick={() => {
+              setGridEditorMode(!gridEditorMode);
+              setThEditorMode(false);
+              setTileMode(false);
+            }}
+          />
+        )}
 
         {/* 11. Кубок — Рейтинг */}
         <Hotspot
@@ -2120,13 +2166,15 @@ function GraphicBottomPanel({
           onClick={() => setView(view === 'map' ? 'city' : 'map')}
         />
 
-        {/* 17. Шестерёнка — Редакторы */}
-        <Hotspot
-          hkey="gear"
-          title="Редакторы / Настройки"
-          active={thEditorMode || gridEditorMode || tileMode}
-          onClick={() => setEditorsOpen(true)}
-        />
+                {/* 17. Шестерёнка — Редакторы (только админ) */}
+        {isAdmin && (
+          <Hotspot
+            hkey="gear"
+            title="Редакторы / Настройки"
+            active={thEditorMode || gridEditorMode || tileMode}
+            onClick={() => setEditorsOpen(true)}
+          />
+        )}
 
         {/* 18. Выход */}
         <Hotspot
@@ -4153,6 +4201,31 @@ useEffect(() => {
     } catch {}
   }, [hexEdit, defaultHexSize]);
 
+    useEffect(() => {
+    if (!settlements.length || !territoryCells.length) return;
+    setHexEdit(prev => {
+      let changed = false;
+      const next: Record<string, { x: number; y: number; size: number; rot: number }> = { ...prev };
+      const sCellsAll = territoryCells.filter((c: any) => c.cell_type === 'settlement');
+      settlements.forEach((s: any, sidx: number) => {
+        const sCells = sCellsAll
+          .filter((c: any) => c.settlement_id === s.id)
+          .sort((a: any, b: any) => a.cell_number - b.cell_number)
+          .slice(0, 8);
+        sCells.forEach((cell: any, j: number) => {
+          const oldKey = `settlement-${s.id}-${cell.id}`;
+          const newKey = `settlement-${sidx}-${j}`;
+          if (next[oldKey] && !next[newKey]) {
+            next[newKey] = next[oldKey];
+            delete next[oldKey];
+            changed = true;
+          }
+        });
+      });
+      return changed ? next : prev;
+    });
+  }, [settlements, territoryCells]);
+
   useEffect(() => {
     if (!draggingHex) return;
     const onMove = (e: MouseEvent) => {
@@ -4205,6 +4278,49 @@ useEffect(() => {
       if (refreshAbortRef.current) refreshAbortRef.current.abort();
     };
   }, [stage, token]);
+
+    useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (localStorage.getItem('layoutApplied_v1')) return;
+    (async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/layout`, { cache: 'no-store' });
+        const data = await res.json();
+        const layout = data?.layout;
+        if (!layout || typeof layout !== 'object') return;
+        const keys = [
+          'citySceneBase', 'sceneBaseNormalized_v1', 'cityWallsCentered_v1',
+          'wallObjects', 'tilePoints', 'tilePointCount',
+          'thX', 'thY', 'thSize', 'defaultHexSize', 'hexGridEdit',
+          'wallZoom', 'bgZoom', 'panelHotspotsEdit_v2',
+          'gateState', 'gateEndTime',
+        ];
+        for (const k of keys) {
+          if (typeof layout[k] === 'string') {
+            try { localStorage.setItem(k, layout[k]); } catch {}
+          }
+        }
+        try { if (layout.wallObjects) setWallObjects(JSON.parse(layout.wallObjects)); } catch {}
+        try { if (layout.tilePoints) setTilePoints(JSON.parse(layout.tilePoints)); } catch {}
+        try { if (layout.thX) setThX(Number(layout.thX)); } catch {}
+        try { if (layout.thY) setThY(Number(layout.thY)); } catch {}
+        try { if (layout.thSize) setThSize(Number(layout.thSize)); } catch {}
+        try { if (layout.defaultHexSize) setDefaultHexSize(Number(layout.defaultHexSize)); } catch {}
+        try { if (layout.hexGridEdit) setHexEdit(JSON.parse(layout.hexGridEdit)); } catch {}
+        try { if (layout.wallZoom) setWallZoom(Number(layout.wallZoom)); } catch {}
+        try { if (layout.bgZoom) setBgZoom(Number(layout.bgZoom)); } catch {}
+        try {
+          if (layout.citySceneBase) {
+            const p = JSON.parse(layout.citySceneBase);
+            if (p?.w && p?.h) setSceneBase({ w: p.w, h: p.h });
+          }
+        } catch {}
+        try { if (layout.gateState) setGateState(layout.gateState); } catch {}
+        try { if (layout.gateEndTime) setGateEndTime(Number(layout.gateEndTime)); } catch {}
+        localStorage.setItem('layoutApplied_v1', '1');
+      } catch {}
+    })();
+  }, []);
 
   const handleLogin = (t: string) => { setToken(t); setStage('world'); };
   const handleRegister = (t: string) => { setToken(t); setStage('world'); };
@@ -4786,7 +4902,7 @@ useEffect(() => {
                     <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 300, height: 260, zIndex: 20 }}>
                       <div id={innerId} style={{ position: 'relative', width: 300, height: 240 }}>
                         {cells.slice(0, 8).map((cell, j) => {
-                          const key = `settlement-${settlement.id}-${cell.id}`;
+                                                    const key = `settlement-${index}-${j}`;
                           const p = cluster8[j];
                           const defSize = defaultHexSize;
                           const defX = 150 + p.x * (defSize * 0.88) - defSize / 2;
