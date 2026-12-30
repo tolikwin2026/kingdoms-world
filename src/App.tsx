@@ -321,7 +321,12 @@ function getBuildingOutputText(type: BuildingKey, level: number): string {
     case 'warehouse': return `${Math.floor(10000 * (2 + 0.5 * (lvl - 1)))}`;
     case 'townhall':  return `${300 + (lvl - 1) * 100} чел.`;
     case 'barracks':  return 'Найм войск';
-    case 'tower':     return 'Оборона';
+    case 'tower': {
+      const mins = [600, 1100, 2000, 3200, 4800, 7000, 10000];
+      const maxs = [700, 1200, 2500, 3900, 5800, 8500, 12000];
+      const idx = Math.max(0, Math.min(6, lvl - 1));
+      return `${mins[idx]} - ${maxs[idx]}`;
+    }
     case 'market':    return 'Торговля';
     case 'spy':       return 'Разведка';
     case 'house':     return `+${10 * lvl} чел.`;
@@ -4271,6 +4276,57 @@ function FortificationEnterModal({
   );
 }
 
+function TowerEnterModal({
+  level, cellNumber, towerCount, onPrev, onNext, onClose,
+}: {
+  level: number;
+  cellNumber: number | null;
+  towerCount: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+}) {
+  const mins = [600, 1100, 2000, 3200, 4800, 7000, 10000];
+  const maxs = [700, 1200, 2500, 3900, 5800, 8500, 12000];
+  const idx = Math.max(0, Math.min(6, level - 1));
+  const atkMin = mins[idx];
+  const atkMax = maxs[idx];
+
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, cursor: 'pointer',
+    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(520px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>Башня · ур. {level}</h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+          {towerCount > 1 && <button onClick={onPrev} title="Предыдущая башня" style={arrowBtnStyle}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+          <BuildingVisual type="tower" size={100} />
+          {towerCount > 1 && <button onClick={onNext} title="Следующая башня" style={arrowBtnStyle}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+        </div>
+        {cellNumber !== null && <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 4, fontSize: 14 }}>
+          <img src={icoAttack} alt="" draggable={false} style={{ width: 20, height: 20, objectFit: 'contain' }} />
+          <span style={{ color: '#ffe07a', fontWeight: 700 }}>{atkMin} - {atkMax}</span>
+        </div>
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ color: '#7a6a4a' }}>Строители</span><span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span></div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}><button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>ОК</button></div>
+      </div>
+    </div>
+  );
+}
+
 function UpgradeModal({
   type, level, city, loading, error, onClose, onConfirm,
 }: {
@@ -4343,6 +4399,12 @@ function UpgradeModal({
       const nl = level + 1;
       if (nl > 7) return 1;
       const n = [500, 1000, 1500, 2000, 2500, 3000][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
+    }
+        if (type === 'tower') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [1000, 1500, 2000, 2500, 3000, 4000][nl - 2];
       return Math.max(1, Math.min(city.population, n));
     }
   const n = BUILDING_NAMES[type].builders || 1;
@@ -4582,6 +4644,32 @@ function UpgradeModal({
     const crystalCosts = [0, 0, 0, 0, 50, 80];
     const timeSecs = [43200, 86400, 172800, 345600, 691200, 1382400];
     const builderNums = [500, 1000, 1500, 2000, 2500, 3000];
+
+    cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx], steel: steelCosts[idx] };
+    crystals = crystalCosts[idx];
+    baseTime = timeSecs[idx];
+    need = builderNums[idx];
+  } else if (type === 'tower') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Башня уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const goldCosts = [3000, 2000, 5000, 10000, 20000, 40000];
+    const woodCosts = [16000, 32000, 64000, 128000, 256000, 512000];
+    const stoneCosts = [9000, 22000, 48000, 96000, 192000, 384000];
+    const steelCosts = [400, 1000, 2000, 4000, 8000, 16000];
+    const crystalCosts = [0, 0, 0, 0, 50, 80];
+    const timeSecs = [43200, 86400, 172800, 345600, 691200, 1382400];
+    const builderNums = [1000, 1500, 2000, 2500, 3000, 4000];
 
     cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx], steel: steelCosts[idx] };
     crystals = crystalCosts[idx];
@@ -4869,7 +4957,27 @@ function UpgradeModal({
               </div>
             </div>
           </div>
-        ) : type === 'warehouse' ? (() => {
+        ) : type === 'tower' ? (() => {
+          const mins = [600, 1100, 2000, 3200, 4800, 7000, 10000];
+          const maxs = [700, 1200, 2500, 3900, 5800, 8500, 12000];
+          const curIdx = Math.max(0, Math.min(6, level - 1));
+          const nxtIdx = Math.max(0, Math.min(6, newLevel - 1));
+          return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 6 }}>Уровень {level}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}><BuildingVisual type="tower" size={56} /></div>
+                <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><img src={icoAttack} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} /><span style={{ color: '#ffe07a', fontWeight: 700 }}>{mins[curIdx]} - {maxs[curIdx]}</span></div>
+              </div>
+              <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 6 }}>Уровень {newLevel}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}><BuildingVisual type="tower" size={56} /></div>
+                <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><img src={icoAttack} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{mins[nxtIdx]} - {maxs[nxtIdx]}</span></div>
+              </div>
+            </div>
+          );
+        })() : type === 'warehouse' ? (() => {
 
           const caps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
           const capCur = caps[Math.max(0, Math.min(6, level - 1))];
@@ -6657,6 +6765,7 @@ useEffect(() => {
         const isFarm = buildingHover.bType === 'farm';
         const isSteelmine = buildingHover.bType === 'steelmine';
         const isFortification = buildingHover.bType === 'fortification';
+        const isTower = buildingHover.bType === 'tower';
         const whCaps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
         const whCap = whCaps[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
         const houseSlots = 50 * buildingHover.bLevel + 50;
@@ -6705,6 +6814,16 @@ useEffect(() => {
                   )}
                   <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}><img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{sw}/{maxSW}</span></div>
                 </>
+              );
+            })() : isTower ? (() => {
+              const mins = [600, 1100, 2000, 3200, 4800, 7000, 10000];
+              const maxs = [700, 1200, 2500, 3900, 5800, 8500, 12000];
+              const tIdx = Math.max(0, Math.min(6, buildingHover.bLevel - 1));
+              return (
+                <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <img src={icoAttack} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                  <span style={{ color: '#ffe07a', fontWeight: 700 }}>{mins[tIdx]} - {maxs[tIdx]}</span>
+                </div>
               );
             })() : isFortification ? (() => {
               const flvl = buildingHover.bLevel;
@@ -7220,6 +7339,22 @@ useEffect(() => {
                   whCount={whs.length}
                   onPrev={() => { if (whs.length > 0) setEnterModalBuildingId(whs[((curIdx < 0 ? 0 : curIdx) - 1 + whs.length) % whs.length].id); }}
                   onNext={() => { if (whs.length > 0) setEnterModalBuildingId(whs[((curIdx < 0 ? 0 : curIdx) + 1) % whs.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                />
+              );
+            }
+
+            if (enterModalType === 'tower') {
+              const towers = buildings.filter(b => b.type === 'tower');
+              const curIdx = towers.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <TowerEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  towerCount={towers.length}
+                  onPrev={() => { if (towers.length > 0) setEnterModalBuildingId(towers[((curIdx < 0 ? 0 : curIdx) - 1 + towers.length) % towers.length].id); }}
+                  onNext={() => { if (towers.length > 0) setEnterModalBuildingId(towers[((curIdx < 0 ? 0 : curIdx) + 1) % towers.length].id); }}
                   onClose={() => setEnterModalType(null)}
                 />
               );
