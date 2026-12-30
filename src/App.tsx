@@ -3772,12 +3772,13 @@ function TempleEnterModal({
 }
 
 function SawmillEnterModal({
-  level, cellNumber, workers, sawmillCount, onPrev, onNext, onClose, onChangeWorkers,
+  level, cellNumber, workers, sawmillCount, city, onPrev, onNext, onClose, onChangeWorkers,
 }: {
   level: number;
   cellNumber: number | null;
   workers: number;
   sawmillCount: number;
+  city: City;
   onPrev: () => void;
   onNext: () => void;
   onClose: () => void;
@@ -3789,9 +3790,13 @@ function SawmillEnterModal({
 
   useEffect(() => { setLocalWorkers(workers); }, [workers]);
 
-  const income = maxWorkers > 0 && localWorkers > 0
-    ? Math.floor(baseIncome * (localWorkers / maxWorkers))
-    : 0;
+  const storageLimit = city?.storage_limit || 0;
+  const woodOver = storageLimit > 0 && city.wood >= storageLimit;
+  const income = woodOver
+    ? 0
+    : (maxWorkers > 0 && localWorkers > 0
+        ? Math.floor(baseIncome * (localWorkers / maxWorkers))
+        : 0);
 
   const arrowBtnStyle: React.CSSProperties = {
     width: 40, height: 40, background: 'transparent', border: 'none',
@@ -3817,8 +3822,13 @@ function SawmillEnterModal({
         </div>
         {cellNumber !== null && <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 13, marginTop: 4 }}>
-          <span style={{ color: '#c8b898' }}>Добывает</span><img src={iconWood} alt="Дерево" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{income}/час</span>
+          <span style={{ color: '#c8b898' }}>Добывает</span><img src={iconWood} alt="Дерево" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} /><span title={woodOver ? 'Склады переполнены' : undefined} style={{ color: woodOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{income}/час</span>
         </div>
+        {woodOver && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#ffb0a0', fontWeight: 700 }}>
+            Склады переполнены
+          </div>
+        )}
         <div style={{ marginTop: 4 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ color: '#e8c547', fontWeight: 700 }}>Рабочие</span><span style={{ color: '#d8c8a8', fontWeight: 700 }}>{localWorkers} / {maxWorkers}</span></div>
           <input type="range" min={0} max={maxWorkers} value={localWorkers} onChange={(e) => setLocalWorkers(Number(e.target.value))} onMouseUp={applyWorkers} onTouchEnd={applyWorkers} onKeyUp={applyWorkers} style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }} />
@@ -6000,10 +6010,15 @@ useEffect(() => {
               const sw = (bld as any)?.workers || 0;
               const maxSW = 10 * buildingHover.bLevel;
               const baseSW = 15 + 3 * (buildingHover.bLevel - 1);
-              const incSW = maxSW > 0 && sw > 0 ? Math.floor(baseSW * (sw / maxSW)) : 0;
+              const storageLimit = city.storage_limit || 0;
+              const woodOver = storageLimit > 0 && city.wood >= storageLimit;
+              const incSW = woodOver ? 0 : (maxSW > 0 && sw > 0 ? Math.floor(baseSW * (sw / maxSW)) : 0);
               return (
                 <>
-                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>Добывает:<img src={iconWood} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{incSW}/час</span></div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>Добывает:<img src={iconWood} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} /><span title={woodOver ? 'Склады переполнены' : undefined} style={{ color: woodOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{incSW}/час</span></div>
+                  {woodOver && (
+                    <div style={{ color: '#ffb0a0', fontSize: 10, marginBottom: 2 }}>Склады переполнены</div>
+                  )}
                   <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}><img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{sw}/{maxSW}</span></div>
                 </>
               );
@@ -6429,6 +6444,7 @@ useEffect(() => {
                   cellNumber={cell?.cell_number ?? null}
                   workers={currentBuilding?.workers ?? 0}
                   sawmillCount={sawmills.length}
+                  city={city}
                   onPrev={() => { if (sawmills.length > 0) setEnterModalBuildingId(sawmills[((curIdx < 0 ? 0 : curIdx) - 1 + sawmills.length) % sawmills.length].id); }}
                   onNext={() => { if (sawmills.length > 0) setEnterModalBuildingId(sawmills[((curIdx < 0 ? 0 : curIdx) + 1) % sawmills.length].id); }}
                   onClose={() => setEnterModalType(null)}
@@ -6445,7 +6461,6 @@ useEffect(() => {
                   cellNumber={cell?.cell_number ?? null}
                   army={army}
                   building={currentBuilding}
-                  
                   now={now}
                   onClose={() => setEnterModalType(null)}
                   onResurrect={async () => {
