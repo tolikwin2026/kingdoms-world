@@ -6445,7 +6445,7 @@ useEffect(() => {
                   cellNumber={cell?.cell_number ?? null}
                   army={army}
                   building={currentBuilding}
-                  city={city}
+                  
                   now={now}
                   onClose={() => setEnterModalType(null)}
                   onResurrect={async () => {
