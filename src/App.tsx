@@ -100,7 +100,6 @@ import iconClose from './assets/icon-close.png';
 import iconBtnExit from './assets/icon-btn-exit.png';
 import iconBtnMap from './assets/icon-btn-map.png';
 import iconBtnCity from './assets/icon-btn-city.png';
-import iconBtnScience from './assets/icon-btn-science.png';
 import iconBtnShop from './assets/icon-btn-shop.png';
 import iconBtnMissions from './assets/icon-btn-missions.png';
 import iconBtnAdmin from './assets/icon-btn-admin.png';
@@ -960,7 +959,7 @@ export function GameBottomPanel({
 
         {bigBtn('Миссии', imgIcon(iconBtnMissions, 'Миссии', 52), () => onNav('missions'))}
         {bigBtn('Магазин', imgIcon(iconBtnShop, 'Магазин', 52), () => onNav('shop'))}
-        {bigBtn('Наука', imgIcon(iconBtnScience, 'Наука', 52), () => onNav('science'))}
+        {bigBtn('Наука', imgIcon(icoMonk, 'Наука', 52), () => onNav('science'))}
         {bigBtn(view === 'city' ? 'На карту' : 'В город', imgIcon(view === 'city' ? iconBtnMap : iconBtnCity, 'Карта', 52), () => onNav(view === 'city' ? 'map' : 'city'))}
       </div>
 
@@ -3353,9 +3352,9 @@ function AlchemistEnterModal({
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, fontSize: 13, marginTop: 4 }}>
           <span style={{ color: '#c8b898' }}>Изучается:</span>
-          <img src={iconBtnScience} alt="" draggable={false} style={{ width: 24, height: 24, objectFit: 'contain' }} />
+          <img src={icoMonk} alt="" draggable={false} style={{ width: 24, height: 24, objectFit: 'contain' }} />
           <span style={{ color: '#7dff8a', fontWeight: 700 }}>{sciPerHour}/час</span>
-          <button title="Настройки (доступно с премиумом)" style={{ width: 44, height: 44, background: 'linear-gradient(180deg, #3a2a18, #1f1408)', border: '2px solid #8fd18f', borderRadius: 6, cursor: 'help', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, boxShadow: '0 0 12px rgba(143,209,143,0.6), inset 0 1px 0 rgba(255,255,255,0.15)' }}>
+          <button title="Настройки (доступно с премиумом)" onClick={() => alert('Магазин — скоро.')} style={{ width: 44, height: 44, background: 'linear-gradient(180deg, #3a2a18, #1f1408)', border: '2px solid #8fd18f', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, boxShadow: '0 0 12px rgba(143,209,143,0.6), inset 0 1px 0 rgba(255,255,255,0.15)' }}>
             <img src={iconAlchemistPremium} alt="" draggable={false} style={{ width: 32, height: 32, objectFit: 'contain' }} />
           </button>
         </div>
@@ -3363,7 +3362,7 @@ function AlchemistEnterModal({
         <div style={{ textAlign: 'center', fontSize: 13, color: '#c8b898', marginTop: 4 }}>Состояние науки</div>
         <div style={{ display: 'flex', justifyContent: 'center' }}>
           <div style={{ width: 96, height: 96, background: 'radial-gradient(circle at 50% 45%, #2a4a1a, #0a1408 80%)', border: '2px solid #5c4522', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <img src={iconBtnScience} alt="" draggable={false} style={{ width: 72, height: 72, objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.8))' }} />
+            <img src={icoMonk} alt="" draggable={false} style={{ width: 72, height: 72, objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.8))' }} />
           </div>
         </div>
 
@@ -3812,7 +3811,7 @@ function UpgradeModal({
                 <BuildingVisual type="alchemist" size={56} />
               </div>
               <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                <img src={iconBtnScience} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                <img src={icoMonk} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
                 <span style={{ color: '#7dff8a', fontWeight: 700 }}>{5 * level}/час</span>
               </div>
             </div>
@@ -3823,7 +3822,7 @@ function UpgradeModal({
                 <BuildingVisual type="alchemist" size={56} />
               </div>
               <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                <img src={iconBtnScience} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                <img src={icoMonk} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
                 <span style={{ color: '#7dff8a', fontWeight: 700 }}>{5 * newLevel}/час</span>
               </div>
             </div>
@@ -5626,7 +5625,7 @@ useEffect(() => {
               <>
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
                   Изучается:
-                  <img src={iconBtnScience} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                  <img src={icoMonk} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
                   <span style={{ color: '#7dff8a', fontWeight: 700 }}>{Math.floor(alchSci / 3)}/час</span>
                 </div>
                 <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}>
