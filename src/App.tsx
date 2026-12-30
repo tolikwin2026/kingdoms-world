@@ -213,7 +213,7 @@ const BUILDING_NAMES: Record<BuildingKey, BuildingInfo> = {
   reflection_chamber:   { name: 'Палата отражений',    desc: 'Палата отражений и тайных знаний', hover: 'Позволяет тренировать отражателей\nСтоимость тренировки: 50 золота, 50 еды, 50 населения\nВремя: 4:00:00\nПодготавливает: 4', cost: { stone: 800 }, buildTime: 21600, builders: 200, limit: 'Строится только в клановой крепости, посёлке, подземном владении, гарнизоне', onlySettlement: true },
 
   fortification:        { name: 'Укрепление',          desc: 'Укрепление обороны города', hover: 'Увеличивает защиту Вашего гарнизона: +2\nДо боя уничтожает вражеские войска при осаде Вашего владения: 30 войск', cost: { gold: 500, wood: 5000, stone: 1000 }, buildTime: 21600, builders: 250 },
-  magic_bastion:        { name: 'Магический бастион',  desc: 'Магическая защита города', hover: 'В бою атакует вражеские войска при осаде Вашего владения\nСила атаки зависит от общей атаки Вашего гарнизона: 50%', cost: { wood: 20000, stone: 10000, steel: 500 }, buildTime: 43200, builders: 1000 },
+  magic_bastion:        { name: 'Магический бастион',  desc: 'Магическая защита города', hover: 'В бою атакует вражеские войска при осаде Вашего владения\nСила атаки зависит от общей атаки Вашего гарнизона: 100–150%', cost: { wood: 20000, stone: 10000, steel: 500 }, buildTime: 86400, builders: 1000 },
 };
 
 const BUILD_TABS: { key: string; label: string; items: BuildingKey[] }[] = [
@@ -275,6 +275,7 @@ const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number
 };
 
 const TEMPLE_RESURRECT_PCT = [30, 33, 37, 40, 43, 47, 50];
+const MAGIC_BASTION_PCT = [100, 105, 110, 120, 130, 140, 150];
 
 const RECRUIT_MAP: Record<string, UnitKey[]> = {
   barracks: ['warrior', 'archer', 'cavalry'],
@@ -350,7 +351,7 @@ function getBuildingOutputText(type: BuildingKey, level: number): string {
     case 'vision_sanctuary':     return 'Видения';
     case 'reflection_chamber':   return 'Отражения';
     case 'fortification':        return `Защита +${1 + lvl} / потери ${30 * lvl}`;
-    case 'magic_bastion':        return 'Маг. защита';
+    case 'magic_bastion':        return `Атака: ${MAGIC_BASTION_PCT[Math.max(0, Math.min(6, lvl - 1))]}% гарнизона`;
     default:          return '—';
   }
 }
@@ -4327,12 +4328,68 @@ function TowerEnterModal({
   );
 }
 
+function MagicBastionEnterModal({
+  level, cellNumber, bastionCount, army, onPrev, onNext, onClose,
+}: {
+  level: number;
+  cellNumber: number | null;
+  bastionCount: number;
+  army: Army[];
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+}) {
+  const pct = MAGIC_BASTION_PCT[Math.max(0, Math.min(6, level - 1))] || 100;
+  // shelter_count находится в убежище и не входит в городский гарнизон.
+  const garrisonAttack = (army || []).reduce((sum, a) => {
+    const st = UNIT_STATS[a.unit_type as UnitKey];
+    const inCity = Math.max(0, (a.count || 0) - (a.shelter_count || 0));
+    return sum + (st ? st.attack * inCity : 0);
+  }, 0);
+  const attack = Math.floor(garrisonAttack * pct / 100);
+
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, cursor: 'pointer',
+    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(520px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>Магический бастион · ур. {level}</h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+          {bastionCount > 1 && <button onClick={onPrev} title="Предыдущий магический бастион" style={arrowBtnStyle}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+          <BuildingVisual type="magic_bastion" size={100} />
+          {bastionCount > 1 && <button onClick={onNext} title="Следующий магический бастион" style={arrowBtnStyle}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+        </div>
+        {cellNumber !== null && <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>}
+        <div title={`Уровень ${level} ⚔ ${attack} (${pct}%)`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 4, fontSize: 14, cursor: 'help' }}>
+          <img src={icoAttack} alt="" draggable={false} style={{ width: 20, height: 20, objectFit: 'contain' }} />
+          <span style={{ color: '#ffe07a', fontWeight: 700 }}>{attack}</span>
+        </div>
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ color: '#7a6a4a' }}>Строители</span><span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span></div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}><button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>ОК</button></div>
+      </div>
+    </div>
+  );
+}
+
 function UpgradeModal({
-  type, level, city, loading, error, onClose, onConfirm,
+  type, level, city, army, loading, error, onClose, onConfirm,
 }: {
   type: BuildingKey;
   level: number;
   city: City;
+  army?: Army[];
   loading: boolean;
   error: string;
   onClose: () => void;
@@ -4405,6 +4462,12 @@ function UpgradeModal({
       const nl = level + 1;
       if (nl > 7) return 1;
       const n = [1000, 1500, 2000, 2500, 3000, 4000][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
+    }
+        if (type === 'magic_bastion') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [1500, 2000, 2500, 3000, 3500, 4500][nl - 2];
       return Math.max(1, Math.min(city.population, n));
     }
   const n = BUILDING_NAMES[type].builders || 1;
@@ -4671,6 +4734,31 @@ function UpgradeModal({
     const timeSecs = [43200, 86400, 172800, 345600, 691200, 1382400];
     const builderNums = [1000, 1500, 2000, 2500, 3000, 4000];
 
+    cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx], steel: steelCosts[idx] };
+    crystals = crystalCosts[idx];
+    baseTime = timeSecs[idx];
+    need = builderNums[idx];
+  } else if (type === 'magic_bastion') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Магический бастион уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const goldCosts = [5000, 12000, 22000, 35000, 50000, 80000];
+    const woodCosts = [30000, 50000, 80000, 110000, 150000, 220000];
+    const stoneCosts = [20000, 35000, 60000, 80000, 110000, 160000];
+    const steelCosts = [2000, 5000, 10000, 15000, 25000, 40000];
+    const crystalCosts = [0, 20, 50, 75, 100, 150];
+    const timeSecs = [86400, 172800, 259200, 345600, 432000, 518400];
+    const builderNums = [1500, 2000, 2500, 3000, 3500, 4500];
     cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx], steel: steelCosts[idx] };
     crystals = crystalCosts[idx];
     baseTime = timeSecs[idx];
@@ -4957,7 +5045,33 @@ function UpgradeModal({
               </div>
             </div>
           </div>
-        ) : type === 'tower' ? (() => {
+        ) : type === 'magic_bastion' ? (() => {
+          const curPct = MAGIC_BASTION_PCT[Math.max(0, Math.min(6, level - 1))];
+          const nxtPct = MAGIC_BASTION_PCT[Math.max(0, Math.min(6, newLevel - 1))];
+          const garrisonAttack = (army || []).reduce((sum, a) => {
+            const st = UNIT_STATS[a.unit_type as UnitKey];
+            const inCity = Math.max(0, (a.count || 0) - (a.shelter_count || 0));
+            return sum + (st ? st.attack * inCity : 0);
+          }, 0);
+          const curAtk = Math.floor(garrisonAttack * curPct / 100);
+          const nxtAtk = Math.floor(garrisonAttack * nxtPct / 100);
+          return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 6 }}>Уровень {level}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}><BuildingVisual type="magic_bastion" size={56} /></div>
+                <div title={`Уровень ${level} ⚔ ${curAtk} (${curPct}%)`} style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, cursor: 'help' }}><img src={icoAttack} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} /><span style={{ color: '#ffe07a', fontWeight: 700 }}>{curAtk}</span></div>
+              </div>
+              <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 6 }}>Уровень {newLevel}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}><BuildingVisual type="magic_bastion" size={56} /></div>
+                <div title={`Уровень ${newLevel} ⚔ ${nxtAtk} (${nxtPct}%)`} style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, cursor: 'help' }}><img src={icoAttack} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{nxtAtk}</span></div>
+              </div>
+            </div>
+          );
+        })() : type === 'tower' ? (() => {
+
           const mins = [600, 1100, 2000, 3200, 4800, 7000, 10000];
           const maxs = [700, 1200, 2500, 3900, 5800, 8500, 12000];
           const curIdx = Math.max(0, Math.min(6, level - 1));
@@ -6766,6 +6880,7 @@ useEffect(() => {
         const isSteelmine = buildingHover.bType === 'steelmine';
         const isFortification = buildingHover.bType === 'fortification';
         const isTower = buildingHover.bType === 'tower';
+        const isMagicBastion = buildingHover.bType === 'magic_bastion';
         const whCaps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
         const whCap = whCaps[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
         const houseSlots = 50 * buildingHover.bLevel + 50;
@@ -6815,7 +6930,23 @@ useEffect(() => {
                   <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}><img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{sw}/{maxSW}</span></div>
                 </>
               );
+            })() : isMagicBastion ? (() => {
+              const bLvl = buildingHover.bLevel;
+              const pct = MAGIC_BASTION_PCT[Math.max(0, Math.min(6, bLvl - 1))];
+              const garrisonAttack = (army || []).reduce((sum, a) => {
+                const st = UNIT_STATS[a.unit_type as UnitKey];
+                const inCity = Math.max(0, (a.count || 0) - (a.shelter_count || 0));
+                return sum + (st ? st.attack * inCity : 0);
+              }, 0);
+              const atk = Math.floor(garrisonAttack * pct / 100);
+              return (
+                <div title={`Уровень ${bLvl} ⚔ ${atk} (${pct}%)`} style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4, cursor: 'help' }}>
+                  <img src={icoAttack} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                  <span style={{ color: '#ffe07a', fontWeight: 700 }}>{atk}</span>
+                </div>
+              );
             })() : isTower ? (() => {
+
               const mins = [600, 1100, 2000, 3200, 4800, 7000, 10000];
               const maxs = [700, 1200, 2500, 3900, 5800, 8500, 12000];
               const tIdx = Math.max(0, Math.min(6, buildingHover.bLevel - 1));
@@ -7253,6 +7384,7 @@ useEffect(() => {
           type={upgradeModal.type}
           level={upgradeModal.level}
           city={city}
+          army={army}
           loading={loading}
           error={error}
           onClose={() => { setUpgradeModal(null); setError(''); }}
@@ -7339,6 +7471,23 @@ useEffect(() => {
                   whCount={whs.length}
                   onPrev={() => { if (whs.length > 0) setEnterModalBuildingId(whs[((curIdx < 0 ? 0 : curIdx) - 1 + whs.length) % whs.length].id); }}
                   onNext={() => { if (whs.length > 0) setEnterModalBuildingId(whs[((curIdx < 0 ? 0 : curIdx) + 1) % whs.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                />
+              );
+            }
+
+            if (enterModalType === 'magic_bastion') {
+              const bastions = buildings.filter(b => b.type === 'magic_bastion');
+              const curIdx = bastions.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <MagicBastionEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  bastionCount={bastions.length}
+                  army={army}
+                  onPrev={() => { if (bastions.length > 0) setEnterModalBuildingId(bastions[((curIdx < 0 ? 0 : curIdx) - 1 + bastions.length) % bastions.length].id); }}
+                  onNext={() => { if (bastions.length > 0) setEnterModalBuildingId(bastions[((curIdx < 0 ? 0 : curIdx) + 1) % bastions.length].id); }}
                   onClose={() => setEnterModalType(null)}
                 />
               );
