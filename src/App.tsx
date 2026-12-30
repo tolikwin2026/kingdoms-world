@@ -7150,7 +7150,7 @@ useEffect(() => {
         const bld = buildings.find(b => b.id === buildingHover.buildingId);
         const prepared = bld?.trained_count || 0;
         const limit = buildingHover.bLevel;
-        
+        const limits = [10, 15, 20, 25, 30, 40, 50];
                       const isMerchant = buildingHover.bType === 'merchant_school';
         const isScoutHouse = buildingHover.bType === 'scout_house';
         const isHouse = buildingHover.bType === 'house';
