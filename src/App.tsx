@@ -5082,6 +5082,7 @@ function UpgradeModal({
               const fmtT = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
               const cur = times[Math.max(0, Math.min(6, level - 1))];
               const nxt = times[Math.max(0, Math.min(6, newLevel - 1))];
+              const limits = [10, 15, 20, 25, 30, 40, 50];
               return (
                 <>
                   <div style={{ textAlign: 'center' }}>
@@ -7151,7 +7152,7 @@ useEffect(() => {
         const bld = buildings.find(b => b.id === buildingHover.buildingId);
         const prepared = bld?.trained_count || 0;
         const limit = buildingHover.bLevel;
-        const limits = [10, 15, 20, 25, 30, 40, 50];
+        
                       const isMerchant = buildingHover.bType === 'merchant_school';
         const isScoutHouse = buildingHover.bType === 'scout_house';
         const isHouse = buildingHover.bType === 'house';
