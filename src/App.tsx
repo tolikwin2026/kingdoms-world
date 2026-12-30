@@ -126,8 +126,8 @@ type GateState = 'open' | 'closing' | 'closed' | 'opening';
 
 type Player = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number };
 type City = { id: number; name: string; level: number; gold: number; wood: number; stone: number; food: number; science: number; steel?: number; population: number; max_population: number; storage_limit: number; x: number; y: number };
-type Building = { id: number; city_id: number; type: BuildingKey; level: number; grid_x: number | null; grid_y: number | null; trained_count?: number; scientists?: number };
-type Army = { id: number; city_id: number; unit_type: UnitKey; count: number; shelter_count?: number };
+type Building = { id: number; city_id: number; type: BuildingKey; level: number; grid_x: number | null; grid_y: number | null; trained_count?: number; scientists?: number; resurrect_ends_at?: string | null; resurrect_units?: any };
+type Army = { id: number; city_id: number; unit_type: UnitKey; count: number; shelter_count?: number; fallen_count?: number };
 type LogEntry = { id: number; message: string; created_at: string };
 type TrainingRow = {
   id: number;
@@ -274,6 +274,9 @@ const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number
   merchant: { gold: 1000, population: 100 },
 };
 
+const TEMPLE_RESURRECT_PCT = [30, 33, 37, 40, 43, 47, 50];
+const TEMPLE_RESURRECT_SEC_PER_UNIT = 6;
+
 const RECRUIT_MAP: Record<string, UnitKey[]> = {
   barracks: ['warrior', 'archer', 'cavalry'],
   sword_academy: ['warrior'],
@@ -324,7 +327,7 @@ function getBuildingOutputText(type: BuildingKey, level: number): string {
     case 'spy':       return 'Разведка';
     case 'house':     return `+${10 * lvl} чел.`;
     case 'diplomacy': return 'Дипломатия';
-    case 'temple':    return 'Духовность';
+    case 'temple':    return `Воскрешение: ${TEMPLE_RESURRECT_PCT[Math.max(0, Math.min(6, lvl - 1))]}%`;
     case 'clan':      return 'Клан';
     case 'vault':     return 'Хранилище';
     case 'tavern':    return 'Трактир';
@@ -3574,6 +3577,202 @@ function WarehouseEnterModal({
   );
 }
 
+function TempleEnterModal({
+  level, cellNumber, army, building, city, now,
+  onClose, onResurrect,
+}: {
+  level: number;
+  cellNumber: number | null;
+  army: Army[];
+  building: Building | undefined;
+  city: City;
+  now: number;
+  onClose: () => void;
+  onResurrect: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const pct = TEMPLE_RESURRECT_PCT[Math.max(0, Math.min(6, level - 1))] || 30;
+
+  const unitList: { key: UnitKey; name: string; img: string }[] = [
+    { key: 'servants', name: 'Служитель', img: unitServantsImg },
+    { key: 'warrior',  name: 'Пехотинец', img: unitWarriorImg },
+    { key: 'cavalry',  name: 'Всадник',   img: unitCavalryImg },
+    { key: 'sky',      name: 'Летающий',  img: unitSkyImg },
+    { key: 'archer',   name: 'Стрелок',   img: unitArcherImg },
+    { key: 'monk',     name: 'Монах',     img: unitMonkImg },
+  ];
+
+  const getFallen = (type: string) => {
+    const row = army.find(a => (a.unit_type as string) === type);
+    return row ? (row.fallen_count || 0) : 0;
+  };
+
+  const resurrectUnits: Record<string, number> = building?.resurrect_units || {};
+  const resurrectEndsAt = building?.resurrect_ends_at ? new Date(building.resurrect_ends_at).getTime() : 0;
+  const isBusy = !!(resurrectEndsAt && resurrectEndsAt > now);
+
+  const totalFallen = unitList.reduce((s, u) => s + getFallen(u.key), 0);
+
+  const toResurrect: Record<string, number> = {};
+  let totalToResurrect = 0;
+  for (const u of unitList) {
+    const f = getFallen(u.key);
+    if (f > 0) {
+      const n = Math.max(1, Math.floor(f * pct / 100));
+      toResurrect[u.key] = n;
+      totalToResurrect += n;
+    }
+  }
+
+  const costGold = totalToResurrect * 2;
+  const costFood = totalToResurrect * 1;
+  const canResurrect = !isBusy && totalFallen > 0 && !busy;
+
+  const order = async () => {
+    if (!canResurrect) return;
+    setBusy(true); setErr('');
+    try { await onResurrect(); }
+    catch (e: any) { setErr(e?.message || 'Ошибка'); }
+    setBusy(false);
+  };
+
+  const fmt = (ms: number) => {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  };
+
+  const slotStyle: React.CSSProperties = {
+    position: 'relative',
+    width: 64,
+    height: 64,
+    borderRadius: 8,
+    border: '2px solid #c9a227',
+    background: 'linear-gradient(180deg, #2a1d10 0%, #0f0a06 100%)',
+    boxShadow: 'inset 0 0 10px rgba(0,0,0,0.9), 0 2px 6px rgba(0,0,0,0.6)',
+    overflow: 'hidden',
+    flexShrink: 0,
+  };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(720px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>
+            Храм · ур. {level}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <BuildingVisual type="temple" size={96} />
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>
+        )}
+
+        <div style={{ textAlign: 'center', fontSize: 13, color: '#e8e0c8' }}>
+          Вы можете воскресить {pct}% Ваших войск, погибших на защите
+        </div>
+
+        {err && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>{err}</div>
+        )}
+
+        {/* Верхний ряд — погибшие (серые) */}
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+          {unitList.map(u => {
+            const f = getFallen(u.key);
+            const n = toResurrect[u.key] || 0;
+            return (
+              <div key={u.key} title={`${u.name}: погибло ${f}, воскреснет ${n}`} style={slotStyle}>
+                <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: f > 0 ? 'grayscale(1) brightness(0.85)' : 'grayscale(1) brightness(0.45)' }} />
+                {f > 0 && (
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 11, fontWeight: 900, color: '#ffe07a', textShadow: '0 1px 3px #000, 0 0 5px #000', lineHeight: 1 }}>{f}</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Стоимость */}
+        <div style={{ textAlign: 'center', fontSize: 13, color: '#c8b898' }}>
+          Стоимость воскрешения:{' '}
+          {totalToResurrect > 0 ? (
+            <>
+              <img src={iconGold} alt="" draggable={false} style={{ width: 16, height: 16, verticalAlign: 'middle', objectFit: 'contain' }} /> {costGold}{' '}
+              <img src={iconFood} alt="" draggable={false} style={{ width: 16, height: 16, verticalAlign: 'middle', objectFit: 'contain' }} /> {costFood}
+            </>
+          ) : '—'}
+        </div>
+
+        {isBusy && (
+          <div style={{ textAlign: 'center', fontSize: 13, color: '#ff5a4a', fontWeight: 700 }}>
+            Здание занято воскрешением войск
+          </div>
+        )}
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button
+            onClick={order}
+            disabled={!canResurrect}
+            style={{
+              padding: '8px 30px',
+              background: canResurrect ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#3a2a18',
+              color: canResurrect ? '#1a1410' : '#8a7a5a',
+              border: '2px solid #c9a227',
+              borderRadius: 8,
+              fontFamily: 'Georgia, serif',
+              fontWeight: 700,
+              fontSize: 14,
+              cursor: canResurrect ? 'pointer' : 'not-allowed',
+              opacity: canResurrect ? 1 : 0.6,
+            }}
+          >
+            {busy ? '...' : 'Воскресить'}
+          </button>
+        </div>
+
+        {isBusy && (
+          <>
+            <div style={{ textAlign: 'center', fontSize: 13, color: '#7ec8e3', fontWeight: 700 }}>
+              Войска будут воскрешены через {fmt(resurrectEndsAt - now)}
+            </div>
+            <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+              {unitList.map(u => {
+                const n = Number(resurrectUnits[u.key] || 0);
+                if (n <= 0) return null;
+                return (
+                  <div key={u.key} title={`${u.name}: ${n}`} style={slotStyle}>
+                    <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 11, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000', lineHeight: 1 }}>{n}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function UpgradeModal({
   type, level, city, loading, error, onClose, onConfirm,
 }: {
@@ -3604,6 +3803,12 @@ function UpgradeModal({
       const nl = level + 1;
       if (nl > 7) return 1;
       const n = [100, 150, 200, 300, 400, 500][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
+    }
+        if (type === 'temple') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [200, 250, 300, 350, 400, 500][nl - 2];
       return Math.max(1, Math.min(city.population, n));
     }
   const n = BUILDING_NAMES[type].builders || 1;
@@ -3684,6 +3889,30 @@ function UpgradeModal({
     const stoneCosts = [800, 1600, 4000, 10000, 25000, 60000];
     const crystalCosts = [0, 0, 0, 0, 40, 60];
     const timeHours = [1, 2, 5, 12, 28, 64];
+    const builderNums = [200, 250, 300, 350, 400, 500];
+
+    cost = { wood: woodCosts[idx], stone: stoneCosts[idx] };
+    crystals = crystalCosts[idx];
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else if (type === 'temple') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Храм уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const woodCosts = [1000, 2000, 4000, 8000, 16000, 32000];
+    const stoneCosts = [3000, 6000, 12000, 24000, 48000, 96000];
+    const crystalCosts = [0, 0, 0, 0, 40, 60];
+    const timeHours = [4, 8, 16, 24, 36, 48];
     const builderNums = [200, 250, 300, 350, 400, 500];
 
     cost = { wood: woodCosts[idx], stone: stoneCosts[idx] };
@@ -3825,6 +4054,28 @@ function UpgradeModal({
               <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
                 <img src={icoMonk} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
                 <span style={{ color: '#7dff8a', fontWeight: 700 }}>{5 * newLevel}/час</span>
+              </div>
+            </div>
+          </div>
+        ) : type === 'temple' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                <BuildingVisual type="temple" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                Воскрешение защитников: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{TEMPLE_RESURRECT_PCT[Math.max(0, Math.min(6, level - 1))]}%</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                <BuildingVisual type="temple" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                Воскрешение защитников: <span style={{ color: '#7dff8a', fontWeight: 700 }}>{TEMPLE_RESURRECT_PCT[Math.max(0, Math.min(6, newLevel - 1))]}%</span>
               </div>
             </div>
           </div>
@@ -5589,6 +5840,7 @@ useEffect(() => {
         const isAlchemist = buildingHover.bType === 'alchemist';
         const alchSci = bld?.scientists || 0;
         const isWarehouse = buildingHover.bType === 'warehouse';
+        const isTemple = buildingHover.bType === 'temple';
         const whCaps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
         const whCap = whCaps[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
         const houseSlots = 50 * buildingHover.bLevel + 50;
@@ -5622,7 +5874,28 @@ useEffect(() => {
               </>
                         ) : isWarehouse ? (
               <div style={{ color: '#d8c8a8', fontSize: 11 }}>Вмещает ресурсы: {whCap}</div>
-            ) : isAlchemist ? (
+            ) : isTemple ? (() => {
+              const templeFallen = army.reduce((s, a) => s + (a.fallen_count || 0), 0);
+              const ru: Record<string, number> = (bld as any)?.resurrect_units || {};
+              const templeQueued = Object.values(ru).reduce((s, n) => s + Number(n || 0), 0);
+              const resEnds = (bld as any)?.resurrect_ends_at ? new Date((bld as any).resurrect_ends_at).getTime() : 0;
+              const resActive = !!(resEnds && resEnds > now);
+              const pct = TEMPLE_RESURRECT_PCT[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
+              const endStr = resActive ? (() => {
+                const d = new Date(resEnds);
+                return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+              })() : '';
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Воскрешение защитников: {pct}%</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Находится в воскресителе: {templeFallen}</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {templeQueued > 0 ? templeQueued : 'ничего'}</div>
+                  {resActive && (
+                    <div style={{ color: '#d8c8a8', fontSize: 11 }}>Завершение: {endStr}</div>
+                  )}
+                </>
+              );
+            })() : isAlchemist ? (
               <>
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
                   Изучается:
@@ -6009,6 +6282,26 @@ useEffect(() => {
                   onPrev={() => { if (whs.length > 0) setEnterModalBuildingId(whs[((curIdx < 0 ? 0 : curIdx) - 1 + whs.length) % whs.length].id); }}
                   onNext={() => { if (whs.length > 0) setEnterModalBuildingId(whs[((curIdx < 0 ? 0 : curIdx) + 1) % whs.length].id); }}
                   onClose={() => setEnterModalType(null)}
+                />
+              );
+            }
+
+            if (enterModalType === 'temple') {
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <TempleEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  army={army}
+                  building={currentBuilding}
+                  city={city}
+                  now={now}
+                  onClose={() => setEnterModalType(null)}
+                  onResurrect={async () => {
+                    if (!token || !enterModalBuildingId) return;
+                    await api('/api/temple/resurrect', 'POST', { buildingId: enterModalBuildingId }, token);
+                    await refreshAll();
+                  }}
                 />
               );
             }
