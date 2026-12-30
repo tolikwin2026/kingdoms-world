@@ -1,2808 +1,7427 @@
-const express = require('express');
-const { Pool } = require('pg');
-const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
-const cors = require('cors');
-const { WebSocketServer } = require('ws');
-const http = require('http');
-require('dotenv').config();
-const { assignTerritoryIfNeeded } = require('./territory');
+import { useState, useEffect, useRef, useId } from 'react';
+import { createPortal } from 'react-dom';
+import WorldMap from './components/WorldMap';
+import castleVideo from './assets/castle.mp4';
+import raceBg from './assets/race-bg.jpg';
+import humanImg from './assets/human.png';
+import dwarfImg from './assets/dwarf.png';
+import barbarianImg from './assets/barbarian.png';
+import orcImg from './assets/orc.png';
+import townhallImg from './assets/townhall.png';
+import cityBgHuman from './assets/bg-human.png';
+import tileFloorImg from './assets/tile-floor.png';
+import panelMainGrayImg from './assets/panel-main-gray.png';
+import unitServantsImg from './assets/unit-servants.png';
+import unitWarriorImg from './assets/unit-warrior.png';
+import unitCavalryImg from './assets/unit-cavalry.png';
+import unitSkyImg from './assets/unit-sky.png';
+import unitArcherImg from './assets/unit-archer.png';
+import unitMonkImg from './assets/unit-monk.png';
+import frameClockImg from './assets/frame-clock.png';
+import frameAdminImg from './assets/frame-admin.png';
 
-const app = express();
-app.use(cors());
-app.use(express.json());
 
-const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET || 'kingdoms-secret-key-2024';
+// === СТЕНЫ ===
+import wallH from './assets/wall-h.png';
+import wallV from './assets/wall-v.png';
+import wallDL from './assets/wall-dl.png';
+import wallDR from './assets/wall-dr.png';
+import wallCorner1 from './assets/wall-corner-1.png';
+import wallCorner2 from './assets/wall-corner-2.png';
+import wallCorner3 from './assets/wall-corner-3.png';
+import wallCorner4 from './assets/wall-corner-4.png';
+import wallGateClosed from './assets/wall-gate-closed.png';
+import wallGateOpen from './assets/wall-gate-open.png';
 
-// ============ БАЗА ДАННЫХ ============
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false,
-});
-async function recomputeStorageLimit(cityId) {
-  const res = await pool.query(`
-    SELECT
-      COALESCE(SUM(CASE b.level
-        WHEN 1 THEN 20000 WHEN 2 THEN 40000 WHEN 3 THEN 60000
-        WHEN 4 THEN 80000 WHEN 5 THEN 120000 WHEN 6 THEN 200000
-        WHEN 7 THEN 300000 ELSE 20000 END)
-        FILTER (WHERE b.type = 'warehouse' AND b.build_ends_at IS NULL), 0) AS wh_sum,
-      COUNT(*) FILTER (WHERE b.type = 'warehouse' AND b.build_ends_at IS NULL) AS wh_cnt,
-      COALESCE(MAX(CASE WHEN b.type = 'townhall' THEN b.level END), 1) AS th_lvl
-    FROM buildings b WHERE b.city_id = $1
-  `, [cityId]);
-  const row = res.rows[0];
-  const whCnt = Number(row.wh_cnt);
-  const whSum = Number(row.wh_sum);
-  const thLvl = Number(row.th_lvl) || 1;
-  const newLimit = whCnt > 0 ? whSum : (10000 + (thLvl - 1) * 2000);
-  await pool.query('UPDATE cities SET storage_limit = $1 WHERE id = $2', [newLimit, cityId]);
+// === ИКОНКИ ЗДАНИЙ ===
+import iconSawmill from './assets/icon-sawmill.png';
+import iconQuarry from './assets/icon-quarry.png';
+import iconGoldmine from './assets/icon-goldmine.png';
+import iconWarehouse from './assets/icon-warehouse.png';
+import iconFarm from './assets/icon-farm.png';
+import iconAlchemist from './assets/icon-alchemist.png';
+import iconSteelmine from './assets/icon-steelmine.png';
+import iconMarket from './assets/icon-market.png';
+import iconTower from './assets/icon-tower.png';
+import iconSpy from './assets/icon-spy.png';
+
+// === МУНИЦИПАЛЬНЫЕ ===
+import iconHouse from './assets/icon-house.png';
+import iconDiplomacy from './assets/icon-diplomacy.png';
+import iconTemple from './assets/icon-temple.png';
+import iconClan from './assets/icon-clan.png';
+import iconVault from './assets/icon-vault.png';
+import iconTavern from './assets/icon-tavern.png';
+import iconDungeon from './assets/icon-dungeon.png';
+
+// === СПЕЦИАЛЬНЫЕ ===
+import iconServants from './assets/icon-servants.png';
+import iconSwordAcademy from './assets/icon-sword-academy.png';
+import iconCavalryBarracks from './assets/icon-cavalry-barracks.png';
+import iconSkyAcademy from './assets/icon-sky-academy.png';
+import iconMonastery from './assets/icon-monastery.png';
+import iconConstructionAcademy from './assets/icon-construction-academy.png';
+import iconMerchantSchool from './assets/icon-merchant-school.png';
+import iconScoutHouse from './assets/icon-scout-house.png';
+import iconWatchYard from './assets/icon-watch-yard.png';
+import iconDiscoveryAcademy from './assets/icon-discovery-academy.png';
+import iconArcherBarracks from './assets/icon-archer-barracks.png';
+import iconVisionSanctuary from './assets/icon-vision-sanctuary.png';
+import iconReflectionChamber from './assets/icon-reflection-chamber.png';
+import iconFortification from './assets/icon-fortification.png';
+import iconMagicBastion from './assets/icon-magic-bastion.png';
+
+// === РЕСУРСЫ ===
+import iconGold from './assets/icon-gold.png';
+import iconWood from './assets/icon-wood.png';
+import iconStone from './assets/icon-stone.png';
+import iconFood from './assets/icon-food.png';
+import iconSteel from './assets/icon-steel.png';
+import iconPopulation from './assets/icon-population.png';
+import iconCrystal from './assets/icon-crystal.png';
+
+// === ИКОНКИ ПОДСКАЗКИ ЮНИТОВ ===
+import icoAttack from './assets/stat-attack.png';
+import icoDefense from './assets/stat-defense.png';
+import icoHealth from './assets/stat-health.png';
+import icoServants from './assets/ico-servants.png';
+import icoWarrior from './assets/ico-warrior.png';
+import icoCavalry from './assets/ico-cavalry.png';
+import icoSky from './assets/ico-sky.png';
+import icoArcher from './assets/ico-archer.png';
+import icoMonk from './assets/ico-monk.png';
+import icoMerchant from './assets/ico-merchant.png';
+// === ДЕЙСТВИЯ ЗДАНИЯ ===
+import iconUpgrade from './assets/icon-upgrade.png';
+import iconEnter from './assets/icon-enter.png';
+import iconDemolish from './assets/icon-demolish.png';
+import iconClose from './assets/icon-close.png';
+
+// === КНОПКИ НИЖНЕЙ ПАНЕЛИ ===
+import iconBtnExit from './assets/icon-btn-exit.png';
+import iconBtnMap from './assets/icon-btn-map.png';
+import iconBtnCity from './assets/icon-btn-city.png';
+import iconBtnShop from './assets/icon-btn-shop.png';
+import iconBtnMissions from './assets/icon-btn-missions.png';
+import iconBtnAdmin from './assets/icon-btn-admin.png';
+import frameFullscreenImg from './assets/frame-fullscreen.png';
+import iconFullscreenImg from './assets/icon-fullscreen.png';
+
+// Reuse the existing alchemist artwork until a separate premium icon is supplied.
+import iconAlchemistPremium from './assets/icon-alchemist-premium.png';
+
+const API_URL = 'https://kingdoms-world-server.onrender.com';
+
+type BuildingKey =
+  | 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy'
+  | 'house' | 'diplomacy' | 'temple' | 'clan' | 'vault' | 'tavern' | 'dungeon'
+  | 'servants' | 'sword_academy' | 'cavalry_barracks' | 'sky_academy' | 'archer_barracks' | 'monastery'
+  | 'construction_academy' | 'merchant_school' | 'scout_house' | 'watch_yard' | 'discovery_academy'
+  | 'vision_sanctuary' | 'reflection_chamber' | 'fortification' | 'magic_bastion';
+
+type UnitKey = 'warrior' | 'archer' | 'cavalry' | 'servants' | 'sky' | 'monk' | 'merchant';
+type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
+type NavTab = 'city' | 'map' | 'army' | 'ratings' | 'messages' | 'missions' | 'shop' | 'science' | 'settings' | 'fullscreen';
+type GateState = 'open' | 'closing' | 'closed' | 'opening';
+
+type Player = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number };
+type City = { id: number; name: string; level: number; gold: number; wood: number; stone: number; food: number; science: number; steel?: number; population: number; max_population: number; storage_limit: number; x: number; y: number };
+type Building = { id: number; city_id: number; type: BuildingKey; level: number; grid_x: number | null; grid_y: number | null; trained_count?: number; scientists?: number; resurrect_ends_at?: string | null; resurrect_units?: any; workers?: number };
+type Army = { id: number; city_id: number; unit_type: UnitKey; count: number; shelter_count?: number; fallen_count?: number };
+type LogEntry = { id: number; message: string; created_at: string };
+type TrainingRow = {
+  id: number;
+  city_id: number;
+  unit_type: UnitKey;
+  count: number;
+  started_at: string;
+  ends_at: string;
+  builders: number;
+  needed: number;
+  building_id?: number | null;
+};
+type MapCell = { id: number; x: number; y: number; type: string; owner_city_id: number | null; name: string | null };
+
+type State = {
+  player: Player;
+  city: City;
+  buildings: Building[];
+  army: Army[];
+  log: LogEntry[];
+  map: MapCell[];
+  training?: TrainingRow[];
+};
+
+type AdminPlayer = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number; created_at?: string };
+type WorldInfo = { id: number; name: string; description: string; is_active: boolean };
+
+const RACES: Record<RaceKey, { name: string; image: string; bonus1: string; bonus2: string; desc: string }> = {
+  human:     { name: 'Люди',     image: humanImg,     bonus1: 'Золото +20%',  bonus2: '', desc: 'Торговцы и строители' },
+  dwarf:     { name: 'Гномы',    image: dwarfImg,     bonus1: 'Дерево +20%',  bonus2: '', desc: 'Кузнецы и шахтёры' },
+  barbarian: { name: 'Варвары',  image: barbarianImg, bonus1: 'Камень +20%',  bonus2: '', desc: 'Воины и охотники' },
+  orc:       { name: 'Орки',     image: orcImg,       bonus1: 'Сталь +20%',   bonus2: '', desc: 'Лесные и быстрые' },
+};
+
+type BuildingInfo = {
+  name: string;
+  desc: string;
+  hover: string;
+  cost: Record<string, number>;
+  buildTime: number;
+  builders: number;
+  limit?: string;
+  maxPerCity?: number;
+  onlySettlement?: boolean;
+  onlyCity?: boolean;
+};
+
+const BUILDING_NAMES: Record<BuildingKey, BuildingInfo> = {
+  townhall:  { name: 'Ратуша', desc: 'Увеличивает лимит построек и населения', hover: 'Увеличивает лимит построек и населения', cost: { wood: 100, stone: 80, gold: 50 }, buildTime: 0, builders: 0 },
+  sawmill:   { name: 'Лесопилка', desc: '+30 дерева/час (+30 за уровень)', hover: 'Добавляет дерево: +15/час', cost: { gold: 500 }, buildTime: 80, builders: 50 },
+  quarry:    { name: 'Карьер', desc: '+15 камня/час (+3 за уровень, с учётом рабочих)', hover: 'Добывает камень с учётом рабочих', cost: { wood: 600 }, buildTime: 80, builders: 50 },
+  farm:      { name: 'Ферма', desc: '+15 еды/час (+15 за уровень)', hover: 'Добавляет еду: +14/час', cost: { wood: 2000, stone: 1000 }, buildTime: 3600, builders: 50, limit: 'Строится только в посёлке', onlySettlement: true },
+  goldmine:  { name: 'Золотая шахта', desc: '+45 золота/час (+9 за уровень, с учётом рабочих)', hover: 'Добывает золото с учётом рабочих', cost: { wood: 300, stone: 50 }, buildTime: 100, builders: 25 },
+  steelmine: { name: 'Стальная шахта', desc: '+5 стали/час (+5 за уровень)', hover: 'Добывает сталь: +6/час', cost: { gold: 150, wood: 1500, stone: 1500 }, buildTime: 3600, builders: 85, limit: 'Строится только в посёлке', onlySettlement: true },
+  barracks:  { name: 'Казарма', desc: 'Позволяет нанимать войска', hover: 'Позволяет нанимать войска', cost: { wood: 120, stone: 100, gold: 80 }, buildTime: 21600, builders: 200 },
+  warehouse: { name: 'Склад', desc: 'Лимит хранения всех ресурсов: +100% на 1 ур., +50% за уровень', hover: 'Увеличивает количество хранимых ресурсов на 10000 (+10000 за ур.)', cost: { gold: 1000, wood: 2000, stone: 1000, steel: 100 }, buildTime: 90, builders: 50 },
+  alchemist: { name: 'Лаборатория алхимика', desc: '+5 науки/час за 15 учёных', hover: 'Позволяет Вашим ученым изучать науки: +5/час за 15 учёных', cost: { wood: 100, stone: 300 }, buildTime: 80, builders: 75 },
+  market:    { name: 'Рынок', desc: 'Торговля: обмен ресурсами, доход с торговли', hover: 'Позволяет продавать ресурсы\nВместимость рынка: 3000\nПозволяет мгновенно обменивать ресурсы\nДает доступ к аукциону кристаллов', cost: { gold: 200, wood: 200, stone: 200 }, buildTime: 90, builders: 50, maxPerCity: 1 },
+  tower:     { name: 'Башня', desc: 'Защита города: увеличивает оборону', hover: 'В бою атакует вражеские войска при осаде Вашего владения: 600 - 700', cost: { gold: 2000, wood: 8000, stone: 3000, steel: 200 }, buildTime: 21600, builders: 500 },
+  spy:       { name: 'Разведка', desc: 'Шпионаж: разведка и тайные операции', hover: 'Шпионаж: разведка и тайные операции', cost: { wood: 90, stone: 60, gold: 120 }, buildTime: 21600, builders: 200 },
+
+  house:     { name: 'Жилище', desc: 'Увеличивает население', hover: 'Увеличивает количество жилых мест для населения на 100\nУвеличивает прирост населения в жилищах на 2/час', cost: { wood: 500 }, buildTime: 80, builders: 50 },
+  diplomacy: { name: 'Дипломатический корпус', desc: 'Дипломатические связи', hover: 'Позволяет заключать союзы', cost: { gold: 5000 }, buildTime: 3600, builders: 100, limit: 'Строится только в столице', maxPerCity: 1, onlyCity: true },
+  temple:    { name: 'Храм', desc: 'Духовный центр города', hover: 'Позволяет воскрешать погибших защитников: 30%', cost: { stone: 800 }, buildTime: 3600, builders: 200, maxPerCity: 1 },
+  clan:      { name: 'Владения клана', desc: 'Клановые владения', hover: 'Позволяет распределять захваченные кланом ресурсы между членами клана\nХранит клановые ресурсы: 100000', cost: { stone: 30000, steel: 5000 }, buildTime: 21600, builders: 200, limit: 'Строится только главой зарегистрированного клана' },
+  vault:     { name: 'Хранилище ценностей', desc: 'Хранилище ценностей', hover: 'Хранит артефакты\nВместимость: 10', cost: { wood: 100 }, buildTime: 80, builders: 200, limit: 'Строится только в столице', maxPerCity: 1, onlyCity: true },
+  tavern:    { name: 'Трактир', desc: 'Отдых и слухи', hover: 'Позволяет нанимать героев', cost: { gold: 10000, wood: 20000, stone: 20000, steel: 3000 }, buildTime: 86400, builders: 2000, limit: 'Строится только в столице', maxPerCity: 1, onlyCity: true },
+  dungeon:   { name: 'Казематы', desc: 'Темница для пленников', hover: 'Позволяет захватывать в плен вражеских героев\nШанс захвата зависит от доли потерь атакующего и уровня Казематов\nВместимость: 1', cost: { wood: 100000, stone: 5000 }, buildTime: 216000, builders: 2000, maxPerCity: 1 },
+
+  servants:             { name: 'Училище служителей',  desc: 'Обучение служителей', hover: 'Позволяет тренировать служителей\nСтоимость тренировки: 10 золота, 8 дерева, 1 еда, 4 населения\nЖалование: 0.1/час\nВремя: 20:00\nОчередь заказа: 30', cost: { gold: 500, wood: 1000 }, buildTime: 21600, builders: 200 },
+  sword_academy:        { name: 'Академия меча',       desc: 'Обучение воинов', hover: 'Позволяет тренировать воинов\nСтоимость тренировки: 15 золота, 15 дерева, 20 еды, 25 населения\nЖалование: 0.4/час\nВремя: 30:00\nОчередь заказа: 20', cost: { gold: 500, wood: 3000 }, buildTime: 21600, builders: 200 },
+  cavalry_barracks:     { name: 'Кавалерийские казармы', desc: 'Обучение кавалерии', hover: 'Позволяет тренировать всадников\nСтоимость тренировки: 35 золота, 45 дерева, 3 стали, 35 населения\nЖалование: 0.6/час\nВремя: 1:00:00\nОчередь заказа: 10', cost: { gold: 5000, wood: 5000, stone: 2500 }, buildTime: 21600, builders: 800 },
+  sky_academy:          { name: 'Академия небес',      desc: 'Элитное обучение', hover: 'Позволяет тренировать летающих\nСтоимость тренировки: 40 золота, 40 еды, 10 стали, 40 населения\nЖалование: 0.7/час\nВремя: 2:00:00\nОчередь заказа: 5', cost: { gold: 5000, wood: 10000, stone: 10000 }, buildTime: 21600, builders: 1200 },
+  archer_barracks:      { name: 'Казарма стрелков',    desc: 'Обучение стрелков', hover: 'Позволяет тренировать стрелков\nСтоимость тренировки: 35 золота, 25 еды, 35 стали, 15 населения\nЖалование: 0.9/час\nВремя: 3:00:00\nОчередь заказа: 4', cost: { gold: 10000, wood: 15000, stone: 15000 }, buildTime: 43200, builders: 1400 },
+  monastery:            { name: 'Монастырь',           desc: 'Духовная и боевая подготовка', hover: 'Позволяет тренировать монахов\nСтоимость тренировки: 60 золота, 450 еды, 70 стали, 20 населения\nЖалование: 6.1/час\nВремя: 7:30:00\nОчередь заказа: 3', cost: { gold: 5000, stone: 20000, steel: 2000 }, buildTime: 86400, builders: 2000 },
+
+  merchant_school:      { name: 'Купеческое училище',  desc: 'Обучение купцов', hover: 'Позволяет тренировать торговцев\nСтоимость тренировки: 1000 золота, 100 населения\nВремя: 1:00:00\nПодготавливает: 1', cost: { gold: 1000 }, buildTime: 3600, builders: 200 },
+  scout_house:          { name: 'Дом разведчиков',     desc: 'Подготовка разведчиков', hover: 'Позволяет тренировать разведчиков\nСтоимость тренировки: 50 золота, 5 населения\nВремя: 7:00\nПодготавливает: 10', cost: { gold: 500, stone: 400 }, buildTime: 3600, builders: 200 },
+  watch_yard:           { name: 'Двор дозорных',       desc: 'Подготовка дозорных', hover: 'Позволяет тренировать дозорных\nСтоимость тренировки: 300 золота, 20 населения\nВремя: 3:00:00\nПодготавливает: 10', cost: { gold: 2000, stone: 2000 }, buildTime: 3600, builders: 250 },
+  discovery_academy:    { name: 'Академия открытий',   desc: 'Исследования и открытия', hover: 'Позволяет тренировать исследователей\nСтоимость тренировки: 10 золота, 250 еды, 50 населения\nВремя: 1:30:00\nПодготавливает: 1', cost: { gold: 4000, stone: 1000 }, buildTime: 21600, builders: 200 },
+  construction_academy: { name: 'Строительная академия', desc: 'Обучение строителей', hover: 'Позволяет тренировать застройщиков\nСтоимость тренировки: 1000 золота, 1000 дерева, 1000 камня, 200 населения\nВремя: 72:00:00\nПодготавливает: 1', cost: { gold: 2000, wood: 4000, stone: 2000, steel: 250 }, buildTime: 21600, builders: 200, limit: 'Строится только в столице', onlyCity: true },
+  vision_sanctuary:     { name: 'Святилище видений',   desc: 'Святилище видений и предсказаний', hover: 'Позволяет тренировать провидцев\nСтоимость тренировки: 10 золота, 10 еды, 20 населения\nВремя: 8:20\nПодготавливает: 4', cost: { stone: 400 }, buildTime: 21600, builders: 200, limit: 'Строится только в посёлке, подземном владении, гарнизоне', onlySettlement: true },
+  reflection_chamber:   { name: 'Палата отражений',    desc: 'Палата отражений и тайных знаний', hover: 'Позволяет тренировать отражателей\nСтоимость тренировки: 50 золота, 50 еды, 50 населения\nВремя: 4:00:00\nПодготавливает: 4', cost: { stone: 800 }, buildTime: 21600, builders: 200, limit: 'Строится только в клановой крепости, посёлке, подземном владении, гарнизоне', onlySettlement: true },
+
+  fortification:        { name: 'Укрепление',          desc: 'Укрепление обороны города', hover: 'Увеличивает защиту Вашего гарнизона: +2\nДо боя уничтожает вражеские войска при осаде Вашего владения: 30 войск', cost: { gold: 500, wood: 5000, stone: 1000 }, buildTime: 21600, builders: 250 },
+  magic_bastion:        { name: 'Магический бастион',  desc: 'Магическая защита города', hover: 'В бою атакует вражеские войска при осаде Вашего владения\nСила атаки зависит от общей атаки Вашего гарнизона: 50%', cost: { wood: 20000, stone: 10000, steel: 500 }, buildTime: 43200, builders: 1000 },
+};
+
+const BUILD_TABS: { key: string; label: string; items: BuildingKey[] }[] = [
+  { key: 'dobyvayushchie', label: 'Добывающие', items: ['alchemist', 'sawmill', 'quarry', 'goldmine', 'farm', 'steelmine'] },
+  { key: 'municipalnye', label: 'Муниципальные', items: ['house', 'market', 'warehouse', 'diplomacy', 'temple', 'clan', 'vault', 'tavern', 'dungeon'] },
+  { key: 'boevye', label: 'Боевые', items: ['servants', 'sword_academy', 'cavalry_barracks', 'sky_academy', 'archer_barracks', 'monastery'] },
+  { key: 'specialnye', label: 'Специальные', items: ['merchant_school', 'scout_house', 'watch_yard', 'discovery_academy', 'construction_academy', 'vision_sanctuary', 'reflection_chamber'] },
+  { key: 'zashchitnye', label: 'Защитные', items: ['tower', 'fortification', 'magic_bastion'] },
+];
+
+const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
+  warrior:  { name: 'Воин',      icon: '🗡' },
+  archer:   { name: 'Лучник',    icon: '🏹' },
+  cavalry:  { name: 'Кавалерия', icon: '🐎' },
+  servants: { name: 'Служитель', icon: '👤' },
+  sky:      { name: 'Летающий',  icon: '🦅' },
+  monk:     { name: 'Монах',     icon: '🙏' },
+  merchant: { name: 'Купец',     icon: '🛒' },
+};
+
+const UNIT_STATS: Record<UnitKey, { attack: number; defense: number; health: number }> = {
+  servants: { attack: 0,  defense: 0, health: 10 },
+  warrior:  { attack: 10, defense: 0, health: 30 },
+  cavalry:  { attack: 10, defense: 0, health: 40 },
+  sky:      { attack: 15, defense: 0, health: 60 },
+  archer:   { attack: 50, defense: 0, health: 15 },
+  monk:     { attack: 2,  defense: 0, health: 20 },
+  merchant: { attack: 0,  defense: 0, health: 10 },
+};
+
+const UNIT_ICONS: Record<UnitKey, string> = {
+  servants: icoServants,
+  warrior:  icoWarrior,
+  cavalry:  icoCavalry,
+  sky:      icoSky,
+  archer:   icoArcher,
+  monk:     icoMonk,
+  merchant: icoMerchant,
+};
+
+const UNIT_TARGETS: Record<UnitKey, { beats: UnitKey[]; beatenBy: UnitKey[]; note?: string }> = {
+  servants: { beats: [], beatenBy: [], note: 'Вмещает 50 единиц ресурсов' },
+  warrior:  { beats: ['archer'],  beatenBy: ['cavalry'] },
+  cavalry:  { beats: ['warrior'], beatenBy: ['sky'] },
+  sky:      { beats: ['cavalry'], beatenBy: ['archer'] },
+  archer:   { beats: ['sky'],     beatenBy: ['warrior'] },
+    monk:     { beats: [], beatenBy: [], note: 'Воскрешает 3 персонажей после боя' },
+  merchant: { beats: [], beatenBy: [], note: 'Торговец' },
+};
+
+const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number; food?: number; steel?: number; population: number }> = {
+  warrior:  { gold: 30, food: 20, population: 2 },
+  archer:   { gold: 40, food: 25, population: 2 },
+  cavalry:  { gold: 60, food: 40, population: 2 },
+  servants: { gold: 10, wood: 8, food: 1, population: 4 },
+  sky:      { gold: 40, food: 40, steel: 10, population: 40 },
+  monk:     { gold: 60, food: 450, steel: 70, population: 20 },
+  merchant: { gold: 1000, population: 100 },
+};
+
+const TEMPLE_RESURRECT_PCT = [30, 33, 37, 40, 43, 47, 50];
+
+const RECRUIT_MAP: Record<string, UnitKey[]> = {
+  barracks: ['warrior', 'archer', 'cavalry'],
+  sword_academy: ['warrior'],
+  archer_barracks: ['archer'],
+  cavalry_barracks: ['cavalry'],
+  servants: ['servants'],
+  sky_academy: ['sky'],
+  monastery: ['monk'],
+  merchant_school: ['merchant'],
+};
+
+const RESOURCE_NAMES: Record<string, string> = {
+  gold: 'Золото', wood: 'Дерево', stone: 'Камень', food: 'Еда', science: 'Наука', steel: 'Сталь', population: 'Население',
+};
+
+const RESOURCE_ICONS: Record<string, string> = {
+  gold: iconGold, wood: iconWood, stone: iconStone, food: iconFood, steel: iconSteel, science: iconCrystal, population: iconPopulation,
+};
+
+async function api(path: string, method = 'GET', body?: any, token?: string) {
+  const headers: any = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${API_URL}${path}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+    cache: 'no-store',
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Ошибка сервера');
+  return data;
 }
 
-async function recomputeMaxPopulation(cityId) {
-  await pool.query(`
-    WITH th AS (
-      SELECT COALESCE(300 + (MAX(level) - 1) * 100, 300) AS th_pop
-      FROM buildings WHERE city_id = $1 AND type = 'townhall'
-    ),
-        hs AS (
-      SELECT COALESCE(SUM(50 * level + 50), 0) AS hs_pop
-      FROM buildings WHERE city_id = $1 AND type = 'house' AND build_ends_at IS NULL
-    )
-    UPDATE cities SET max_population = GREATEST((SELECT th_pop FROM th) + (SELECT hs_pop FROM hs), 300)
-    WHERE id = $1
-  `, [cityId]);
+function getBuildingOutputText(type: BuildingKey, level: number): string {
+  const lvl = Math.max(1, level);
+  switch (type) {
+    case 'sawmill':   return `${15 + 3 * (lvl - 1)}/час`;
+    case 'quarry':    return `${15 + 3 * (lvl - 1)}/час`;
+    case 'farm':      return `${15 + 5 * (lvl - 1)}/час`;
+    case 'goldmine':  return `${45 + 9 * (lvl - 1)}/час`;
+    case 'steelmine': return `${6 + 5 * (lvl - 1)}/час`;
+    case 'alchemist': return `${5 * lvl}/час`;
+    case 'warehouse': return `${Math.floor(10000 * (2 + 0.5 * (lvl - 1)))}`;
+    case 'townhall':  return `${300 + (lvl - 1) * 100} чел.`;
+    case 'barracks':  return 'Найм войск';
+    case 'tower':     return 'Оборона';
+    case 'market':    return 'Торговля';
+    case 'spy':       return 'Разведка';
+    case 'house':     return `+${10 * lvl} чел.`;
+    case 'diplomacy': return 'Дипломатия';
+    case 'temple':    return `Воскрешение: ${TEMPLE_RESURRECT_PCT[Math.max(0, Math.min(6, lvl - 1))]}%`;
+    case 'clan':      return 'Клан';
+    case 'vault':     return 'Хранилище';
+    case 'tavern':    return 'Трактир';
+    case 'dungeon':   return 'Казематы';
+    case 'servants':             return 'Служители';
+    case 'sword_academy':        return 'Воины';
+    case 'cavalry_barracks':     return 'Кавалерия';
+    case 'sky_academy':          return 'Элита';
+    case 'archer_barracks':      return 'Стрелки';
+    case 'monastery':            return 'Монастырь';
+    case 'merchant_school':      return 'Купцы';
+    case 'scout_house':          return 'Разведчики';
+    case 'watch_yard':           return 'Дозорные';
+    case 'discovery_academy':    return 'Открытия';
+    case 'construction_academy': return 'Строители';
+    case 'vision_sanctuary':     return 'Видения';
+    case 'reflection_chamber':   return 'Отражения';
+    case 'fortification':        return 'Оборона';
+    case 'magic_bastion':        return 'Маг. защита';
+    default:          return '—';
+  }
 }
 
-// ============ БОНУСЫ РАС ============
-const RACE_BONUSES = {
-  human:     { gold: 1.2 },
-  dwarf:     { wood: 1.2 },
-  barbarian: { stone: 1.2 },
-  orc:       { steel: 1.2 },
+const BUILDING_IMAGE: Partial<Record<BuildingKey, string>> = {
+  sawmill: iconSawmill,
+  quarry: iconQuarry,
+  goldmine: iconGoldmine,
+  steelmine: iconSteelmine,
+  warehouse: iconWarehouse,
+  farm: iconFarm,
+  alchemist: iconAlchemist,
+  market: iconMarket,
+  tower: iconTower,
+  spy: iconSpy,
+  house: iconHouse,
+  diplomacy: iconDiplomacy,
+  temple: iconTemple,
+  clan: iconClan,
+  vault: iconVault,
+  tavern: iconTavern,
+  dungeon: iconDungeon,
+  servants: iconServants,
+  sword_academy: iconSwordAcademy,
+  cavalry_barracks: iconCavalryBarracks,
+  sky_academy: iconSkyAcademy,
+  archer_barracks: iconArcherBarracks,
+  monastery: iconMonastery,
+  merchant_school: iconMerchantSchool,
+  scout_house: iconScoutHouse,
+  watch_yard: iconWatchYard,
+  discovery_academy: iconDiscoveryAcademy,
+  construction_academy: iconConstructionAcademy,
+  vision_sanctuary: iconVisionSanctuary,
+  reflection_chamber: iconReflectionChamber,
+  fortification: iconFortification,
+  magic_bastion: iconMagicBastion,
 };
 
-// ============ ПРАВИЛА ТРЕНИРОВКИ ЮНИТОВ ============
-const TRAIN_RULES = {
-  merchant: {
-    gold: 1000,
-    population: 100,
-    needed: 100,
-    baseTime: 3600,
-    levelTimes: [3600, 2400, 1500, 900, 600, 300, 120],
-  },
-};
+function BuildingVisual({ type, size = 24, forHex = false }: { type: BuildingKey; size?: number; forHex?: boolean }) {
+  const img = type === 'townhall' ? townhallImg : BUILDING_IMAGE[type];
+  const [imgError, setImgError] = useState(false);
 
-// ============ ЦЕНЫ ЗДАНИЙ ============
-const BUILDING_COSTS = {
-  townhall:  { wood: 100, stone: 80, gold: 50 },
-  sawmill:   { gold: 500 },
-  quarry:    { wood: 600 },
-  farm:      { wood: 2000, stone: 1000 },
-  goldmine:  { wood: 300, stone: 50 },
-  steelmine: { gold: 150, wood: 1500, stone: 1500 },
-  barracks:  { wood: 120, stone: 100, gold: 80 },
-  warehouse: { gold: 1000, wood: 2000, stone: 1000, steel: 100 },
-  alchemist: { wood: 100, stone: 300 },
-  market:    { gold: 200, wood: 200, stone: 200 },
-  tower:     { gold: 2000, wood: 8000, stone: 3000, steel: 200 },
-  spy:       { wood: 90, stone: 60, gold: 120 },
+  if (img && !imgError) {
+    return (
+      <img
+        src={img}
+        alt={type}
+        draggable={false}
+        onError={() => setImgError(true)}
+        style={{
+          width: size, height: size, objectFit: 'contain', pointerEvents: 'none', display: 'block',
+          filter: forHex ? 'drop-shadow(0 4px 8px rgba(0,0,0,0.8))' : 'none',
+        }}
+      />
+    );
+  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
+      <rect x="12" y="28" width="40" height="28" fill="#8a8070" stroke="#2a1a0a" strokeWidth="2" />
+      <path d="M8 28 L32 10 L56 28 Z" fill="#8a2a1a" stroke="#2a1a0a" strokeWidth="2" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
-  house:     { wood: 500 },
-  diplomacy: { gold: 5000 },
-  temple:    { stone: 800 },
-  clan:      { stone: 30000, steel: 5000 },
-  vault:     { wood: 100 },
-  tavern:    { gold: 10000, wood: 20000, stone: 20000, steel: 3000 },
-  dungeon:   { wood: 100000, stone: 5000 },
+function getWallImage(type: 'straight' | 'corner' | 'gate', angle: number, gateOpen: boolean) {
+  const a = ((angle % 360) + 360) % 360;
+  if (type === 'straight') {
+    if (a < 22.5 || a >= 337.5) return wallH;
+    if (a < 67.5) return wallDR;
+    if (a < 112.5) return wallV;
+    if (a < 157.5) return wallDL;
+    if (a < 202.5) return wallH;
+    if (a < 247.5) return wallDR;
+    if (a < 292.5) return wallV;
+    return wallDL;
+  }
+  if (type === 'corner') {
+    if (a < 45 || a >= 315) return wallCorner1;
+    if (a < 135) return wallCorner2;
+    if (a < 225) return wallCorner3;
+    return wallCorner4;
+  }
+  return gateOpen ? wallGateOpen : wallGateClosed;
+}
 
-  servants:             { gold: 500, wood: 1000 },
-  sword_academy:        { gold: 500, wood: 3000 },
-  cavalry_barracks:     { gold: 5000, wood: 5000, stone: 2500 },
-  sky_academy:          { gold: 5000, wood: 10000, stone: 10000 },
-  archer_barracks:      { gold: 10000, wood: 15000, stone: 15000 },
-  monastery:            { gold: 5000, stone: 20000, steel: 2000 },
-  construction_academy: { gold: 2000, wood: 4000, stone: 2000, steel: 250 },
-  merchant_school:      { gold: 1000 },
-  scout_house:          { gold: 500, stone: 400 },
-  watch_yard:           { gold: 2000, stone: 2000 },
-  discovery_academy:    { gold: 4000, stone: 1000 },
+let SERVER_CLOCK_OFFSET = 0;
 
-  vision_sanctuary:     { stone: 400 },
-  reflection_chamber:   { stone: 800 },
-  fortification:        { gold: 500, wood: 5000, stone: 1000 },
-  magic_bastion:        { wood: 20000, stone: 10000, steel: 500 },
-};
+function formatClock(ms: number) {
+  const d = new Date(ms);
+  const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+  const day = d.getDate();
+  const mon = months[d.getMonth()];
+  const h = String(d.getHours()).padStart(2, '0');
+  const m = String(d.getMinutes()).padStart(2, '0');
+  const s = String(d.getSeconds()).padStart(2, '0');
+  return `${day} ${mon} ${h}:${m}:${s}`;
+}
 
-const BUILDING_RULES = {
-  townhall:  { time: 0, builders: 0 },
-  sawmill:   { time: 80, builders: 50 },
-  quarry:    { time: 80, builders: 50 },
-  farm:      { time: 3600, builders: 50, onlySettlement: true },
-  goldmine:  { time: 100, builders: 25 },
-  steelmine: { time: 3600, builders: 85, onlySettlement: true },
-  barracks:  { time: 21600, builders: 200 },
-  warehouse: { time: 90, builders: 50 },
-  alchemist: { time: 80, builders: 75 },
-  market:    { time: 90, builders: 50, maxPerCity: 1 },
-  tower:     { time: 21600, builders: 500 },
-  spy:       { time: 21600, builders: 200 },
+function formatTime(ms: number) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
 
-  house:     { time: 80, builders: 50 },
-  diplomacy: { time: 3600, builders: 100, maxPerCity: 1 },
-  temple:    { time: 3600, builders: 200, maxPerCity: 1 },
-  clan:      { time: 21600, builders: 200 },
-  vault:     { time: 80, builders: 200, maxPerCity: 1 },
-  tavern:    { time: 86400, builders: 2000, maxPerCity: 1 },
-  dungeon:   { time: 216000, builders: 2000, maxPerCity: 1 },
+function clampMenuPos(x: number, y: number) {
+  const margin = 105;
+  const maxX = typeof window !== 'undefined' ? window.innerWidth - margin : x;
+  const maxY = typeof window !== 'undefined' ? window.innerHeight - margin : y;
+  return {
+    x: Math.max(margin, Math.min(maxX, x)),
+    y: Math.max(margin, Math.min(maxY, y)),
+  };
+}
 
-  servants:             { time: 21600, builders: 200 },
-  sword_academy:        { time: 21600, builders: 200 },
-  cavalry_barracks:     { time: 21600, builders: 800 },
-  sky_academy:          { time: 21600, builders: 1200 },
-  archer_barracks:      { time: 43200, builders: 1400 },
-  monastery:            { time: 86400, builders: 2000 },
-  construction_academy: { time: 21600, builders: 200 },
-  merchant_school:      { time: 3600, builders: 200 },
-  scout_house:          { time: 3600, builders: 200 },
-  watch_yard:           { time: 3600, builders: 250 },
-  discovery_academy:    { time: 21600, builders: 200, onlySettlement: true },
+const WALL_SIZE = 64;
 
-  vision_sanctuary:     { time: 21600, builders: 200, onlySettlement: true },
-  reflection_chamber:   { time: 21600, builders: 200, onlySettlement: true },
-  fortification:        { time: 21600, builders: 250 },
-  magic_bastion:        { time: 43200, builders: 1000 },
-};
+type WallObj = { id: number; type: 'straight' | 'corner' | 'gate'; x: number; y: number; angle: number; gateOpen?: boolean };
 
-// ============ ПРОВЕРКА БАЗЫ ============
-async function initDB() {
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS players (
-        id SERIAL PRIMARY KEY,
-        username VARCHAR(50) UNIQUE NOT NULL,
-        email VARCHAR(100) UNIQUE,
-        password_hash VARCHAR(255) NOT NULL,
-        role VARCHAR(20) DEFAULT 'player',
-        race VARCHAR(20),
-        crystals INTEGER DEFAULT 0,
-        created_at TIMESTAMP DEFAULT NOW()
-      );
-      CREATE TABLE IF NOT EXISTS cities (
-        id SERIAL PRIMARY KEY,
-        player_id INTEGER REFERENCES players(id) ON DELETE CASCADE,
-        name VARCHAR(100) DEFAULT 'Эльдорас',
-        level INTEGER DEFAULT 1,
-        gold INTEGER DEFAULT 300,
-        wood INTEGER DEFAULT 400,
-        stone INTEGER DEFAULT 300,
-        food INTEGER DEFAULT 300,
-        science INTEGER DEFAULT 0,
-        population INTEGER DEFAULT 10,
-        max_population INTEGER DEFAULT 300,
-        storage_limit INTEGER DEFAULT 10000,
-        x INTEGER DEFAULT 5,
-        y INTEGER DEFAULT 5,
-        created_at TIMESTAMP DEFAULT NOW()
-      );
-      CREATE TABLE IF NOT EXISTS buildings (
-        id SERIAL PRIMARY KEY,
-        city_id INTEGER REFERENCES cities(id) ON DELETE CASCADE,
-        type VARCHAR(50) NOT NULL,
-        level INTEGER DEFAULT 0,
-        grid_x INTEGER DEFAULT NULL,
-        grid_y INTEGER DEFAULT NULL
-      );
-      CREATE TABLE IF NOT EXISTS armies (
-        id SERIAL PRIMARY KEY,
-        city_id INTEGER REFERENCES cities(id) ON DELETE CASCADE,
-        unit_type VARCHAR(50) NOT NULL,
-        count INTEGER DEFAULT 0,
-        UNIQUE(city_id, unit_type)
-      );
-      CREATE TABLE IF NOT EXISTS map_cells (
-        id SERIAL PRIMARY KEY,
-        x INTEGER NOT NULL,
-        y INTEGER NOT NULL,
-        type VARCHAR(20) DEFAULT 'empty',
-        owner_city_id INTEGER REFERENCES cities(id) ON DELETE SET NULL,
-        name VARCHAR(100),
-        UNIQUE(x, y)
-      );
-      CREATE TABLE IF NOT EXISTS event_log (
-        id SERIAL PRIMARY KEY,
-        player_id INTEGER REFERENCES players(id) ON DELETE CASCADE,
-        message TEXT NOT NULL,
-        created_at TIMESTAMP DEFAULT NOW()
-      );
-      CREATE TABLE IF NOT EXISTS training_queue (
-        id SERIAL PRIMARY KEY,
-        city_id INTEGER REFERENCES cities(id) ON DELETE CASCADE,
-        unit_type VARCHAR(50) NOT NULL,
-        count INTEGER DEFAULT 1,
-        started_at TIMESTAMP DEFAULT NOW(),
-        ends_at TIMESTAMP NOT NULL,
-        builders INTEGER DEFAULT 0,
-        needed INTEGER DEFAULT 0
-      );
-    `);
+function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void; onRegister: (token: string) => void }) {
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isRegister, setIsRegister] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-    for (let x = 0; x < 10; x++) {
-      for (let y = 0; y < 10; y++) {
-        let type = 'empty';
-        let name = null;
-        if (x === 5 && y === 5) { type = 'city'; name = 'Эльдорас'; }
-        else if (Math.random() < 0.12) { type = 'resource'; name = 'Ресурсы'; }
-        else if (Math.random() < 0.06) { type = 'enemy'; name = 'Враг'; }
-        else if (Math.random() < 0.04) { type = 'neutral'; name = 'Нейтрал'; }
-        await pool.query(
-          `INSERT INTO map_cells (x, y, type, name) VALUES ($1, $2, $3, $4) ON CONFLICT (x, y) DO NOTHING`,
-          [x, y, type, name]
-        );
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault(); setError(''); setLoading(true);
+    try {
+      const body: any = { username: username.trim(), password };
+      if (isRegister) body.email = email.trim();
+      const data = await api(isRegister ? '/api/register' : '/api/login', 'POST', body);
+      if (remember) localStorage.setItem('token', data.token);
+      if (isRegister) onRegister(data.token); else onLogin(data.token);
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999 }}>
+      <video src={castleVideo} autoPlay loop muted playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.6) 65%, rgba(0,0,0,0.9) 100%)', pointerEvents: 'none' }} />
+
+      <div style={{ position: 'absolute', top: '6%', left: '50%', transform: 'translateX(-50%)', padding: '10px 32px', borderRadius: 40, background: 'rgba(20, 35, 20, 0.85)', border: '2px solid #6ba368', boxShadow: '0 0 30px rgba(107,163,104,0.6)', textAlign: 'center', backdropFilter: 'blur(4px)', zIndex: 10 }}>
+        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#8fd18f', fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>Мир королевств</div>
+        <div style={{ marginTop: 2, fontSize: 10, letterSpacing: '0.35em', color: '#7ec8e3' }}>ЛЕГЕНДА НАЧИНАЕТСЯ ЗДЕСЬ</div>
+      </div>
+
+      <form onSubmit={handleSubmit} style={{ position: 'absolute', bottom: '4%', left: '50%', transform: 'translateX(-50%)', width: 'min(420px, 92vw)', background: 'linear-gradient(180deg, rgba(20,30,20,0.95), rgba(10,18,15,0.98))', border: '2px solid #6ba368', borderRadius: 14, padding: '16px 20px', boxShadow: '0 12px 40px rgba(0,0,0,0.85), 0 0 30px rgba(107,163,104,0.3)', display: 'flex', flexDirection: 'column', gap: 8, zIndex: 10 }}>
+        <div style={{ textAlign: 'center', fontSize: 15, color: '#7ec8e3', letterSpacing: '0.1em', fontWeight: 700 }}>{isRegister ? 'Регистрация' : 'Вход в королевство'}</div>
+
+        {error && (<div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 11, color: '#ffb0a0', textAlign: 'center' }}>{error}</div>)}
+
+        {isRegister && (<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email (для восстановления пароля)" style={{ width: '100%', padding: '9px 12px', background: '#0e1a14', border: '1px solid #4a7a5a', borderRadius: 6, color: '#d8f0e0', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none', boxSizing: 'border-box' }} />)}
+
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input type="text" value={username} onChange={e => setUsername(e.target.value)} placeholder="Имя правителя" autoFocus style={{ flex: 1, padding: '9px 12px', background: '#0e1a14', border: '1px solid #4a7a5a', borderRadius: 6, color: '#d8f0e0', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none' }} />
+
+          <div style={{ flex: 1, position: 'relative' }}>
+            <input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Пароль" style={{ width: '100%', padding: '9px 36px 9px 12px', background: '#0e1a14', border: '1px solid #4a7a5a', borderRadius: 6, color: '#d8f0e0', fontSize: 13, fontFamily: 'Georgia, serif', outline: 'none', boxSizing: 'border-box' }} />
+            <button type="button" onClick={() => setShowPassword(!showPassword)} style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', cursor: 'pointer', color: '#7ec8e3', fontSize: 16, padding: 4, lineHeight: 1 }}>{showPassword ? '🙈' : '👁'}</button>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#8fa898' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} style={{ cursor: 'pointer' }} />Запомнить меня</label>
+          <span style={{ color: '#7ec8e3', cursor: 'pointer', textDecoration: 'underline' }} onClick={() => alert('Обратитесь к администратору для восстановления пароля.')}>Забыли пароль?</span>
+        </div>
+
+        <button type="submit" disabled={loading} style={{ marginTop: 4, padding: '10px 0', fontSize: 14, letterSpacing: '0.1em', fontFamily: 'Georgia, serif', fontWeight: 700, background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 8, cursor: loading ? 'wait' : 'pointer', boxShadow: '0 4px 16px rgba(107,163,104,0.5)', opacity: loading ? 0.7 : 1 }}>{loading ? '...' : (isRegister ? '⚔ ЗАРЕГИСТРИРОВАТЬСЯ ⚔' : '⚔ ВОЙТИ ⚔')}</button>
+
+        <div style={{ textAlign: 'center', fontSize: 11, color: '#8fa898' }}>
+          {isRegister ? 'Уже есть аккаунт?' : 'Нет аккаунта?'}{' '}
+          <span style={{ color: '#7ec8e3', cursor: 'pointer', textDecoration: 'underline' }} onClick={() => { setIsRegister(!isRegister); setError(''); }}>{isRegister ? 'Войти' : 'Зарегистрироваться'}</span>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function WorldSelectScreen({ onSelect, onLogout }: { onSelect: (worldId: number, worldName: string) => void; onLogout: () => void }) {
+  const [worlds, setWorlds] = useState<WorldInfo[]>([]);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [loading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const data = await api('/api/worlds');
+        setWorlds(data.worlds || []);
+        if (data.worlds && data.worlds.length > 0) setSelected(data.worlds[0].id);
+      } catch (err: any) { setError(err.message); }
+    };
+    load();
+  }, []);
+
+  const handleContinue = () => {
+    if (!selected) return;
+    const world = worlds.find(w => w.id === selected);
+    if (!world) return;
+    onSelect(world.id, world.name);
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999 }}>
+      <img src={raceBg} alt="Мир" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.85) 100%)', pointerEvents: 'none' }} />
+
+      <button onClick={onLogout} style={{ position: 'absolute', top: 16, right: 16, zIndex: 20, padding: '8px 16px', background: 'rgba(184,74,58,0.3)', border: '1px solid #b84a3a', borderRadius: 10, color: '#ffb0a0', fontFamily: 'Georgia, serif', fontSize: 12, cursor: 'pointer' }}>Выйти</button>
+
+      <div style={{ position: 'absolute', top: '5%', left: '50%', transform: 'translateX(-50%)', padding: '10px 32px', borderRadius: 40, background: 'rgba(20, 35, 20, 0.85)', border: '2px solid #6ba368', boxShadow: '0 0 30px rgba(107,163,104,0.6)', textAlign: 'center', backdropFilter: 'blur(4px)', zIndex: 10 }}>
+        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#8fd18f', fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>Выбор королевства</div>
+      </div>
+
+      <div style={{ position: 'relative', zIndex: 10, width: 'min(760px, 94vw)', background: 'linear-gradient(180deg, rgba(20,30,20,0.95), rgba(10,18,15,0.98))', border: '3px solid #6ba368', borderRadius: 16, padding: '20px 24px', boxShadow: '0 20px 60px rgba(0,0,0,0.85), 0 0 40px rgba(107,163,104,0.3)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {error && (<div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 11, color: '#ffb0a0', textAlign: 'center' }}>{error}</div>)}
+
+        {worlds.map(w => {
+          const active = selected === w.id;
+          return (
+            <button key={w.id} type="button" onClick={() => setSelected(w.id)} style={{ padding: '14px 18px', background: active ? 'linear-gradient(180deg, rgba(143,209,143,0.25), rgba(74,127,184,0.25))' : 'rgba(14,26,20,0.7)', border: active ? '2px solid #7ec8e3' : '1px solid #4a7a5a', borderRadius: 12, cursor: 'pointer', color: active ? '#e8f6ff' : '#b8d0c0', fontFamily: 'Georgia, serif', textAlign: 'left', transition: 'all 0.25s ease', boxShadow: active ? '0 0 20px rgba(126,200,227,0.5)' : 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 16, fontWeight: 700, color: active ? '#8fd18f' : '#c8b898' }}>{w.name}</div>
+                <div style={{ fontSize: 12, color: '#e8c547', marginTop: 2, fontWeight: 700 }}>Тип: экономический</div>
+                <div style={{ fontSize: 11, color: '#a8d8b8', marginTop: 6, lineHeight: 1.5 }}>Больше награды за задания · Больше Цитаделей на карте · Цитадель слабее</div>
+                <div style={{ fontSize: 11, color: '#a8d8b8', marginTop: 4, lineHeight: 1.5 }}>Кристальная заводь: 30 кристаллов/час · Цитадель 6 ур.: 20 000–50 000 кристаллов · Аукцион: 10–150 кристаллов</div>
+              </div>
+              {active && <div style={{ fontSize: 18, marginTop: 4 }}>✓</div>}
+            </button>
+          );
+        })}
+
+        <button onClick={handleContinue} disabled={!selected || loading} style={{ padding: '12px 0', fontSize: 15, letterSpacing: '0.12em', fontFamily: 'Georgia, serif', fontWeight: 700, background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 10, cursor: !selected || loading ? 'not-allowed' : 'pointer', boxShadow: '0 6px 24px rgba(107,163,104,0.5)', opacity: !selected || loading ? 0.6 : 1 }}>Продолжить →</button>
+      </div>
+    </div>
+  );
+}
+
+function RaceSelectScreen({ onSelect, onLogout }: { onSelect: (race: RaceKey) => void; onLogout: () => void }) {
+  const playClick = () => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = 660;
+      gain.gain.setValueAtTime(0.1, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.15);
+    } catch (e) {}
+  };
+  const [selected, setSelected] = useState<RaceKey>('human');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handlePlay = async () => {
+    const ok = confirm(`Вы уверены, что хотите выбрать расу «${RACES[selected].name}»?\nИзменить её потом будет нельзя.`);
+    if (!ok) return;
+    playClick();
+    setLoading(true); setError('');
+    try {
+      const token = localStorage.getItem('token');
+      await api('/api/set-race', 'POST', { race: selected }, token || undefined);
+      onSelect(selected);
+    } catch (err: any) { setError(err.message); onSelect(selected); }
+    setLoading(false);
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Georgia, serif', color: '#f0e6d2', overflow: 'hidden', zIndex: 9999 }}>
+      <button onClick={onLogout} style={{ position: 'absolute', top: 16, right: 16, zIndex: 20, padding: '8px 16px', background: 'rgba(184,74,58,0.3)', border: '1px solid #b84a3a', borderRadius: 10, color: '#ffb0a0', fontFamily: 'Georgia, serif', fontSize: 12, cursor: 'pointer' }}>Выйти</button>
+      <img src={raceBg} alt="Мир" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.85) 100%)', pointerEvents: 'none' }} />
+
+      <div style={{ position: 'absolute', top: '5%', left: '50%', transform: 'translateX(-50%)', padding: '10px 32px', borderRadius: 40, background: 'rgba(20, 35, 20, 0.85)', border: '2px solid #6ba368', boxShadow: '0 0 30px rgba(107,163,104,0.6)', textAlign: 'center', backdropFilter: 'blur(4px)', zIndex: 10 }}>
+        <div style={{ fontSize: 'clamp(16px, 2.2vw, 24px)', letterSpacing: '0.08em', color: '#8fd18f', fontWeight: 700, textShadow: '0 2px 8px rgba(0,0,0,0.9)', whiteSpace: 'nowrap' }}>Выбор расы</div>
+        <div style={{ marginTop: 2, fontSize: 10, letterSpacing: '0.35em', color: '#7ec8e3' }}>КЕМ БУДЕТЕ ПРАВИТЬ?</div>
+      </div>
+
+      <div style={{ position: 'relative', zIndex: 10, width: 'min(860px, 94vw)', background: 'linear-gradient(180deg, rgba(20,30,20,0.95), rgba(10,18,15,0.98))', border: '3px solid #6ba368', borderRadius: 16, padding: '20px 24px', boxShadow: '0 20px 60px rgba(0,0,0,0.85), 0 0 40px rgba(107,163,104,0.3)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
+          {(Object.keys(RACES) as RaceKey[]).map(rk => {
+            const r = RACES[rk]; const active = selected === rk;
+            return (
+              <button key={rk} type="button" onClick={() => { playClick(); setSelected(rk); }} style={{ padding: 0, background: active ? 'linear-gradient(180deg, rgba(143,209,143,0.25), rgba(74,127,184,0.25))' : 'rgba(14,26,20,0.7)', border: active ? '2px solid #7ec8e3' : '1px solid #4a7a5a', borderRadius: 12, cursor: 'pointer', color: active ? '#e8f6ff' : '#b8d0c0', fontFamily: 'Georgia, serif', textAlign: 'center', transition: 'all 0.25s ease', transform: active ? 'scale(1.05)' : 'scale(1)', boxShadow: active ? '0 0 25px rgba(126,200,227,0.7)' : 'none', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <div style={{ width: '100%', aspectRatio: '1', overflow: 'hidden' }}><img src={r.image} alt={r.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /></div>
+                <div style={{ padding: '6px 4px 8px' }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: active ? '#8fd18f' : '#c8b898' }}>{r.name}</div>
+                  <div style={{ fontSize: 10, color: '#7ec8e3', marginTop: 2 }}>{r.bonus1}</div>
+                  {r.bonus2 && <div style={{ fontSize: 10, color: '#7ec8e3' }}>{r.bonus2}</div>}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div style={{ background: 'rgba(14,26,20,0.7)', border: '1px solid #4a7a5a', borderRadius: 10, padding: '10px 14px', textAlign: 'center', fontSize: 13, color: '#c8b898' }}>
+          <div><span style={{ color: '#8fd18f', fontWeight: 700 }}>{RACES[selected].name}</span> — {RACES[selected].desc}</div>
+          <div style={{ marginTop: 6, fontSize: 12, color: '#7ec8e3' }}>Бонусы: {RACES[selected].bonus1}</div>
+        </div>
+
+        {error && (<div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 11, color: '#ffb0a0', textAlign: 'center' }}>{error}</div>)}
+
+        <button onClick={handlePlay} disabled={loading} style={{ padding: '12px 0', fontSize: 15, letterSpacing: '0.12em', fontFamily: 'Georgia, serif', fontWeight: 700, background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 10, cursor: loading ? 'wait' : 'pointer', boxShadow: '0 6px 24px rgba(107,163,104,0.5)', opacity: loading ? 0.7 : 1 }}>{loading ? '...' : '⚔ ИГРАТЬ ⚔'}</button>
+      </div>
+    </div>
+  );
+}
+
+function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => void }) {
+  const [players, setPlayers] = useState<AdminPlayer[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [resPlayerId, setResPlayerId] = useState<number | ''>('');
+  const [resType, setResType] = useState<string>('gold');
+  const [resAmount, setResAmount] = useState<number>(100);
+  const [cryPlayerId, setCryPlayerId] = useState<number | ''>('');
+  const [cryAmount, setCryAmount] = useState<number>(10);
+
+  const loadPlayers = async () => {
+    try { const data = await api('/api/admin/players', 'GET', undefined, token); setPlayers(data.players || []); } catch (err: any) { setError(err.message); }
+  };
+  useEffect(() => { loadPlayers(); }, []);
+
+  const giveResources = async () => {
+    if (!resPlayerId) { setError('Выберите игрока'); return; }
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      await api('/api/admin/resources', 'POST', { playerId: resPlayerId, resource: resType, amount: Number(resAmount) }, token);
+      setMessage(`Выдано ${resAmount} ${RESOURCE_NAMES[resType]} игроку #${resPlayerId}`);
+      await loadPlayers();
+      if (onRefresh) onRefresh();
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
+  const giveCrystals = async () => {
+    if (!cryPlayerId) { setError('Выберите игрока'); return; }
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      await api('/api/admin/crystals', 'POST', { playerId: cryPlayerId, amount: Number(cryAmount) }, token);
+      setMessage(`Выдано ${cryAmount} кристаллов игроку #${cryPlayerId}`);
+      await loadPlayers();
+      if (onRefresh) onRefresh();
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
+  const resetRace = async (playerId: number, username: string) => {
+    if (!confirm(`Сбросить расу игроку ${username}? Он сможет выбрать расу заново при следующем входе.`)) return;
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      await api('/api/admin/reset-race', 'POST', { playerId }, token);
+      setMessage(`Раса игрока ${username} сброшена`);
+      await loadPlayers();
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
+  const clearBuildings = async () => {
+    if (!confirm('Удалить ВСЕ здания (кроме ратуши) у вашего города и освободить все клетки? Это действие нельзя отменить.')) return;
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      await api('/api/admin/clear-buildings', 'POST', {}, token);
+      setMessage('Все здания (кроме ратуши) удалены, клетки освобождены.');
+      if (onRefresh) onRefresh();
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
+    const cleanupOrphans = async () => {
+    if (!confirm('Удалить «мусорные» здания, которые не привязаны ни к одной клетке? (Ратуша и нормальные здания не тронутся.)')) return;
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      const data = await api('/api/admin/cleanup-orphan-buildings', 'POST', {}, token);
+      setMessage(`Удалено мусорных зданий: ${data.deleted || 0}`);
+      if (onRefresh) onRefresh();
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
+    const saveLayoutAsTemplate = async () => {
+    if (!confirm('Сохранить текущую раскладку города как эталон для всех новых игроков?')) return;
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      const keys = [
+        'citySceneBase', 'sceneBaseNormalized_v1', 'cityWallsCentered_v1',
+        'wallObjects', 'tilePoints', 'tilePointCount',
+        'thX', 'thY', 'thSize', 'defaultHexSize', 'hexGridEdit',
+        'wallZoom', 'bgZoom', 'panelHotspotsEdit_v2',
+        'gateState', 'gateEndTime',
+      ];
+      const data: Record<string, string | null> = {};
+      for (const k of keys) {
+        let v = localStorage.getItem(k);
+        if (k === 'hexGridEdit' && v) {
+          try {
+            const parsed = JSON.parse(v);
+            const clean: Record<string, any> = {};
+            for (const [hk, hv] of Object.entries(parsed)) {
+              if (/^city-\d+$/.test(hk)) clean[hk] = hv;
+              else if (/^settlement-[0-3]-\d+$/.test(hk)) clean[hk] = hv;
+            }
+            v = JSON.stringify(clean);
+          } catch {}
+        }
+        data[k] = v;
       }
-    }
+      await api('/api/layout', 'POST', { data }, token);
+      localStorage.setItem('layoutApplied_v1', '1');
+      setMessage('Эталон сохранён. Новые игроки получат его при первом входе.');
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
 
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS territories (
-        id SERIAL PRIMARY KEY,
-        player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
-        world_id INTEGER NOT NULL,
-        race TEXT NOT NULL,
-        origin_x INTEGER NOT NULL,
-        origin_y INTEGER NOT NULL,
-        created_at TIMESTAMP DEFAULT NOW(),
-        UNIQUE(player_id),
-        UNIQUE(world_id, origin_x, origin_y)
-      );
-      CREATE TABLE IF NOT EXISTS settlements (
-        id SERIAL PRIMARY KEY,
-        territory_id INTEGER NOT NULL REFERENCES territories(id) ON DELETE CASCADE,
-        name TEXT NOT NULL,
-        x INTEGER NOT NULL,
-        y INTEGER NOT NULL,
-        food INTEGER DEFAULT 0,
-        steel INTEGER DEFAULT 0,
-        stone INTEGER DEFAULT 0
-      );
-      CREATE TABLE IF NOT EXISTS territory_cells (
-        id SERIAL PRIMARY KEY,
-        territory_id INTEGER NOT NULL REFERENCES territories(id) ON DELETE CASCADE,
-        settlement_id INTEGER REFERENCES settlements(id) ON DELETE CASCADE,
-        cell_type TEXT NOT NULL,
-        cell_number INTEGER NOT NULL,
-        local_x INTEGER NOT NULL,
-        local_y INTEGER NOT NULL,
-        building_id INTEGER REFERENCES buildings(id) ON DELETE SET NULL,
-        UNIQUE(territory_id, cell_type, settlement_id, cell_number)
-      );
+  const finishAllBuildings = async () => {
+    setError(''); setMessage(''); setLoading(true);
+    try {
+      const data = await api('/api/admin/finish-buildings', 'POST', {}, token);
+      setMessage(`Завершено строек: ${data.finished || 0}`);
+      if (onRefresh) onRefresh();
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
 
-      ALTER TABLE cities ADD COLUMN IF NOT EXISTS steel INTEGER DEFAULT 0;
-      ALTER TABLE cities ADD COLUMN IF NOT EXISTS stone INTEGER DEFAULT 0;
-      ALTER TABLE cities ADD COLUMN IF NOT EXISTS food  INTEGER DEFAULT 0;
-      ALTER TABLE armies ADD COLUMN IF NOT EXISTS shelter_count INTEGER DEFAULT 0;
+  return (
+    <div style={{ position: 'absolute', inset: 0, padding: 20, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <h2 style={{ fontSize: 22, color: '#e8c547', textAlign: 'center', textShadow: '0 2px 8px rgba(0,0,0,0.9)' }}>👑 Панель администратора</h2>
 
-      ALTER TABLE cities ALTER COLUMN storage_limit SET DEFAULT 10000;
-      ALTER TABLE cities ALTER COLUMN max_population SET DEFAULT 300;
-      UPDATE cities SET storage_limit = GREATEST(storage_limit, 10000 + (level - 1) * 2000);
-      UPDATE cities SET max_population = GREATEST(max_population, 300 + (level - 1) * 100);
+      {error && <div style={{ background: 'rgba(184,74,58,0.5)', border: '1px solid #b84a3a', borderRadius: 8, padding: 8, color: '#ffb0a0', textAlign: 'center' }}>{error}</div>}
+      {message && <div style={{ background: 'rgba(74,127,184,0.4)', border: '1px solid #7ec8e3', borderRadius: 8, padding: 8, color: '#a0d8ff', textAlign: 'center' }}>{message}</div>}
 
-      CREATE INDEX IF NOT EXISTS idx_territories_origin
-        ON territories(world_id, origin_x, origin_y);
+      <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
+        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700, marginBottom: 10 }}>📦 Выдать ресурсы</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <select value={resPlayerId} onChange={e => setResPlayerId(e.target.value ? Number(e.target.value) : '')} style={{ padding: 8, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }}>
+            <option value="">— игрок —</option>
+            {players.map(p => <option key={p.id} value={p.id}>#{p.id} {p.username}</option>)}
+          </select>
+          <select value={resType} onChange={e => setResType(e.target.value)} style={{ padding: 8, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }}>
+            {Object.keys(RESOURCE_NAMES).map(k => <option key={k} value={k}>{RESOURCE_NAMES[k]}</option>)}
+          </select>
+          <input type="number" value={resAmount} onChange={e => setResAmount(Number(e.target.value))} style={{ padding: 8, width: 100, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }} />
+          <button onClick={giveResources} disabled={loading} style={{ padding: '8px 16px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Выдать</button>
+        </div>
+      </div>
 
-            ALTER TABLE buildings ADD COLUMN IF NOT EXISTS build_started_at TIMESTAMP DEFAULT NULL;
-      ALTER TABLE buildings ADD COLUMN IF NOT EXISTS build_ends_at TIMESTAMP DEFAULT NULL;
-      ALTER TABLE buildings ADD COLUMN IF NOT EXISTS build_builders INTEGER DEFAULT 0;
-      ALTER TABLE buildings ADD COLUMN IF NOT EXISTS build_needed INTEGER DEFAULT 0;
-      ALTER TABLE buildings ADD COLUMN IF NOT EXISTS upgrade_to_level INTEGER DEFAULT NULL;
-      ALTER TABLE buildings ADD COLUMN IF NOT EXISTS trained_count INTEGER DEFAULT 0;
-            ALTER TABLE training_queue ADD COLUMN IF NOT EXISTS building_id INTEGER DEFAULT NULL;
-      ALTER TABLE buildings ADD COLUMN IF NOT EXISTS scientists INTEGER DEFAULT 0;
-      ALTER TABLE buildings ADD COLUMN IF NOT EXISTS resurrect_ends_at TIMESTAMP DEFAULT NULL;
-      ALTER TABLE buildings ADD COLUMN IF NOT EXISTS resurrect_units JSONB DEFAULT NULL;
-      ALTER TABLE armies ADD COLUMN IF NOT EXISTS fallen_count INTEGER DEFAULT 0;
-      ALTER TABLE buildings ADD COLUMN IF NOT EXISTS workers INTEGER DEFAULT 0;
+      <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
+        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700, marginBottom: 10 }}>💎 Выдать кристаллы</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <select value={cryPlayerId} onChange={e => setCryPlayerId(e.target.value ? Number(e.target.value) : '')} style={{ padding: 8, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }}>
+            <option value="">— игрок —</option>
+            {players.map(p => <option key={p.id} value={p.id}>#{p.id} {p.username}</option>)}
+          </select>
+          <input type="number" value={cryAmount} onChange={e => setCryAmount(Number(e.target.value))} style={{ padding: 8, width: 100, background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif' }} />
+          <button onClick={giveCrystals} disabled={loading} style={{ padding: '8px 16px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Выдать</button>
+        </div>
+      </div>
 
-      CREATE TABLE IF NOT EXISTS game_layout (
-        id INTEGER PRIMARY KEY,
-        data JSONB,
-        updated_at TIMESTAMP DEFAULT NOW()
-      );
+      <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #b84a3a', borderRadius: 12, padding: 14 }}>
+        <div style={{ fontSize: 15, color: '#ffb0a0', fontWeight: 700, marginBottom: 10 }}>🧹 Обслуживание</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <button onClick={clearBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #b84a3a, #7a2a20)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Очистить все здания (кроме ратуши)</button>
+          <button onClick={cleanupOrphans} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #c9a227, #8a6d1a)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>Удалить мусорные здания</button>
+          <button onClick={finishAllBuildings} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #ffd24a, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>⚡ Завершить все стройки</button>
+        </div>
+      </div>
 
-      WITH th AS (
-        SELECT c.id AS city_id, COALESCE(300 + (MAX(b.level) - 1) * 100, 300) AS th_pop
-        FROM cities c
-        LEFT JOIN buildings b ON b.city_id = c.id AND b.type = 'townhall'
-        GROUP BY c.id
+            <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #7ec8e3', borderRadius: 12, padding: 14 }}>
+        <div style={{ fontSize: 15, color: '#7ec8e3', fontWeight: 700, marginBottom: 10 }}>📐 Эталон раскладки города</div>
+        <button onClick={saveLayoutAsTemplate} disabled={loading} style={{ padding: '10px 20px', background: 'linear-gradient(180deg, #7ec8e3, #3a6b9b)', color: '#0a1410', border: '1px solid #7ec8e3', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer' }}>
+          💾 Сохранить раскладку как эталон для всех
+        </button>
+        <div style={{ fontSize: 11, color: '#a89878', marginTop: 8 }}>
+          Все новые игроки получат твой город (стены, плитку, гексы, ратушу, посёлки) при первом входе.
+        </div>
+      </div>
+
+      <div style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
+        <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700, marginBottom: 10 }}>📜 Игроки ({players.length})</div>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <thead>
+              <tr style={{ color: '#a89878', borderBottom: '1px solid #4a3a26' }}>
+                <th style={{ textAlign: 'left', padding: 6 }}>#</th>
+                <th style={{ textAlign: 'left', padding: 6 }}>Имя</th>
+                <th style={{ textAlign: 'left', padding: 6 }}>Роль</th>
+                <th style={{ textAlign: 'left', padding: 6 }}>Раса</th>
+                <th style={{ textAlign: 'right', padding: 6 }}>Кристаллы</th>
+                <th style={{ textAlign: 'right', padding: 6 }}>Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {players.map(p => (
+                <tr key={p.id} style={{ borderBottom: '1px solid #2a2018', color: '#c8b898' }}>
+                  <td style={{ padding: 6 }}>{p.id}</td>
+                  <td style={{ padding: 6 }}>{p.username}</td>
+                  <td style={{ padding: 6 }}>{p.role === 'admin' ? '👑 админ' : 'игрок'}</td>
+                  <td style={{ padding: 6 }}>{p.race || '—'}</td>
+                  <td style={{ padding: 6, textAlign: 'right' }}>{p.crystals}</td>
+                  <td style={{ padding: 6, textAlign: 'right' }}>
+                    <button onClick={() => resetRace(p.id, p.username)} disabled={loading} style={{ padding: '4px 10px', background: 'rgba(184,74,58,0.3)', border: '1px solid #b84a3a', borderRadius: 6, color: '#ffb0a0', fontFamily: 'Georgia, serif', fontSize: 11, cursor: 'pointer' }}>Сбросить расу</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MiniMap({ selectedRegion, ownRegion, onPick, cellSize = 30 }: { selectedRegion: number; ownRegion: number; onPick: (idx: number) => void; cellSize?: number }) {
+  const cols = 9, rows = 7;
+  const cell = cellSize;
+  const w = cols * cell;
+  const h = rows * cell;
+  return (
+    <div style={{ position: 'relative', width: w, height: h, background: 'linear-gradient(180deg, #6a7a4a, #4a5a30)', border: '2px solid #c9a227', borderRadius: 6, boxShadow: 'inset 0 0 24px rgba(0,0,0,0.6), 0 4px 12px rgba(0,0,0,0.6)', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.12), transparent 60%), repeating-linear-gradient(45deg, rgba(0,0,0,0.08) 0 8px, transparent 8px 16px)' }} />
+      <div style={{ position: 'absolute', inset: 0, backgroundImage: `repeating-linear-gradient(0deg, transparent 0 ${cell - 1}px, rgba(0,0,0,0.35) ${cell - 1}px ${cell}px), repeating-linear-gradient(90deg, transparent 0 ${cell - 1}px, rgba(0,0,0,0.35) ${cell - 1}px ${cell}px)` }} />
+      {Array.from({ length: cols * rows }).map((_, i) => {
+        const x = i % cols, y = Math.floor(i / cols);
+        const isSelected = i === selectedRegion;
+        const isOwn = i === ownRegion;
+        return (
+          <div key={i} onClick={() => onPick(i)} title={`Регион ${i + 1}`} style={{ position: 'absolute', left: x * cell + cell / 2 - 5, top: y * cell + cell / 2 - 5, width: 10, height: 10, borderRadius: 3, background: isOwn ? '#ff4a3a' : (isSelected ? '#ffe07a' : (i % 3 === 0 ? 'rgba(255,224,122,0.45)' : 'transparent')), boxShadow: isOwn ? '0 0 8px #ff4a3a' : (isSelected ? '0 0 8px #ffe07a' : 'none'), cursor: 'pointer' }} />
+        );
+      })}
+      <div style={{ position: 'absolute', inset: 0, border: '1px solid rgba(255,255,255,0.15)', borderRadius: 4, pointerEvents: 'none' }} />
+    </div>
+  );
+}
+
+export function GameBottomPanel({
+  view, selectedRegion, ownRegion, totalRegions,
+  onNav, onLogout, onPickRegion,
+  thEditorMode, setThEditorMode,
+  gridEditorMode, setGridEditorMode,
+  tileMode, setTileMode,
+  isAdmin,
+}: {
+  view: string;
+  selectedRegion: number;
+  ownRegion: number;
+  totalRegions: number;
+  onNav: (tab: NavTab) => void;
+  onLogout: () => void;
+  onPickRegion: (idx: number) => void;
+  thEditorMode: boolean;
+  setThEditorMode: (v: boolean) => void;
+  gridEditorMode: boolean;
+  setGridEditorMode: (v: boolean) => void;
+  tileMode: boolean;
+  setTileMode: (v: boolean) => void;
+  isAdmin: boolean;
+}) {
+  const smallBtn = (label: string, icon: string, onClick: () => void, active = false) => (
+    <button onClick={onClick} title={label} style={{ width: 46, height: 46, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', fontSize: 34, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{icon}</button>
+  );
+
+  const bigBtn = (label: string, icon: React.ReactNode, onClick: () => void, active = false) => (
+    <button onClick={onClick} title={label} style={{ width: 84, height: 56, borderRadius: 10, border: '2px solid #c9a227', background: active ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)', color: active ? '#1a1410' : '#ffe07a', cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 4px 10px rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+      {icon}
+    </button>
+  );
+
+  const imgIcon = (src: string, alt: string, size = 52) => (
+    <img src={src} alt={alt} draggable={false} style={{ width: size, height: size, objectFit: 'contain', display: 'block', pointerEvents: 'none' }} />
+  );
+
+  return (
+    <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 300, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderTop: '2px solid #c9a227', boxShadow: '0 -8px 30px rgba(0,0,0,0.7)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '8px 16px 10px 16px' }}>
+      {view === 'map' && (
+        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end', justifyContent: 'center', width: '100%', maxWidth: 900 }}>
+          <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end' }}>
+            <MiniMap selectedRegion={selectedRegion} ownRegion={ownRegion} onPick={onPickRegion} cellSize={30} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{selectedRegion + 1}</div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <button onClick={() => onPickRegion(Math.max(0, selectedRegion - 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
+                  <button onClick={() => onPickRegion(Math.min(totalRegions - 1, selectedRegion + 1))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <div style={{ width: 34, height: 26, background: '#0e1a14', border: '2px solid #c9a227', borderRadius: 4, color: '#ffe07a', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{(selectedRegion % 9) + 1}</div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <button onClick={() => onPickRegion(Math.max(0, selectedRegion - 9))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▲</button>
+                  <button onClick={() => onPickRegion(Math.min(totalRegions - 1, selectedRegion + 9))} style={{ width: 22, height: 12, background: '#3a2a18', border: '1px solid #c9a227', color: '#ffe07a', fontSize: 9, cursor: 'pointer', padding: 0, lineHeight: 1 }}>▼</button>
+                </div>
+              </div>
+              <div style={{ width: 58, height: 58, borderRadius: '50%', border: '2px solid #c9a227', background: 'radial-gradient(circle at 30% 30%, #6a7a4a, #2a3a1a)', position: 'relative', boxShadow: 'inset 0 0 12px rgba(0,0,0,0.6)' }}>
+                <div style={{ position: 'absolute', top: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700 }}>N</div>
+                <div style={{ position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700 }}>S</div>
+                <div style={{ position: 'absolute', left: 2, top: '50%', transform: 'translateY(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700 }}>W</div>
+                <div style={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', fontSize: 9, color: '#ffe07a', fontWeight: 700 }}>E</div>
+                <div style={{ position: 'absolute', left: '50%', top: '50%', width: 6, height: 26, background: 'linear-gradient(180deg, #ff4a3a 50%, #ffe07a 50%)', transform: 'translate(-50%, -50%) rotate(0deg)', borderRadius: 2 }} />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 8 }}>
+        {smallBtn('Редактор ратуши', '🏰', () => { setThEditorMode(!thEditorMode); setGridEditorMode(false); setTileMode(false); }, thEditorMode)}
+        {smallBtn('Редактор сетки', '▦', () => { setGridEditorMode(!gridEditorMode); setThEditorMode(false); setTileMode(false); }, gridEditorMode)}
+        {smallBtn('Разметка плитки', '⬡', () => { setTileMode(!tileMode); setThEditorMode(false); setGridEditorMode(false); }, tileMode)}
+
+        {bigBtn('Миссии', imgIcon(iconBtnMissions, 'Миссии', 52), () => onNav('missions'))}
+        {bigBtn('Магазин', imgIcon(iconBtnShop, 'Магазин', 52), () => onNav('shop'))}
+        {bigBtn('Наука', imgIcon(icoMonk, 'Наука', 52), () => onNav('science'))}
+        {bigBtn(view === 'city' ? 'На карту' : 'В город', imgIcon(view === 'city' ? iconBtnMap : iconBtnCity, 'Карта', 52), () => onNav(view === 'city' ? 'map' : 'city'))}
+      </div>
+
+           {isAdmin && (
+        <button onClick={() => onNav('ratings')} title="Админ" style={{ position: 'absolute', left: 14, bottom: 12, width: 54, height: 54, borderRadius: 10, border: '2px solid #c9a227', background: 'linear-gradient(180deg, #3a2a18, #1f1408)', cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+          {imgIcon(iconBtnAdmin, 'Админ', 48)}
+        </button>
+      )}
+
+      <div title="Время сервера" style={{ position: 'absolute', left: 78, bottom: 16, padding: '8px 14px', background: 'linear-gradient(180deg, #3a2414 0%, #1a0e06 100%)', border: '2px solid #c9a227', borderRadius: 8, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 3px 8px rgba(0,0,0,0.65)', color: '#ffe07a', fontFamily: 'Georgia, serif', fontSize: 15, fontWeight: 700, letterSpacing: '0.03em', textShadow: '0 1px 3px rgba(0,0,0,0.95)', whiteSpace: 'nowrap', zIndex: 310, pointerEvents: 'none' }}>
+        {formatClock(Date.now() + SERVER_CLOCK_OFFSET)}
+      </div>
+
+            <button
+        onClick={() => {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+          } else {
+            document.exitFullscreen?.().catch(() => {});
+          }
+        }}
+        title="Полный экран"
+        style={{
+          position: 'absolute',
+          right: 78,
+          bottom: 12,
+          width: 54,
+          height: 54,
+          backgroundImage: `url(${frameFullscreenImg})`,
+          backgroundSize: '100% 100%',
+          backgroundRepeat: 'no-repeat',
+          backgroundColor: 'transparent',
+          border: 'none',
+          cursor: 'pointer',
+          padding: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.8))',
+        }}
+      >
+                <img
+          src={iconFullscreenImg}
+          alt="Полный экран"
+          draggable={false}
+          style={{
+            width: '76%',
+            height: '76%',
+            objectFit: 'cover',
+            pointerEvents: 'none',
+            marginTop: '6%',
+            borderRadius: 6,
+            border: '2px solid #c9a227',
+          }}
+        />
+      </button>
+
+      <button onClick={onLogout} title="Выйти" style={{ position: 'absolute', right: 14, bottom: 12, width: 54, height: 54, borderRadius: 10, border: '2px solid #ff8a7a', background: 'radial-gradient(circle at 30% 25%, #e06a5a, #7a2a20 75%)', cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+        {imgIcon(iconBtnExit, 'Выход', 48)}
+      </button>
+    </div>
+  );
+}
+
+function BuildingRadialMenu({
+  type, level, x, y, onEnter, onUpgrade, onDemolish, onClose,
+}: {
+  type: BuildingKey;
+  level: number;
+  x: number;
+  y: number;
+  onEnter: () => void;
+  onUpgrade: () => void;
+  onDemolish: () => void;
+  onClose: () => void;
+}) {
+  const rawId = useId();
+  const uid = rawId.replace(/[^a-zA-Z0-9]/g, '');
+  const gradId = `radialGold-${uid}`;
+  const isTownhall = type === 'townhall';
+
+  const roundBtn = (
+    iconSrc: string,
+    label: string,
+    onClick: () => void,
+    opts?: { size?: number; danger?: boolean; title?: string }
+  ) => {
+    const sz = opts?.size ?? 38;
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
+        <button
+          onClick={(e) => { e.stopPropagation(); onClick(); }}
+          title={opts?.title || label}
+          style={{
+            width: sz,
+            height: sz,
+            borderRadius: '50%',
+            border: opts?.danger ? '2px solid #e06a5a' : '2px solid #e8c547',
+            background: opts?.danger
+              ? 'radial-gradient(circle at 35% 30%, #6b231b, #220a07 80%)'
+              : 'radial-gradient(circle at 35% 30%, #3a2e1a, #120c05 80%)',
+            boxShadow: opts?.danger
+              ? 'inset 0 1px 4px rgba(255,150,130,0.35), 0 0 8px rgba(224,106,90,0.55)'
+              : 'inset 0 1px 4px rgba(255,235,160,0.35), 0 0 8px rgba(232,197,71,0.55)',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 2,
+          }}
+        >
+          <img
+            src={iconSrc}
+            alt={label}
+            draggable={false}
+            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+            style={{ width: sz * 0.6, height: sz * 0.6, objectFit: 'contain', display: 'block', pointerEvents: 'none' }}
+          />
+        </button>
+        <span
+          style={{
+            fontSize: 9,
+            fontWeight: 700,
+            color: '#fff3cc',
+            textShadow: '0 1px 2px #000, 0 0 4px #000',
+            fontFamily: 'Georgia, serif',
+            whiteSpace: 'nowrap',
+            pointerEvents: 'none',
+          }}
+        >
+          {label}
+        </span>
+      </div>
+    );
+  };
+
+  return (
+    <div
+      data-radial-menu="true"
+      onClick={(e) => e.stopPropagation()}
+      style={{
+        position: 'fixed',
+        left: x,
+        top: y,
+        transform: 'translate(-50%, -50%)',
+        width: 180,
+        height: 180,
+        zIndex: 1200,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <svg
+        width="180"
+        height="180"
+        viewBox="0 0 320 320"
+        style={{ position: 'absolute', inset: 0, pointerEvents: 'none', filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.85))' }}
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#fff6c2" />
+            <stop offset="30%" stopColor="#e8c547" />
+            <stop offset="65%" stopColor="#9a7318" />
+            <stop offset="100%" stopColor="#4a3508" />
+          </linearGradient>
+        </defs>
+
+        <circle cx="160" cy="160" r="148" fill="rgba(18,12,6,0.78)" stroke={`url(#${gradId})`} strokeWidth="10" />
+        <circle cx="160" cy="160" r="134" fill="none" stroke="#6b4f14" strokeWidth="3" strokeDasharray="6 6" />
+
+        <g fill="none" stroke={`url(#${gradId})`} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M160 8 C 200 2, 224 26, 210 48 C 198 66, 170 54, 178 34" />
+          <path d="M312 160 C 318 200, 294 224, 272 210 C 254 198, 266 170, 286 178" />
+          <path d="M160 312 C 120 318, 96 294, 110 272 C 122 254, 150 266, 142 286" />
+          <path d="M8 160 C 2 120, 26 96, 48 110 C 66 122, 54 150, 34 142" />
+
+          <path d="M252 36 C 280 48, 292 78, 276 96 C 264 110, 244 94, 254 78" />
+          <path d="M284 252 C 272 280, 242 292, 224 276 C 210 264, 226 244, 242 254" />
+          <path d="M68 284 C 40 272, 28 242, 44 224 C 56 210, 76 226, 66 242" />
+          <path d="M36 68 C 48 40, 78 28, 96 44 C 110 56, 94 76, 78 66" />
+        </g>
+
+        <g fill={`url(#${gradId})`}>
+          <circle cx="160" cy="14" r="9" />
+          <circle cx="306" cy="160" r="9" />
+          <circle cx="160" cy="306" r="9" />
+          <circle cx="14" cy="160" r="9" />
+        </g>
+      </svg>
+
+      <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', zIndex: 3 }}>
+        {roundBtn(iconEnter, 'Войти', onEnter, { size: 52, title: 'Войти в здание' })}
+      </div>
+
+      <div style={{ position: 'absolute', left: '50%', top: 4, transform: 'translateX(-50%)', zIndex: 3 }}>
+        {roundBtn(iconUpgrade, 'Улучшить', onUpgrade, { size: 40, title: 'Улучшить здание' })}
+      </div>
+
+      {!isTownhall && (
+        <div style={{ position: 'absolute', left: 6, bottom: 10, zIndex: 3 }}>
+          {roundBtn(iconDemolish, 'Снести', onDemolish, { size: 40, danger: true, title: 'Снести здание' })}
+        </div>
+      )}
+
+      <div style={{ position: 'absolute', right: 6, bottom: 10, zIndex: 3 }}>
+        {roundBtn(iconClose, 'Закрыть', onClose, { size: 40, title: 'Закрыть меню' })}
+      </div>
+
+      <div
+        style={{
+          position: 'absolute',
+          bottom: -22,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          background: 'rgba(20,14,8,0.92)',
+          border: '2px solid #c9a227',
+          borderRadius: 8,
+          padding: '2px 10px',
+          color: '#ffe07a',
+          fontFamily: 'Georgia, serif',
+          fontWeight: 700,
+          fontSize: 10,
+          whiteSpace: 'nowrap',
+          textShadow: '0 1px 2px #000',
+          zIndex: 4,
+        }}
+      >
+        {BUILDING_NAMES[type].name} · ур. {level}
+      </div>
+    </div>
+  );
+}
+export function ArmyBar({ army }: { army: Army[] }) {
+    const [notice, setNotice] = useState<string | null>(null);
+  
+  const getCount = (type: string) => {
+    const row = army?.find(a => (a.unit_type as string) === type);
+    return row ? row.count : 0;
+  };
+
+  const slots: { key: string; name: string; type: string; icon: React.ReactNode }[] = [
+    {
+      key: 'servants',
+      name: 'Служитель',
+      type: 'servants',
+      icon: (
+        <svg width="36" height="36" viewBox="0 0 64 64">
+          <circle cx="32" cy="18" r="9" fill="#d8c8a8" stroke="#e8c547" strokeWidth="2.5" />
+          <path d="M18 54 L22 30 L42 30 L46 54 Z" fill="#6a4a2b" stroke="#e8c547" strokeWidth="2.5" />
+          <line x1="26" y1="36" x2="38" y2="36" stroke="#ffe07a" strokeWidth="2" />
+        </svg>
       ),
-            hs AS (
-        SELECT c.id AS city_id, COALESCE(SUM(50 * b.level + 50), 0) AS hs_pop
-        FROM cities c
-        LEFT JOIN buildings b ON b.city_id = c.id AND b.type = 'house' AND b.build_ends_at IS NULL
-        GROUP BY c.id
-      )
-      UPDATE cities c
-      SET max_population = GREATEST(th.th_pop + hs.hs_pop, 300)
-      FROM th JOIN hs ON hs.city_id = th.city_id
-      WHERE c.id = th.city_id;
-    `);
+    },
+    {
+      key: 'warrior',
+      name: 'Пехота',
+      type: 'warrior',
+      icon: (
+        <svg width="36" height="36" viewBox="0 0 64 64">
+          <path d="M32 8 L52 16 L52 34 C52 46 42 54 32 58 C22 54 12 46 12 34 L12 16 Z" fill="#3b6ea5" stroke="#e8c547" strokeWidth="3" />
+          <path d="M32 16 L32 50 M20 28 L44 28" stroke="#e8c547" strokeWidth="4" strokeLinecap="round" />
+        </svg>
+      ),
+    },
+    {
+      key: 'cavalry',
+      name: 'Всадник',
+      type: 'cavalry',
+      icon: (
+        <svg width="36" height="36" viewBox="0 0 64 64">
+          <path d="M16 48 L20 26 L30 18 L42 18 L50 28 L46 48 L38 48 L36 36 L26 36 L24 48 Z" fill="#8a5a2b" stroke="#e8c547" strokeWidth="2.5" />
+          <circle cx="42" cy="25" r="2.5" fill="#ffe07a" />
+        </svg>
+      ),
+    },
+    {
+      key: 'sky',
+      name: 'Летающий',
+      type: 'sky',
+      icon: (
+        <svg width="36" height="36" viewBox="0 0 64 64">
+          <path d="M8 34 C20 18 44 18 56 34 C44 30 40 42 32 48 C24 42 20 30 8 34 Z" fill="#e8c547" stroke="#fff6c2" strokeWidth="2.5" />
+          <circle cx="32" cy="30" r="4" fill="#1a1410" />
+        </svg>
+      ),
+    },
+    {
+      key: 'archer',
+      name: 'Стрелок',
+      type: 'archer',
+      icon: (
+        <svg width="36" height="36" viewBox="0 0 64 64">
+          <path d="M18 12 C42 12 48 28 48 32 C48 36 42 52 18 52" fill="none" stroke="#c98a2b" strokeWidth="5" strokeLinecap="round" />
+          <line x1="18" y1="12" x2="18" y2="52" stroke="#d8c8a8" strokeWidth="2" />
+          <line x1="16" y1="32" x2="50" y2="32" stroke="#7dff8a" strokeWidth="3" />
+          <polygon points="52,32 44,28 44,36" fill="#e8c547" />
+        </svg>
+      ),
+    },
+    {
+      key: 'monk',
+      name: 'Монах',
+      type: 'monk',
+      icon: (
+        <svg width="36" height="36" viewBox="0 0 64 64">
+          <path d="M32 10 L44 26 L48 54 L16 54 L20 26 Z" fill="#4a3a6a" stroke="#e8c547" strokeWidth="2.5" />
+          <circle cx="32" cy="18" r="6" fill="#d8c8a8" />
+          <line x1="32" y1="26" x2="32" y2="54" stroke="#ffe07a" strokeWidth="2" />
+        </svg>
+      ),
+    },
+  ];
 
-    await pool.query(`
-      UPDATE buildings b
-      SET city_id = m.main_id
-      FROM (
-        SELECT player_id, MIN(id) AS main_id
-        FROM cities
-        GROUP BY player_id
-      ) m
-      JOIN cities dup ON dup.player_id = m.player_id AND dup.id <> m.main_id
-      WHERE b.city_id = dup.id;
+  return (
+    <>
+      <div
+        style={{
+          position: 'fixed',
+          bottom: 84,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 290,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 6,
+          padding: '6px 10px',
+          background: 'linear-gradient(180deg, #3a2414 0%, #1a0e06 100%)',
+          border: '2px solid #c9a227',
+          borderRadius: 14,
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 6px 20px rgba(0,0,0,0.75)',
+          fontFamily: 'Georgia, serif',
+        }}
+      >
+        <button
+          onClick={() => setNotice('Герой — раздел скоро появится в игре.')}
+          title="Герой"
+          style={{
+            width: 66,
+            height: 66,
+            borderRadius: 8,
+            border: '2px solid #e8c547',
+            background: 'radial-gradient(circle at 50% 35%, #3a4250, #141820 80%)',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 0,
+            boxShadow: 'inset 0 0 12px rgba(0,0,0,0.8), 0 2px 8px rgba(0,0,0,0.6)',
+          }}
+        >
+          <svg width="48" height="48" viewBox="0 0 64 64">
+            <path d="M32 6 L54 15 L54 35 C54 48 43 56 32 60 C21 56 10 48 10 35 L10 15 Z" fill="#2a3038" stroke="#d8d8d8" strokeWidth="3" />
+            <path d="M24 22 L32 16 L40 22 L38 28 L32 25 L26 28 Z" fill="#e8c547" />
+            <path d="M32 26 C38 26 42 32 38 38 C36 42 28 42 26 38 C22 32 26 26 32 26 Z" fill="#c8c8c8" />
+          </svg>
+        </button>
 
-      DELETE FROM cities c
-      USING (
-        SELECT player_id, MIN(id) AS main_id
-        FROM cities
-        GROUP BY player_id
-      ) m
-      WHERE c.player_id = m.player_id AND c.id <> m.main_id;
+        {slots.map((s) => {
+          const cnt = getCount(s.type);
+          const hasTroops = cnt > 0;
+          return (
+            <button
+              key={s.key}
+              onClick={() => setNotice(`${s.name}: ${cnt} чел.`)}
+              title={`${s.name} (${cnt})`}
+              style={{
+                position: 'relative',
+                width: 50,
+                height: 66,
+                borderRadius: 8,
+                border: '2px solid #c9a227',
+                background: hasTroops
+                  ? 'linear-gradient(180deg, #2c3a4a, #141a22)'
+                  : 'linear-gradient(180deg, #221a12, #120c08)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: 0,
+                boxShadow: 'inset 0 0 8px rgba(0,0,0,0.75)',
+              }}
+            >
+              {s.icon}
+              {hasTroops && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    bottom: 2,
+                    right: 3,
+                    fontSize: 11,
+                    fontWeight: 800,
+                    color: '#fff',
+                    textShadow: '0 1px 3px #000, 0 0 4px #000',
+                    lineHeight: 1,
+                  }}
+                >
+                  {cnt}
+                </span>
+              )}
+            </button>
+          );
+        })}
 
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_cities_player_unique ON cities(player_id);
-    `);
-    try {
-      const allCities = await pool.query('SELECT id FROM cities');
-      for (const c of allCities.rows) {
-        await recomputeStorageLimit(c.id);
-      }
-    } catch (e) { console.error('storage migration:', e); }
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginLeft: 2 }}>
+          <button
+            onClick={() => setNotice('Убежище — раздел скоро появится в игре.')}
+            title="Убежище"
+            style={{
+              width: 28,
+              height: 30,
+              borderRadius: 6,
+              border: '1.5px solid #c9a227',
+              background: 'linear-gradient(180deg, #4a2a1a, #1e0e06)',
+              color: '#ffe07a',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 14,
+              padding: 0,
+            }}
+          >
+            🛡
+          </button>
+          <button
+            onClick={() => setNotice('Подмога — раздел скоро появится в игре.')}
+            title="Подмога"
+            style={{
+              width: 28,
+              height: 30,
+              borderRadius: 6,
+              border: '1.5px solid #c9a227',
+              background: 'linear-gradient(180deg, #4a2a1a, #1e0e06)',
+              color: '#ffe07a',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 13,
+              padding: 0,
+            }}
+          >
+            🤝
+          </button>
+        </div>
+      </div>
 
-    try {
-      await pool.query(`CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMP DEFAULT NOW())`);
-      const m = await pool.query("SELECT 1 FROM schema_migrations WHERE name = 'alchemist_scientists_v1'");
-      if (m.rows.length === 0) {
-        await pool.query("UPDATE buildings SET scientists = 15 * level WHERE type = 'alchemist' AND (scientists IS NULL OR scientists = 0)");
-        await pool.query("INSERT INTO schema_migrations (name) VALUES ('alchemist_scientists_v1')");
-      }
-
-      const m2 = await pool.query("SELECT 1 FROM schema_migrations WHERE name = 'sawmill_workers_v1'");
-      if (m2.rows.length === 0) {
-        await pool.query("UPDATE buildings SET workers = 10 * level WHERE type = 'sawmill' AND (workers IS NULL OR workers = 0)");
-        await pool.query("INSERT INTO schema_migrations (name) VALUES ('sawmill_workers_v1')");
-      }
-
-      const m3 = await pool.query("SELECT 1 FROM schema_migrations WHERE name = 'quarry_workers_v1'");
-      if (m3.rows.length === 0) {
-        await pool.query("UPDATE buildings SET workers = 10 * level WHERE type = 'quarry' AND (workers IS NULL OR workers = 0)");
-        await pool.query("INSERT INTO schema_migrations (name) VALUES ('quarry_workers_v1')");
-      }
-
-      const m4 = await pool.query("SELECT 1 FROM schema_migrations WHERE name = 'goldmine_workers_v1'");
-      if (m4.rows.length === 0) {
-        await pool.query("UPDATE buildings SET workers = 10 * level WHERE type = 'goldmine' AND (workers IS NULL OR workers = 0)");
-        await pool.query("INSERT INTO schema_migrations (name) VALUES ('goldmine_workers_v1')");
-      }
-
-      const m5 = await pool.query("SELECT 1 FROM schema_migrations WHERE name = 'farm_workers_v1'");
-      if (m5.rows.length === 0) {
-        await pool.query("UPDATE buildings SET workers = 10 * level WHERE type = 'farm' AND (workers IS NULL OR workers = 0)");
-        await pool.query("INSERT INTO schema_migrations (name) VALUES ('farm_workers_v1')");
-      }
-
-      const m6 = await pool.query("SELECT 1 FROM schema_migrations WHERE name = 'steelmine_workers_v1'");
-      if (m6.rows.length === 0) {
-        await pool.query("UPDATE buildings SET workers = 10 * level WHERE type = 'steelmine' AND (workers IS NULL OR workers = 0)");
-        await pool.query("INSERT INTO schema_migrations (name) VALUES ('steelmine_workers_v1')");
-      }
-    } catch (e) { console.error('migration:', e); }
-
-    console.log('База данных инициализирована');
-  } catch (err) {
-    console.error('Ошибка инициализации БД:', err);
-  }
+      {notice && createPortal(
+        <div
+          onClick={() => setNotice(null)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 999999,
+            background: 'rgba(0,0,0,0.7)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(360px, 92vw)',
+              background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+              border: '2px solid #c9a227',
+              borderRadius: 12,
+              padding: '16px 18px',
+              color: '#f0e6d2',
+              fontFamily: 'Georgia, serif',
+              textAlign: 'center',
+              boxShadow: '0 12px 40px rgba(0,0,0,0.9)',
+              display: 'flex', flexDirection: 'column', gap: 12,
+            }}
+          >
+            <div style={{ fontSize: 15, color: '#ffe07a', fontWeight: 700 }}>Армия</div>
+            <div style={{ fontSize: 13, color: '#d8c8a8' }}>{notice}</div>
+            <button
+              onClick={() => setNotice(null)}
+              style={{
+                alignSelf: 'center',
+                padding: '7px 26px',
+                background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+                color: '#1a1410',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              ОК
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
 }
 
-// ============ АУТЕНТИФИКАЦИЯ ============
-function authenticateToken(req, res, next) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-  if (!token) return res.status(401).json({ error: 'Нет токена' });
-  jwt.verify(token, JWT_SECRET, (err, user) => {
-    if (err) return res.status(403).json({ error: 'Неверный токен' });
-    req.user = user;
-    next();
+type HotspotKey =
+  | 'hero'
+  | 'servants' | 'warrior' | 'cavalry' | 'sky' | 'archer' | 'monk'
+  | 'shelter' | 'help'
+  | 'grid' | 'cup' | 'mail' | 'scroll' | 'shop' | 'flask' | 'map' | 'gear' | 'exit';
+
+type HotspotBox = { left: number; top: number; width: number; height: number };
+
+const DEFAULT_HOTSPOTS: Record<HotspotKey, HotspotBox> = {
+  hero:     { left: 10.4, top: 21,   width: 11.9, height: 38 },
+  servants: { left: 23.3, top: 23.5, width: 10.5, height: 35.5 },
+  warrior:  { left: 34.3, top: 23.5, width: 9.5,  height: 36 },
+  cavalry:  { left: 44.4, top: 23,   width: 11.0, height: 36.5 },
+  sky:      { left: 56.0, top: 23,   width: 11.0, height: 37 },
+  archer:   { left: 67.6, top: 23.5, width: 10.5, height: 35.5 },
+  monk:     { left: 78.7, top: 23,   width: 10.5, height: 36 },
+  shelter:  { left: 90.2, top: 28,   width: 5.6,  height: 14 },
+  help:     { left: 90.2, top: 45,   width: 5.6,  height: 14.5 },
+  grid:     { left: 10.3, top: 65,   width: 5.8,  height: 15 },
+  cup:      { left: 17.0, top: 65.5, width: 6.2,  height: 14.5 },
+  mail:     { left: 28.7, top: 65.5, width: 7.0,  height: 16 },
+  scroll:   { left: 36.6, top: 65.5, width: 7.0,  height: 16 },
+  shop:     { left: 45.0, top: 65,   width: 7.5,  height: 17 },
+  flask:    { left: 53.4, top: 65,   width: 7.0,  height: 17 },
+  map:      { left: 61.3, top: 65,   width: 10.0, height: 17 },
+  gear:     { left: 77.7, top: 65,   width: 5.3,  height: 15 },
+  exit:     { left: 84.1, top: 66,   width: 5.8,  height: 14.5 },
+};
+
+const HOTSPOT_LABELS: Record<HotspotKey, string> = {
+  hero: 'Герой',
+  servants: 'Служитель',
+  warrior: 'Пехота',
+  cavalry: 'Всадник',
+  sky: 'Летающий',
+  archer: 'Стрелок',
+  monk: 'Монах',
+  shelter: 'Убежище',
+  help: 'Подмога',
+  grid: 'Редактор сетки',
+  cup: 'Рейтинг',
+  mail: 'Сообщения',
+  scroll: 'Миссии',
+  shop: 'Магазин',
+  flask: 'Наука',
+  map: 'Карта',
+  gear: 'Редакторы',
+  exit: 'Выход',
+};
+
+function GraphicBottomPanel({
+  army, view, setView, isAdmin, onLogout,
+  thEditorMode, setThEditorMode,
+  gridEditorMode, setGridEditorMode,
+  tileMode, setTileMode,
+  wallEditorMode, setWallEditorMode,
+  now, selectedRegion, setSelectedRegion, ownRegion,
+  shelterOpen, setShelterOpen, token, refreshAll,
+}: any) {
+  const [notice, setNotice] = useState<string | null>(null);
+    const [editorsOpen, setEditorsOpen] = useState(false);
+  const [unitHover, setUnitHover] = useState<{ type: UnitKey; x: number; y: number } | null>(null);
+
+  const [panelEditMode, setPanelEditMode] = useState(false);
+  const [panelSelected, setPanelSelected] = useState<HotspotKey | null>(null);
+  const [panelShowSettings, setPanelShowSettings] = useState(false);
+  const [panelHotspots, setPanelHotspots] = useState<Record<HotspotKey, HotspotBox>>(() => {
+    try {
+      const raw = localStorage.getItem('panelHotspotsEdit_v2');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return { ...DEFAULT_HOTSPOTS, ...parsed };
+      }
+    } catch {}
+    return DEFAULT_HOTSPOTS;
   });
-}
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const [panelDrag, setPanelDrag] = useState<{ key: HotspotKey; startX: number; startY: number; origLeft: number; origTop: number } | null>(null);
 
-function isAdmin(req, res, next) {
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Только для админа' });
-  next();
-}
+  const [shelterStep, setShelterStep] = useState<number | 'all'>(1000);
+    const [shelterBusy] = useState<string | null>(null);
+  
+  const [shelterErr, setShelterErr] = useState('');
+  const shelterSteps: (number | 'all')[] = [1, 10, 100, 1000, 10000, 100000, 'all'];
+  const nextShelterStep = () => {
+    const idx = shelterSteps.indexOf(shelterStep);
+    setShelterStep(shelterSteps[(idx + 1) % shelterSteps.length]);
+  };
 
-// ============ РЕГИСТРАЦИЯ ============
-app.post('/api/register', async (req, res) => {
-  try {
-    const { username, password, email, race } = req.body;
-    if (!username || !password) return res.status(400).json({ error: 'Введите имя и пароль' });
-    if (!email || !email.includes('@')) return res.status(400).json({ error: 'Введите корректный email' });
+  useEffect(() => {
+    try { localStorage.setItem('panelHotspotsEdit_v2', JSON.stringify(panelHotspots)); } catch {}
+  }, [panelHotspots]);
 
-    const existing = await pool.query('SELECT id FROM players WHERE username = $1', [username]);
-    if (existing.rows.length > 0) return res.status(400).json({ error: 'Имя уже занято' });
+  useEffect(() => {
+    if (!panelDrag) return;
+    const onMove = (e: MouseEvent) => {
+      const el = panelRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const dxPct = ((e.clientX - panelDrag.startX) / rect.width) * 100;
+      const dyPct = ((e.clientY - panelDrag.startY) / rect.height) * 100;
+      setPanelHotspots(prev => ({
+        ...prev,
+        [panelDrag.key]: {
+          ...prev[panelDrag.key],
+          left: Math.round((panelDrag.origLeft + dxPct) * 10) / 10,
+          top: Math.round((panelDrag.origTop + dyPct) * 10) / 10,
+        },
+      }));
+    };
+    const onUp = () => setPanelDrag(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [panelDrag]);
 
-    const existingEmail = await pool.query('SELECT id FROM players WHERE email = $1', [email]);
-    if (existingEmail.rows.length > 0) return res.status(400).json({ error: 'Email уже используется' });
+      const [armyOverride, setArmyOverride] = useState<Record<string, { count: number; shelter_count: number }>>({});
+  const [armyPending, setArmyPending] = useState(0);
+  const armyPendingRef = useRef(0);
 
-    const hash = await bcrypt.hash(password, 10);
+  useEffect(() => {
+    armyPendingRef.current = armyPending;
+  }, [armyPending]);
 
-    const countRes = await pool.query('SELECT COUNT(*) FROM players');
-    const isFirst = parseInt(countRes.rows[0].count) === 0;
-    const role = isFirst ? 'admin' : 'player';
-
-    const raceValue = race || null;
-
-    const playerRes = await pool.query(
-      'INSERT INTO players (username, email, password_hash, role, race, crystals) VALUES ($1, $2, $3, $4, $5, 0) RETURNING id, username, email, role, race, crystals',
-      [username, email, hash, role, raceValue]
-    );
-    const player = playerRes.rows[0];
-
-    const cityRes = await pool.query(
-      `INSERT INTO cities (player_id, name, x, y) VALUES ($1, $2, $3, $4) RETURNING id, name, level, gold, wood, stone, food, science, population, max_population, storage_limit, x, y`,
-      [player.id, `Город ${username}`, 5, 5]
-    );
-    const city = cityRes.rows[0];
-
-    await pool.query(
-      'INSERT INTO buildings (city_id, type, level, grid_x, grid_y) VALUES ($1, $2, $3, $4, $5)',
-      [city.id, 'townhall', 1, 2, 2]
-    );
-
-    for (const unit of ['warrior', 'archer', 'cavalry']) {
-      await pool.query('INSERT INTO armies (city_id, unit_type, count) VALUES ($1, $2, 0)', [city.id, unit]);
+  useEffect(() => {
+    if (armyPending === 0 && Object.keys(armyOverride).length > 0) {
+      refreshAll().then(() => {
+        if (armyPendingRef.current === 0) {
+          setArmyOverride({});
+        }
+      });
     }
+  }, [armyPending]);
+  const getRow = (type: string) => army?.find((a: any) => (a.unit_type as string) === type);
+  const getCount = (type: string) => {
+    if (armyOverride[type]) return armyOverride[type].count;
+    const r = getRow(type); return r ? r.count : 0;
+  };
+  const getShelter = (type: string) => {
+    if (armyOverride[type]) return armyOverride[type].shelter_count;
+    const r = getRow(type); return r ? (r.shelter_count || 0) : 0;
+  };
+      const moveShelter = async (unitType: UnitKey, direction: 'to_shelter' | 'to_city') => {
+    if (!token) return;
+    const available = direction === 'to_shelter' ? getCount(unitType) : getShelter(unitType);
+    if (available <= 0) return;
+    const amt = shelterStep === 'all' ? available : Math.min(Number(shelterStep), available);
+    if (amt <= 0) return;
 
-    await pool.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)', [player.id, `Добро пожаловать, ${username}!`]);
+    const curCount = getCount(unitType);
+    const curShelter = getShelter(unitType);
+    setArmyOverride(prev => ({
+      ...prev,
+      [unitType]: {
+        count: direction === 'to_shelter' ? curCount - amt : curCount + amt,
+        shelter_count: direction === 'to_shelter' ? curShelter + amt : curShelter - amt,
+      },
+    }));
 
-    const token = jwt.sign({ id: player.id, username: player.username, role: player.role }, JWT_SECRET);
-    res.json({ token, player, city });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Ошибка регистрации' });
-  }
-});
+    setShelterErr('');
+    setArmyPending(p => p + 1);
+    try {
+      await api('/api/shelter/move', 'POST', { unitType, amount: amt, direction }, token);
+    } catch (e: any) {
+      setShelterErr(e.message || 'Ошибка');
+      setArmyOverride(prev => {
+        const c = { ...prev };
+        delete c[unitType];
+        return c;
+      });
+    }
+    setArmyPending(p => Math.max(0, p - 1));
+  };
 
-// ============ ВХОД ============
-app.post('/api/login', async (req, res) => {
-  try {
-    const { username, password } = req.body;
-    const playerRes = await pool.query('SELECT * FROM players WHERE username = $1', [username]);
-    if (playerRes.rows.length === 0) return res.status(400).json({ error: 'Неверное имя или пароль' });
+      const moveShelterAll = async (direction: 'to_shelter' | 'to_city') => {
+    if (!token) return;
+    const toMove: { type: UnitKey; amount: number }[] = [];
+    const deltas: Record<string, { count: number; shelter_count: number }> = {};
+    for (const u of unitSlots) {
+      const available = direction === 'to_shelter' ? getCount(u.type) : getShelter(u.type);
+      if (available > 0) {
+        const curCount = getCount(u.type);
+        const curShelter = getShelter(u.type);
+        toMove.push({ type: u.type, amount: available });
+        deltas[u.type] = {
+          count: direction === 'to_shelter' ? curCount - available : curCount + available,
+          shelter_count: direction === 'to_shelter' ? curShelter + available : curShelter - available,
+        };
+      }
+    }
+    if (toMove.length === 0) return;
 
-    const player = playerRes.rows[0];
-    const valid = await bcrypt.compare(password, player.password_hash);
-    if (!valid) return res.status(400).json({ error: 'Неверное имя или пароль' });
+    setArmyOverride(prev => ({ ...prev, ...deltas }));
 
-    const cityRes = await pool.query('SELECT * FROM cities WHERE player_id = $1 ORDER BY id ASC LIMIT 1', [player.id]);
-    const city = cityRes.rows[0];
+    setShelterErr('');
+    setArmyPending(p => p + 1);
+    try {
+      for (const tm of toMove) {
+        await api('/api/shelter/move', 'POST', { unitType: tm.type, amount: tm.amount, direction }, token);
+      }
+    } catch (e: any) {
+      setShelterErr(e.message || 'Ошибка');
+      setArmyOverride(prev => {
+        const c = { ...prev };
+        for (const u of unitSlots) delete c[u.type];
+        return c;
+      });
+    }
+    setArmyPending(p => Math.max(0, p - 1));
+  };
 
-    const token = jwt.sign({ id: player.id, username: player.username, role: player.role }, JWT_SECRET);
-    res.json({ token, player: { id: player.id, username: player.username, email: player.email, role: player.role, race: player.race, crystals: player.crystals }, city });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Ошибка входа' });
-  }
-});
-
-// ============ ВОССТАНОВЛЕНИЕ ПАРОЛЯ (заглушка) ============
-app.post('/api/forgot-password', async (req, res) => {
-  try {
-    const { email } = req.body;
-    if (!email) return res.status(400).json({ error: 'Введите email' });
-    const playerRes = await pool.query('SELECT id, username FROM players WHERE email = $1', [email]);
-    if (playerRes.rows.length === 0) return res.status(400).json({ error: 'Email не найден' });
-    res.json({ success: true, message: 'Письмо отправлено (заглушка)' });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Ошибка восстановления' });
-  }
-});
-
-// ============ ПОЛУЧИТЬ СОСТОЯНИЕ ============
-app.get('/api/state', authenticateToken, async (req, res) => {
-  try {
-    const playerRes = await pool.query('SELECT id, username, email, role, race, crystals FROM players WHERE id = $1', [req.user.id]);
-    const cityRes = await pool.query('SELECT * FROM cities WHERE player_id = $1 ORDER BY id ASC LIMIT 1', [req.user.id]);
-    const city = cityRes.rows[0];
-
-        const buildingsRes = await pool.query(
-      `SELECT id, city_id, type, level, grid_x, grid_y,
-              build_started_at AT TIME ZONE 'UTC' AS build_started_at,
-              build_ends_at AT TIME ZONE 'UTC' AS build_ends_at,
-              build_builders, build_needed, trained_count, scientists,
-              resurrect_ends_at AT TIME ZONE 'UTC' AS resurrect_ends_at,
-              resurrect_units, workers
-       FROM buildings
-       WHERE city_id IN (SELECT id FROM cities WHERE player_id = $1)
-       ORDER BY id`,
-      [req.user.id]
+    const Hotspot = ({ hkey, onClick, title, children, active, onMouseEnter, onMouseLeave }: any) => {
+    const [hov, setHov] = useState(false);
+    const box = panelHotspots[hkey as HotspotKey] || { left: 0, top: 0, width: 0, height: 0 };
+    const isSelected = panelEditMode && panelSelected === hkey;
+    return (
+      <button
+        onClick={(e) => {
+          if (panelEditMode) { e.stopPropagation(); return; }
+          onClick && onClick();
+        }}
+        onMouseDown={(e) => {
+          if (!panelEditMode) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setPanelSelected(hkey);
+          setPanelDrag({ key: hkey, startX: e.clientX, startY: e.clientY, origLeft: box.left, origTop: box.top });
+        }}
+               onMouseEnter={(e) => { setHov(true); onMouseEnter && onMouseEnter(e); }}
+        onMouseLeave={(e) => { setHov(false); onMouseLeave && onMouseLeave(e); }}
+        title={title}
+        style={{
+          position: 'absolute',
+          left: `${box.left}%`,
+          top: `${box.top}%`,
+          width: `${box.width}%`,
+          height: `${box.height}%`,
+          backgroundColor: panelEditMode
+            ? (isSelected ? 'rgba(255,140,60,0.35)' : 'rgba(255,224,122,0.15)')
+            : (hov ? 'rgba(255,224,122,0.18)' : 'transparent'),
+          border: panelEditMode
+            ? (isSelected ? '2px solid #ff9a3c' : '1.5px dashed rgba(255,224,122,0.85)')
+            : (hov ? '1.5px solid rgba(255,224,122,0.75)' : '1px solid transparent'),
+          borderRadius: 6,
+          cursor: panelEditMode ? (panelDrag?.key === hkey ? 'grabbing' : 'grab') : 'pointer',
+          display: 'flex',
+          alignItems: 'flex-end',
+          justifyContent: 'center',
+          padding: 0,
+          boxShadow: active && !panelEditMode ? 'inset 0 0 16px rgba(126,200,227,0.65)' : 'none',
+          transition: panelEditMode ? 'none' : 'background 0.15s ease, border-color 0.15s ease',
+          zIndex: panelEditMode ? (isSelected ? 50 : 40) : 2,
+        }}
+      >
+        {panelEditMode && (
+          <span style={{
+            position: 'absolute',
+            top: '-18px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            background: isSelected ? '#ff9a3c' : 'rgba(20,14,8,0.95)',
+            color: isSelected ? '#1a1410' : '#ffe07a',
+            border: '1px solid #c9a227',
+            borderRadius: 4,
+            padding: '1px 5px',
+            fontSize: 10,
+            fontWeight: 700,
+            whiteSpace: 'nowrap',
+            pointerEvents: 'none',
+            zIndex: 100,
+          }}>
+            {title}
+          </span>
+        )}
+        {children}
+      </button>
     );
-    const armyRes = await pool.query(
-      'SELECT * FROM armies WHERE city_id IN (SELECT id FROM cities WHERE player_id = $1) ORDER BY id',
-      [req.user.id]
-    );
-    const logRes = await pool.query('SELECT * FROM event_log WHERE player_id = $1 ORDER BY created_at DESC LIMIT 30', [req.user.id]);
-    const mapRes = await pool.query('SELECT * FROM map_cells ORDER BY y, x');
-        const trainingRes = await pool.query(
-      `SELECT q.id, q.city_id, q.unit_type, q.count,
-              q.started_at AT TIME ZONE 'UTC' AS started_at,
-              q.ends_at AT TIME ZONE 'UTC' AS ends_at,
-              q.builders, q.needed, q.building_id
-       FROM training_queue q
-       WHERE q.city_id IN (SELECT id FROM cities WHERE player_id = $1)
-       ORDER BY q.id`,
-      [req.user.id]
-    );
+  };
 
-    res.json({
-      player: playerRes.rows[0],
-      city,
-      buildings: buildingsRes.rows,
-      army: armyRes.rows,
-      log: logRes.rows,
-      map: mapRes.rows,
-      training: trainingRes.rows,
-      server_now: Date.now(),
+   const unitSlots: { hkey: HotspotKey; name: string; type: UnitKey; img: string }[] = [
+    { hkey: 'servants', name: 'Служитель', type: 'servants', img: unitServantsImg },
+    { hkey: 'warrior',  name: 'Пехота',    type: 'warrior',  img: unitWarriorImg },
+    { hkey: 'cavalry',  name: 'Всадник',   type: 'cavalry',  img: unitCavalryImg },
+    { hkey: 'sky',      name: 'Летающий',  type: 'sky',      img: unitSkyImg },
+    { hkey: 'archer',   name: 'Стрелок',   type: 'archer',   img: unitArcherImg },
+    { hkey: 'monk',     name: 'Монах',     type: 'monk',     img: unitMonkImg },
+  ];
+
+  const smallBtn: React.CSSProperties = {
+    padding: '5px 10px',
+    background: '#3a2a18',
+    color: '#ffe07a',
+    border: '1px solid #c9a227',
+    borderRadius: 6,
+    fontFamily: 'Georgia, serif',
+    fontWeight: 700,
+    fontSize: 12,
+    cursor: 'pointer',
+    minWidth: 34,
+  };
+
+  const adjustSelected = (dl: number, dt: number, dw: number, dh: number) => {
+    if (!panelSelected) return;
+    setPanelHotspots(prev => ({
+      ...prev,
+      [panelSelected]: {
+        left: Math.round((prev[panelSelected].left + dl) * 10) / 10,
+        top: Math.round((prev[panelSelected].top + dt) * 10) / 10,
+        width: Math.round((prev[panelSelected].width + dw) * 10) / 10,
+        height: Math.round((prev[panelSelected].height + dh) * 10) / 10,
+      },
+    }));
+  };
+
+  const heroBox = panelHotspots.hero;
+  const heroBgSizeX = 10000 / heroBox.width;
+  const heroBgSizeY = 10000 / heroBox.height;
+  const heroBgPosX = (heroBox.left / (100 - heroBox.width)) * 100;
+  const heroBgPosY = (heroBox.top / (100 - heroBox.height)) * 100;
+
+  return (
+    <>
+            {unitHover && createPortal(
+        <div style={{
+          position: 'fixed',
+          left: unitHover.x,
+          top: unitHover.y,
+          transform: 'translate(-50%, -100%)',
+          zIndex: 999999,
+          background: 'rgba(18,14,10,0.97)',
+          border: '2px solid #c9a227',
+          borderRadius: 8,
+          padding: '8px 12px',
+          color: '#f0e6d2',
+          fontFamily: 'Georgia, serif',
+          fontSize: 12,
+          pointerEvents: 'none',
+          boxShadow: '0 6px 16px rgba(0,0,0,0.9)',
+          minWidth: 130,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+            <img src={UNIT_ICONS[unitHover.type]} alt="" draggable={false} style={{ width: 24, height: 24, objectFit: 'contain' }} />
+            <span style={{ fontWeight: 700, color: '#ffe07a', fontSize: 14 }}>{UNIT_NAMES[unitHover.type].name}</span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+            <img src={icoAttack} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{UNIT_STATS[unitHover.type].attack}</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+            <img src={icoDefense} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{UNIT_STATS[unitHover.type].defense}</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+            <img src={icoHealth} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{UNIT_STATS[unitHover.type].health}</span>
+          </div>
+
+                    {(() => {
+            const info = UNIT_TARGETS[unitHover.type];
+            if (info.note) {
+              return (
+                <div style={{ borderTop: '1px solid #5c4522', paddingTop: 6, fontSize: 11, color: '#d8c8a8', lineHeight: 1.35 }}>
+                  {info.note}
+                </div>
+              );
+            }
+            return (
+              <div style={{ borderTop: '1px solid #5c4522', paddingTop: 6, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {info.beats.length > 0 && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <img src={icoAttack} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
+                    {info.beats.map(t => (
+                      <img key={t} src={UNIT_ICONS[t]} alt="" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
+                    ))}
+                  </div>
+                )}
+                {info.beatenBy.length > 0 && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <img src={icoDefense} alt="" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
+                    {info.beatenBy.map(t => (
+                      <img key={t} src={UNIT_ICONS[t]} alt="" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+        </div>,
+        document.body
+      )}
+      {/* Фон-подложка, скрывающая старую нижнюю панель */}
+      <div
+        style={{
+          position: 'fixed',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 'clamp(200px, 26vh, 290px)',
+          zIndex: 305,
+          background: 'linear-gradient(180deg, rgba(18,13,8,0) 0%, rgba(18,13,8,0.9) 30%, #120d08 100%)',
+          pointerEvents: 'none',
+        }}
+      />
+
+      {/* Кнопка Админ в рамке */}
+      {isAdmin && (
+        <button
+          onClick={() => setView('admin')}
+          title="Панель администратора"
+          style={{
+            position: 'fixed',
+            left: 12,
+            bottom: 2,
+            width: 'clamp(52px, 4.5vw, 66px)',
+            height: 'clamp(52px, 4.5vw, 66px)',
+            backgroundImage: `url(${frameAdminImg})`,
+            backgroundSize: '100% 100%',
+            backgroundRepeat: 'no-repeat',
+            backgroundColor: 'transparent',
+            border: 'none',
+            cursor: 'pointer',
+            padding: 0,
+            zIndex: 325,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            filter: view === 'admin' ? 'drop-shadow(0 0 10px #ffe07a)' : 'drop-shadow(0 3px 6px rgba(0,0,0,0.8))',
+          }}
+        >
+          <img
+            src={iconBtnAdmin}
+            alt="Админ"
+            draggable={false}
+            style={{
+              width: '52%',
+              height: '52%',
+              objectFit: 'contain',
+              pointerEvents: 'none',
+              marginTop: '5%',
+              filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.9))',
+            }}
+          />
+        </button>
+      )}
+
+            {/* Кнопка полного экрана в правом нижнем углу */}
+      <button
+        onClick={() => {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+          } else {
+            document.exitFullscreen?.().catch(() => {});
+          }
+        }}
+        title="Полный экран"
+        style={{
+          position: 'fixed',
+          right: 12,
+          bottom: 2,
+          width: 'clamp(52px, 4.5vw, 66px)',
+          height: 'clamp(52px, 4.5vw, 66px)',
+          backgroundImage: `url(${frameFullscreenImg})`,
+          backgroundSize: '100% 100%',
+          backgroundRepeat: 'no-repeat',
+          backgroundColor: 'transparent',
+          border: 'none',
+          cursor: 'pointer',
+          padding: 0,
+          zIndex: 325,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.8))',
+        }}
+      >
+        <img
+          src={iconFullscreenImg}
+          alt="Полный экран"
+          draggable={false}
+          style={{
+            width: '56%',
+            height: '56%',
+            objectFit: 'contain',
+            pointerEvents: 'none',
+            marginTop: '6%',
+          }}
+        />
+      </button>
+
+      {/* Часы в рамке */}
+      <div
+        title="Время сервера"
+        style={{
+          position: 'fixed',
+          left: isAdmin ? 'clamp(72px, 5.6vw, 88px)' : 12,
+          bottom: 4,
+          width: 'clamp(170px, 14vw, 230px)',
+          aspectRatio: '2048 / 468',
+          backgroundImage: `url(${frameClockImg})`,
+          backgroundSize: '100% 100%',
+          backgroundRepeat: 'no-repeat',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 325,
+          pointerEvents: 'none',
+        }}
+      >
+        <span
+          style={{
+            color: '#fff6cc',
+            fontFamily: 'Georgia, serif',
+            fontWeight: 800,
+            fontSize: 'clamp(12px, 1.05vw, 15px)',
+            textShadow: '0 2px 4px rgba(0,0,0,0.95)',
+            letterSpacing: '0.03em',
+            marginTop: '-2%',
+          }}
+        >
+          {formatClock(now)}
+        </span>
+      </div>
+
+      {/* Сама панель */}
+      <div
+        ref={panelRef}
+        style={{
+          position: 'fixed',
+          bottom: -38,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          width: 'min(56vw, 780px)',
+          aspectRatio: '2048 / 653',
+          zIndex: 320,
+          backgroundImage: `url(${panelMainGrayImg})`,
+          backgroundSize: '100% 100%',
+          backgroundRepeat: 'no-repeat',
+          filter: 'drop-shadow(0 6px 18px rgba(0,0,0,0.85))',
+          fontFamily: 'Georgia, serif',
+        }}
+      >
+        {/* 1. Герой (Король) */}
+        <Hotspot
+          hkey="hero"
+          title="Герой"
+          onClick={() => setNotice('Герой — раздел скоро появится в игре.')}
+        />
+
+                {/* 2–7. Войска */}
+        {unitSlots.map((u) => {
+          const cnt = getCount(u.type);
+          return (
+            <Hotspot
+              key={u.hkey}
+              hkey={u.hkey}
+              title={`${u.name} (${cnt})`}
+              onClick={() => setNotice(`${u.name}: ${cnt} чел.`)}
+              onMouseEnter={(e: any) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setUnitHover({ type: u.type, x: rect.left + rect.width / 2, y: rect.top - 8 });
+              }}
+              onMouseLeave={() => setUnitHover(null)}
+            >
+              {cnt > 0 && (
+                <>
+                  <img
+                    src={u.img}
+                    alt={u.name}
+                    draggable={false}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      borderRadius: 4,
+                      pointerEvents: 'none',
+                      zIndex: 1,
+                    }}
+                  />
+                  <span
+                    style={{
+                      position: 'absolute',
+                      bottom: '4%',
+                      left: 0,
+                      right: 0,
+                      textAlign: 'center',
+                      fontSize: 'clamp(11px, 1.15vw, 18px)',
+                      fontWeight: 900,
+                      color: '#fff',
+                      textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000',
+                      lineHeight: 1,
+                      pointerEvents: 'none',
+                      zIndex: 2,
+                    }}
+                  >
+                    {cnt}
+                  </span>
+                </>
+              )}
+            </Hotspot>
+          );
+        })}
+
+        {/* 8. Домик — Убежище */}
+        <Hotspot
+          hkey="shelter"
+          title="Убежище"
+          onClick={() => setShelterOpen && setShelterOpen(!shelterOpen)}
+        />
+
+        {/* 9. Рукопожатие — Подмога */}
+        <Hotspot
+          hkey="help"
+          title="Подмога"
+          onClick={() => setNotice('Подмога — раздел скоро появится в игре.')}
+        />
+
+                {/* 10. Сетка — Редактор сетки (только админ) */}
+        {isAdmin && (
+          <Hotspot
+            hkey="grid"
+            title="Редактор сетки"
+            active={gridEditorMode}
+            onClick={() => {
+              setGridEditorMode(!gridEditorMode);
+              setThEditorMode(false);
+              setTileMode(false);
+            }}
+          />
+        )}
+
+        {/* 11. Кубок — Рейтинг */}
+        <Hotspot
+          hkey="cup"
+          title="Рейтинг и достижения"
+          onClick={() => setNotice('Рейтинг и достижения — скоро.')}
+        />
+
+        {/* 12. Конверт — Сообщения */}
+        <Hotspot
+          hkey="mail"
+          title="Сообщения"
+          onClick={() => setNotice('Сообщения — скоро.')}
+        />
+
+        {/* 13. Свиток — Миссии */}
+        <Hotspot
+          hkey="scroll"
+          title="Миссии"
+          onClick={() => setNotice('Миссии — скоро.')}
+        />
+
+        {/* 14. Лавка — Магазин */}
+        <Hotspot
+          hkey="shop"
+          title="Магазин"
+          onClick={() => setNotice('Магазин — скоро.')}
+        />
+
+        {/* 15. Колба — Наука */}
+        <Hotspot
+          hkey="flask"
+          title="Наука"
+          onClick={() => setNotice('Наука — скоро.')}
+        />
+
+        {/* 16. Карта — Карта мира / В город */}
+        <Hotspot
+          hkey="map"
+          title={view === 'map' ? 'В город' : 'Карта мира'}
+          active={view === 'map'}
+          onClick={() => setView(view === 'map' ? 'city' : 'map')}
+        />
+
+                {/* 17. Шестерёнка — Редакторы (только админ) */}
+        {isAdmin && (
+          <Hotspot
+            hkey="gear"
+            title="Редакторы / Настройки"
+            active={thEditorMode || gridEditorMode || tileMode}
+            onClick={() => setEditorsOpen(true)}
+          />
+        )}
+
+        {/* 18. Выход */}
+        <Hotspot
+          hkey="exit"
+          title="Выйти из игры"
+          onClick={onLogout}
+        />
+
+        {/* Верхний ряд (убежище) — появляется над панелью */}
+        {shelterOpen && (
+          <div style={{
+            position: 'absolute',
+            bottom: '100%',
+            left: 0,
+            width: '100%',
+            height: 180,
+            pointerEvents: 'none',
+          }}>
+            {/* Кнопка шага */}
+            <button
+              onClick={nextShelterStep}
+              title="Шаг перемещения"
+              style={{
+                position: 'absolute',
+                left: '2%',
+                bottom: 70,
+                width: 64,
+                height: 36,
+                background: 'linear-gradient(180deg, #ffe98a, #c9972b)',
+                color: '#1a1410',
+                border: '2px solid #ffe9a0',
+                borderRadius: 8,
+                fontWeight: 800,
+                fontSize: 13,
+                cursor: 'pointer',
+                fontFamily: 'Georgia, serif',
+                pointerEvents: 'auto',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.7)',
+              }}
+            >
+              {shelterStep === 'all' ? 'Все' : shelterStep}
+            </button>
+
+            {/* Герой (крупнее юнитов) */}
+            <div style={{
+              position: 'absolute',
+              left: `${heroBox.left}%`,
+              bottom: 70,
+              width: `${heroBox.width}%`,
+              height: 100,
+              borderRadius: 8,
+              border: '2px solid #dfe3e7',
+              background: 'radial-gradient(circle at 50% 30%, #4a525c 0%, #1a1e24 75%, #0a0c0f 100%)',
+              boxShadow: 'inset 0 0 0 1px #2a2e34, inset 0 0 12px rgba(0,0,0,0.9), 0 3px 8px rgba(0,0,0,0.75)',
+              overflow: 'hidden',
+              pointerEvents: 'auto',
+            }}>
+              <div style={{
+                position: 'absolute',
+                inset: 0,
+                backgroundImage: `url(${panelMainGrayImg})`,
+                backgroundSize: `${heroBgSizeX}% ${heroBgSizeY}%`,
+                backgroundPosition: `${heroBgPosX}% ${heroBgPosY}%`,
+                backgroundRepeat: 'no-repeat',
+                pointerEvents: 'none',
+              }} />
+            </div>
+
+            {/* Юниты (убежище) */}
+            {unitSlots.map((u) => {
+              const box = panelHotspots[u.hkey];
+              const cnt = getShelter(u.type);
+              return (
+                <div key={u.hkey} style={{
+                  position: 'absolute',
+                  left: `${box.left}%`,
+                  bottom: 70,
+                  width: `${box.width}%`,
+                  height: 80,
+                  borderRadius: 8,
+                  border: '2px solid #e6c35c',
+                  background: 'linear-gradient(180deg, #16305a 0%, #081428 100%)',
+                  boxShadow: 'inset 0 0 0 1px #6b4f14, inset 0 0 12px rgba(0,0,0,0.9), 0 3px 8px rgba(0,0,0,0.75)',
+                  overflow: 'hidden',
+                  pointerEvents: 'auto',
+                }}>
+                  <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: cnt > 0 ? 1 : 0.4, filter: cnt > 0 ? 'none' : 'grayscale(1)' }} />
+                  {cnt > 0 && (
+                    <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
+                  )}
+                </div>
+              );
+            })}
+
+            {/* Стрелки под каждым юнитом */}
+            {unitSlots.map((u) => {
+              const box = panelHotspots[u.hkey];
+              return (
+                <div key={u.hkey} style={{
+                  position: 'absolute',
+                  left: `${box.left}%`,
+                  bottom: 0,
+                  width: `${box.width}%`,
+                  height: 56,
+                  display: 'flex',
+                  gap: 4,
+                  pointerEvents: 'auto',
+                }}>
+                                    <button
+                    onClick={() => moveShelter(u.type, 'to_shelter')}
+                    disabled={getCount(u.type) <= 0 || shelterBusy !== null}
+                    title="Убрать в убежище"
+                    style={{
+                      flex: 1,
+                      background: getCount(u.type) > 0 && shelterBusy === null
+                        ? 'linear-gradient(180deg, #ffe98a 0%, #d8a62a 45%, #8a6400 100%)'
+                        : 'linear-gradient(180deg, #2a2418 0%, #141008 100%)',
+                      border: '2px solid #c9a227',
+                      borderRadius: 8,
+                      cursor: getCount(u.type) > 0 && shelterBusy === null ? 'pointer' : 'not-allowed',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: 0,
+                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.75)',
+                      opacity: getCount(u.type) > 0 && shelterBusy === null ? 1 : 0.4,
+                    }}
+                  >
+                    <div style={{
+                      width: 0,
+                      height: 0,
+                      borderLeft: '14px solid transparent',
+                      borderRight: '14px solid transparent',
+                      borderBottom: `22px solid ${getCount(u.type) > 0 && shelterBusy === null ? '#2a1a00' : '#5a4a2a'}`,
+                    }} />
+                  </button>
+                  <button
+                    onClick={() => moveShelter(u.type, 'to_city')}
+                    disabled={getShelter(u.type) <= 0 || shelterBusy !== null}
+                    title="Вернуть в город"
+                    style={{
+                      flex: 1,
+                      background: getShelter(u.type) > 0 && shelterBusy === null
+                        ? 'linear-gradient(180deg, #a8e0b0 0%, #4a8a5a 100%)'
+                        : 'linear-gradient(180deg, #2a2418 0%, #141008 100%)',
+                      border: '2px solid #c9a227',
+                      borderRadius: 8,
+                      cursor: getShelter(u.type) > 0 && shelterBusy === null ? 'pointer' : 'not-allowed',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: 0,
+                      boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45), 0 3px 8px rgba(0,0,0,0.75)',
+                      opacity: getShelter(u.type) > 0 && shelterBusy === null ? 1 : 0.4,
+                    }}
+                  >
+                    <div style={{
+                      width: 0,
+                      height: 0,
+                      borderLeft: '14px solid transparent',
+                      borderRight: '14px solid transparent',
+                      borderTop: `22px solid ${getShelter(u.type) > 0 && shelterBusy === null ? '#1a3a1a' : '#5a4a2a'}`,
+                    }} />
+                  </button>
+                </div>
+              );
+            })}
+
+            {/* Кнопки "Все" справа */}
+            <div style={{
+              position: 'absolute',
+              right: '2%',
+              bottom: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+              pointerEvents: 'auto',
+            }}>
+                            <button
+                onClick={() => moveShelterAll('to_shelter')}
+                disabled={shelterBusy !== null}
+                title="Убрать всю армию в убежище"
+                style={{
+                  padding: '6px 10px',
+                  background: 'linear-gradient(180deg, #ffe98a, #c9972b)',
+                  color: '#1a1410',
+                  border: '2px solid #ffe9a0',
+                  borderRadius: 8,
+                  fontWeight: 800,
+                  fontSize: 12,
+                  cursor: shelterBusy === null ? 'pointer' : 'not-allowed',
+                  fontFamily: 'Georgia, serif',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.7)',
+                }}
+              >
+                ▲ Все
+              </button>
+              <button
+                onClick={() => moveShelterAll('to_city')}
+                disabled={shelterBusy !== null}
+                title="Вернуть всю армию в город"
+                style={{
+                  padding: '6px 10px',
+                  background: 'linear-gradient(180deg, #a8e0b0, #4a8a5a)',
+                  color: '#1a1410',
+                  border: '2px solid #a8e0b0',
+                  borderRadius: 8,
+                  fontWeight: 800,
+                  fontSize: 12,
+                  cursor: shelterBusy === null ? 'pointer' : 'not-allowed',
+                  fontFamily: 'Georgia, serif',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.7)',
+                }}
+              >
+                ▼ Все
+              </button>
+            </div>
+
+            {shelterErr && (
+              <div style={{
+                position: 'absolute',
+                bottom: 60,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                background: 'rgba(184,74,58,0.9)',
+                border: '1px solid #ffb0a0',
+                borderRadius: 6,
+                padding: '4px 10px',
+                fontSize: 12,
+                color: '#fff',
+                fontFamily: 'Georgia, serif',
+                whiteSpace: 'nowrap',
+                pointerEvents: 'none',
+              }}>
+                {shelterErr}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Если открыта карта — кнопка возврата в город и мини-карта */}
+      {view === 'map' && (
+        <>
+          <button
+            onClick={() => setView('city')}
+            style={{
+              position: 'fixed',
+              top: 54,
+              left: 16,
+              zIndex: 325,
+              padding: '8px 16px',
+              background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+              color: '#1a1410',
+              border: '2px solid #ffe9a0',
+              borderRadius: 10,
+              fontFamily: 'Georgia, serif',
+              fontWeight: 800,
+              fontSize: 14,
+              cursor: 'pointer',
+              boxShadow: '0 4px 14px rgba(0,0,0,0.7)',
+            }}
+          >
+            🏰 В город
+          </button>
+
+          <div
+            style={{
+              position: 'fixed',
+              left: 16,
+              bottom: 270,
+              zIndex: 320,
+              background: 'rgba(20,14,8,0.9)',
+              border: '2px solid #c9a227',
+              borderRadius: 10,
+              padding: 8,
+              boxShadow: '0 6px 18px rgba(0,0,0,0.8)',
+            }}
+          >
+            <MiniMap
+              selectedRegion={selectedRegion}
+              ownRegion={ownRegion}
+              onPick={(idx: number) => setSelectedRegion(idx)}
+              cellSize={26}
+            />
+          </div>
+        </>
+      )}
+
+      {/* Меню редакторов */}
+      {editorsOpen && createPortal(
+        <div
+          onClick={() => setEditorsOpen(false)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 999999,
+            background: 'rgba(0,0,0,0.72)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(340px, 92vw)',
+              background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+              border: '2px solid #c9a227',
+              borderRadius: 12,
+              padding: '16px 18px',
+              color: '#f0e6d2',
+              fontFamily: 'Georgia, serif',
+              display: 'flex', flexDirection: 'column', gap: 10,
+              boxShadow: '0 12px 40px rgba(0,0,0,0.9)',
+            }}
+          >
+            <div style={{ fontSize: 16, color: '#ffe07a', fontWeight: 700, textAlign: 'center', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
+              ⚙ Редакторы и настройки
+            </div>
+
+            <button
+              onClick={() => {
+                setThEditorMode(!thEditorMode);
+                setGridEditorMode(false);
+                setTileMode(false);
+                setEditorsOpen(false);
+              }}
+              style={{
+                padding: '10px 14px',
+                background: thEditorMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#2a1d10',
+                color: thEditorMode ? '#1a1410' : '#ffe07a',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              🏰 Редактор ратуши {thEditorMode ? '✓' : ''}
+            </button>
+
+            <button
+              onClick={() => {
+                setGridEditorMode(!gridEditorMode);
+                setThEditorMode(false);
+                setTileMode(false);
+                setEditorsOpen(false);
+              }}
+              style={{
+                padding: '10px 14px',
+                background: gridEditorMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#2a1d10',
+                color: gridEditorMode ? '#1a1410' : '#ffe07a',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              ▦ Редактор сетки {gridEditorMode ? '✓' : ''}
+            </button>
+
+                        <button
+              onClick={() => {
+                setTileMode(!tileMode);
+                setThEditorMode(false);
+                setGridEditorMode(false);
+                setWallEditorMode(false);
+                setEditorsOpen(false);
+              }}
+              style={{
+                padding: '10px 14px',
+                background: tileMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#2a1d10',
+                color: tileMode ? '#1a1410' : '#ffe07a',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              ⬡ Разметка плитки {tileMode ? '✓' : ''}
+            </button>
+
+            <button
+              onClick={() => {
+                setWallEditorMode(!wallEditorMode);
+                setThEditorMode(false);
+                setGridEditorMode(false);
+                setTileMode(false);
+                setEditorsOpen(false);
+              }}
+              style={{
+                padding: '10px 14px',
+                background: wallEditorMode ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : '#2a1d10',
+                color: wallEditorMode ? '#1a1410' : '#ffe07a',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              🧱 Редактор стен {wallEditorMode ? '✓' : ''}
+            </button>
+
+            <button
+              onClick={() => {
+                setEditorsOpen(false);
+                setPanelEditMode(true);
+                setPanelSelected(null);
+              }}
+              style={{
+                padding: '10px 14px',
+                background: '#2a1d10',
+                color: '#ff9a3c',
+                border: '1px solid #ff9a3c',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              🎯 Двигать кнопки панели
+            </button>
+
+            <button
+              onClick={() => setEditorsOpen(false)}
+              style={{
+                marginTop: 4,
+                padding: '8px 0',
+                background: 'rgba(60,40,20,0.8)',
+                color: '#e8c547',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Закрыть
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Панель управления редактора кнопок */}
+      {panelEditMode && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 42,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 9990,
+            background: 'rgba(20,14,8,0.96)',
+            border: '2px solid #ff9a3c',
+            borderRadius: 12,
+            padding: '10px 14px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+            fontFamily: 'Georgia, serif',
+            color: '#ffe07a',
+            boxShadow: '0 8px 28px rgba(0,0,0,0.9)',
+            minWidth: 380,
+            maxWidth: '90vw',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+            <div style={{ fontWeight: 700, fontSize: 14 }}>🎯 Режим настройки кнопок</div>
+            <button
+              onClick={() => { setPanelEditMode(false); setPanelSelected(null); }}
+              style={{
+                padding: '4px 14px',
+                background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)',
+                color: '#0a1a10',
+                border: '1px solid #7ec8e3',
+                borderRadius: 6,
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: 'Georgia, serif',
+              }}
+            >
+              Готово
+            </button>
+          </div>
+
+          <div style={{ fontSize: 11, color: '#d8c8a8' }}>
+            Тащи рамки мышкой. Для точности выбери рамку и жми стрелки (шаг 0.5%).
+          </div>
+
+          {panelSelected ? (() => {
+            const box = panelHotspots[panelSelected];
+            return (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, flexWrap: 'wrap' }}>
+                  <span style={{ color: '#ff9a3c', fontWeight: 700 }}>Выбрано:</span>
+                  <span style={{ color: '#fff6cc' }}>{HOTSPOT_LABELS[panelSelected]}</span>
+                  <span style={{ color: '#a89878' }}>L {box.left} · T {box.top} · W {box.width} · H {box.height}</span>
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <button onClick={() => adjustSelected(0, -0.5, 0, 0)} style={smallBtn} title="Вверх">↑</button>
+                  <button onClick={() => adjustSelected(0, 0.5, 0, 0)} style={smallBtn} title="Вниз">↓</button>
+                  <button onClick={() => adjustSelected(-0.5, 0, 0, 0)} style={smallBtn} title="Влево">←</button>
+                  <button onClick={() => adjustSelected(0.5, 0, 0, 0)} style={smallBtn} title="Вправо">→</button>
+                  <button onClick={() => adjustSelected(0, 0, -0.5, 0)} style={smallBtn} title="Сузить">Уже</button>
+                  <button onClick={() => adjustSelected(0, 0, 0.5, 0)} style={smallBtn} title="Расширить">Шире</button>
+                  <button onClick={() => adjustSelected(0, 0, 0, -0.5)} style={smallBtn} title="Ниже по высоте">Ниже</button>
+                  <button onClick={() => adjustSelected(0, 0, 0, 0.5)} style={smallBtn} title="Выше по высоте">Выше</button>
+                  <button
+                    onClick={() => { setPanelHotspots(prev => ({ ...prev, [panelSelected]: DEFAULT_HOTSPOTS[panelSelected] })); }}
+                    style={{ ...smallBtn, background: 'rgba(184,74,58,0.5)', color: '#fff', borderColor: '#b84a3a' }}
+                  >
+                    Сброс
+                  </button>
+                </div>
+              </>
+            );
+          })() : (
+            <div style={{ fontSize: 12, color: '#a89878', textAlign: 'center' }}>
+              Кликни по рамке — выбери кнопку.
+            </div>
+          )}
+
+          <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => {
+                if (confirm('Сбросить все кнопки к заводским настройкам? Это действие нельзя отменить.')) {
+                  setPanelHotspots(DEFAULT_HOTSPOTS);
+                }
+              }}
+              style={{ ...smallBtn, background: 'rgba(184,74,58,0.5)', color: '#fff', borderColor: '#b84a3a' }}
+            >
+              Сбросить все
+            </button>
+            <button onClick={() => setPanelShowSettings(true)} style={smallBtn}>
+              Показать настройки
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Модалка с координатами (можно скопировать) */}
+      {panelShowSettings && createPortal(
+        <div
+          onClick={() => setPanelShowSettings(false)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 999999,
+            background: 'rgba(0,0,0,0.75)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(560px, 94vw)',
+              background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+              border: '2px solid #c9a227',
+              borderRadius: 12,
+              padding: '16px 18px',
+              color: '#f0e6d2',
+              fontFamily: 'Georgia, serif',
+              display: 'flex', flexDirection: 'column', gap: 10,
+            }}
+          >
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#ffe07a' }}>
+              Настройки кнопок (можно скопировать и прислать)
+            </div>
+            <textarea
+              readOnly
+              value={JSON.stringify(panelHotspots, null, 2)}
+              onClick={(e) => (e.currentTarget as HTMLTextAreaElement).select()}
+              style={{
+                width: '100%',
+                height: 320,
+                background: '#0e1a14',
+                color: '#d8f0e0',
+                border: '1px solid #4a7a5a',
+                borderRadius: 6,
+                padding: 8,
+                fontFamily: 'monospace',
+                fontSize: 11,
+                resize: 'vertical',
+              }}
+            />
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+              <button
+                onClick={() => {
+                  try {
+                    navigator.clipboard.writeText(JSON.stringify(panelHotspots, null, 2));
+                    setNotice('Скопировано в буфер обмена.');
+                  } catch {
+                    setNotice('Не удалось скопировать — выдели текст и нажми Ctrl+C.');
+                  }
+                }}
+                style={smallBtn}
+              >
+                Скопировать
+              </button>
+              <button onClick={() => setPanelShowSettings(false)} style={smallBtn}>Закрыть</button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Всплывающее окошко-уведомление */}
+      {notice && createPortal(
+        <div
+          onClick={() => setNotice(null)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 999999,
+            background: 'rgba(0,0,0,0.72)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(360px, 92vw)',
+              background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+              border: '2px solid #c9a227',
+              borderRadius: 12,
+              padding: '16px 18px',
+              color: '#f0e6d2',
+              fontFamily: 'Georgia, serif',
+              textAlign: 'center',
+              boxShadow: '0 12px 40px rgba(0,0,0,0.9)',
+              display: 'flex', flexDirection: 'column', gap: 12,
+            }}
+          >
+            <div style={{ fontSize: 15, color: '#ffe07a', fontWeight: 700 }}>Королевство</div>
+            <div style={{ fontSize: 13, color: '#d8c8a8' }}>{notice}</div>
+            <button
+              onClick={() => setNotice(null)}
+              style={{
+                alignSelf: 'center',
+                padding: '7px 26px',
+                background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+                color: '#1a1410',
+                border: '1px solid #c9a227',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              ОК
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
+export function ShelterPanel({ army, token, onClose, onRefresh }: { army: Army[]; token: string | null; onClose: () => void; onRefresh: () => Promise<void> }) {
+  const [step, setStep] = useState(1000);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState('');
+
+  const steps = [1, 10, 100, 1000, 10000];
+  const nextStep = () => {
+    const idx = steps.indexOf(step);
+    setStep(steps[(idx + 1) % steps.length]);
+  };
+
+  const getRow = (type: string) => army.find(a => (a.unit_type as string) === type);
+  const getCity = (type: string) => { const r = getRow(type); return r ? r.count : 0; };
+  const getShelter = (type: string) => { const r = getRow(type); return r ? (r.shelter_count || 0) : 0; };
+
+  const move = async (unitType: UnitKey, direction: 'to_shelter' | 'to_city') => {
+    if (!token) return;
+    const available = direction === 'to_shelter' ? getCity(unitType) : getShelter(unitType);
+    if (available <= 0) return;
+    const amt = Math.min(step, available);
+    setBusy(unitType + direction);
+    setErr('');
+    try {
+      await api('/api/shelter/move', 'POST', { unitType, amount: amt, direction }, token);
+      await onRefresh();
+    } catch (e: any) {
+      setErr(e.message || 'Ошибка');
+    }
+    setBusy(null);
+  };
+
+  const unitList: { key: UnitKey; name: string; img: string }[] = [
+    { key: 'servants', name: 'Служитель', img: unitServantsImg },
+    { key: 'warrior', name: 'Пехота', img: unitWarriorImg },
+    { key: 'cavalry', name: 'Всадник', img: unitCavalryImg },
+    { key: 'sky', name: 'Летающий', img: unitSkyImg },
+    { key: 'archer', name: 'Стрелок', img: unitArcherImg },
+    { key: 'monk', name: 'Монах', img: unitMonkImg },
+  ];
+
+  const SLOT = 86;
+
+  const Slot = ({ children }: any) => (
+    <div style={{
+      position: 'relative',
+      width: SLOT,
+      height: SLOT,
+      borderRadius: 8,
+      border: '2px solid #c9a227',
+      background: 'linear-gradient(180deg, #2a1d10 0%, #0f0a06 100%)',
+      boxShadow: 'inset 0 0 10px rgba(0,0,0,0.9), 0 2px 6px rgba(0,0,0,0.6)',
+      overflow: 'hidden',
+      flexShrink: 0,
+    }}>
+      {children}
+    </div>
+  );
+
+  const HeroSlot = () => (
+    <Slot>
+      <div style={{
+        position: 'absolute', inset: 0,
+        background: 'radial-gradient(circle at 50% 35%, #3a3a3a, #1a1a1a 85%)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 42, color: '#6a6a6a', fontFamily: 'Georgia, serif', fontWeight: 900,
+        filter: 'grayscale(1)',
+      }}>
+        👑
+      </div>
+    </Slot>
+  );
+
+  const Arrow = ({ dir, disabled, onClick, title }: any) => (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      style={{
+        width: SLOT,
+        height: 26,
+        background: disabled
+          ? '#2a1d10'
+          : (dir === 'down'
+              ? 'linear-gradient(180deg, #ffe08a, #b8860b)'
+              : 'linear-gradient(180deg, #8fd18f, #4a7fb8)'),
+        color: disabled ? '#5a4a2a' : '#1a1410',
+        border: '1.5px solid #c9a227',
+        borderRadius: 6,
+        fontSize: 16,
+        fontWeight: 900,
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        fontFamily: 'Georgia, serif',
+        lineHeight: 1,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 0,
+        boxShadow: '0 2px 5px rgba(0,0,0,0.7)',
+      }}
+    >
+      {dir === 'down' ? '▼' : '▲'}
+    </button>
+  );
+
+  return createPortal(
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(0,0,0,0.55)' }}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          position: 'absolute',
+          bottom: 200,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          width: 'min(730px, 96vw)',
+          background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+          border: '2px solid #c9a227',
+          borderRadius: 14,
+          padding: '14px 16px',
+          boxShadow: '0 12px 40px rgba(0,0,0,0.9)',
+          fontFamily: 'Georgia, serif',
+          color: '#f0e6d2',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #4a3a26', paddingBottom: 8, marginBottom: 12 }}>
+          <div style={{ fontSize: 18, fontWeight: 700, color: '#ffe07a' }}>🏠 Убежище</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button onClick={nextStep} title="Изменить шаг" style={{ padding: '4px 14px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, fontWeight: 700, cursor: 'pointer', fontFamily: 'Georgia, serif', minWidth: 64 }}>{step}</button>
+            <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', fontFamily: 'Georgia, serif' }}>✕</button>
+          </div>
+        </div>
+
+        {err && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center', marginBottom: 8 }}>{err}</div>
+        )}
+
+        {/* Верхний ряд — войска в городе */}
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
+          <HeroSlot />
+          {unitList.map(u => {
+            const cnt = getCity(u.key);
+            return (
+              <Slot key={u.key}>
+                <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: cnt > 0 ? 1 : 0.35, filter: cnt > 0 ? 'none' : 'grayscale(1)' }} />
+                {cnt > 0 && (
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
+                )}
+              </Slot>
+            );
+          })}
+        </div>
+
+        {/* Стрелки вниз — убрать в убежище */}
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'center', margin: '6px 0' }}>
+          <div style={{ width: SLOT, display: 'flex', justifyContent: 'center' }}>
+            <Arrow dir="down" disabled={true} onClick={() => {}} title="Герой — скоро" />
+          </div>
+          {unitList.map(u => {
+            const cnt = getCity(u.key);
+            return (
+              <div key={u.key} style={{ width: SLOT, display: 'flex', justifyContent: 'center' }}>
+                <Arrow dir="down" disabled={cnt <= 0 || busy !== null} onClick={() => move(u.key, 'to_shelter')} title="Убрать в убежище" />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Нижний ряд — войска в убежище */}
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
+          <HeroSlot />
+          {unitList.map(u => {
+            const cnt = getShelter(u.key);
+            return (
+              <Slot key={u.key}>
+                <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: cnt > 0 ? 1 : 0.35, filter: cnt > 0 ? 'none' : 'grayscale(1)' }} />
+                {cnt > 0 && (
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 13, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000', lineHeight: 1 }}>{cnt}</span>
+                )}
+              </Slot>
+            );
+          })}
+        </div>
+
+        {/* Стрелки вверх — вернуть в город */}
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'center', marginTop: 6 }}>
+          <div style={{ width: SLOT, display: 'flex', justifyContent: 'center' }}>
+            <Arrow dir="up" disabled={true} onClick={() => {}} title="Герой — скоро" />
+          </div>
+          {unitList.map(u => {
+            const cnt = getShelter(u.key);
+            return (
+              <div key={u.key} style={{ width: SLOT, display: 'flex', justifyContent: 'center' }}>
+                <Arrow dir="up" disabled={cnt <= 0 || busy !== null} onClick={() => move(u.key, 'to_city')} title="Вернуть в город" />
+              </div>
+            );
+          })}
+        </div>
+
+        <div style={{ fontSize: 11, color: '#a89878', textAlign: 'center', marginTop: 10 }}>
+          Шаг: {step}. Нажми число сверху слева, чтобы изменить. ▼ — убрать в убежище, ▲ — вернуть в город.
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+function buildDefaultWallsAndTile() {
+  let NW = 1920, NH = 1080;
+  try {
+    const rawBase = localStorage.getItem('citySceneBase');
+    if (rawBase) {
+      const p = JSON.parse(rawBase);
+      if (typeof p.w === 'number' && p.w > 200 && typeof p.h === 'number' && p.h > 200) {
+        NW = p.w; NH = p.h;
+      }
+    } else if (typeof window !== 'undefined') {
+      NW = window.innerWidth; NH = window.innerHeight;
+    }
+  } catch {}
+  const cx = NW / 2, cy = NH / 2 - 24;
+  const rx = Math.min(540, NW * 0.36);
+  const ry = Math.min(320, NH * 0.37);
+  const N = 44;
+  const walls: WallObj[] = [];
+  const pts: { x: number; y: number }[] = [];
+  const gateAngleDeg = 150;
+  let gateIdx = 0;
+  let bestDiff = 999;
+  for (let i = 0; i < N; i++) {
+    const deg = (360 * i) / N;
+    let diff = Math.abs(deg - gateAngleDeg);
+    if (diff > 180) diff = 360 - diff;
+    if (diff < bestDiff) { bestDiff = diff; gateIdx = i; }
+  }
+  for (let i = 0; i < N; i++) {
+    const a = (Math.PI * 2 * i) / N;
+    const x = cx + rx * Math.cos(a);
+    const y = cy + ry * Math.sin(a);
+    const tx = -rx * Math.sin(a);
+    const ty = ry * Math.cos(a);
+    const angle = Math.atan2(ty, tx) * 180 / Math.PI;
+    walls.push({
+      id: i + 1,
+      type: i === gateIdx ? 'gate' : 'straight',
+      x: Math.round(x),
+      y: Math.round(y),
+      angle: Math.round(angle),
+      gateOpen: false,
     });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Ошибка получения состояния' });
+    pts.push({ x: Math.round(x), y: Math.round(y + 24) });
   }
-});
+  return { walls, pts };
+}
+function recomputeTileFromWalls(walls: WallObj[]): { x: number; y: number }[] {
+  if (walls.length < 3) return [];
+  const cx = walls.reduce((s, o) => s + o.x, 0) / walls.length;
+  const cy = walls.reduce((s, o) => s + o.y, 0) / walls.length;
+  return [...walls]
+    .sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx))
+    .map(o => ({ x: o.x, y: o.y + 24 }));
+}
 
-// ============ ПОСТРОИТЬ ЗДАНИЕ (ТРАНЗАКЦИЯ + БЛОКИРОВКА КЛЕТКИ) ============
-app.post('/api/build', authenticateToken, async (req, res) => {
-  const client = await pool.connect();
-  try {
-    const { type, cellId, gridX, gridY, buildersUsed } = req.body;
-    if (!type) return res.status(400).json({ error: 'Не указан тип здания' });
-    if (!cellId && (gridX === undefined || gridY === undefined)) {
-      return res.status(400).json({ error: 'Не указаны параметры постройки' });
+function MerchantSchoolModal({
+  info, lvl, city, training, now, buildingId, trainedCount,
+  cellNumber, schoolCount, onPrev, onNext,
+  onClose, onTrain,
+}: {
+  info: BuildingInfo;
+  lvl: number;
+  city: City;
+  training: TrainingRow[];
+  now: number;
+  buildingId: number;
+  trainedCount: number;
+  cellNumber: number | null;
+  schoolCount: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onTrain: (count: number, builders: number) => Promise<void>;
+}) {
+    const rule = { gold: 1000, population: 100, needed: 100, baseTime: 3600, levelTimes: [3600, 2400, 1500, 900, 600, 300, 120] };
+    const [count, setCount] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const limit = lvl;
+  const prepared = trainedCount;
+  const myQueue = training.filter(q => q.unit_type === 'merchant' && (q.building_id ?? 0) === buildingId);
+    const inQueue = myQueue.reduce((s, q) => s + q.count, 0);
+  const queueEnd = myQueue.length > 0 ? Math.max(...myQueue.map(q => new Date(q.ends_at).getTime())) : 0;
+  const totalRemainMs = Math.max(0, queueEnd - now);
+  const stepMs = (rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime || 3600) * 1000;
+  const nextMs = Math.min(totalRemainMs, stepMs);
+  const free = Math.max(0, limit - prepared - inQueue);
+
+  const safeCount = Math.max(1, Math.min(count, Math.max(1, free)));
+      useEffect(() => {
+    setCount(Math.max(1, free));
+  }, [free]);
+
+  const baseTime = rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime || 3600;
+  const totalGold = rule.gold * safeCount;
+  const totalPop = rule.population * safeCount;
+    const totalTime = baseTime;
+
+  
+
+  const fmt = (sec: number) => {
+    const s = Math.max(0, Math.round(sec));
+    return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  };
+
+    const order = async () => {
+    if (busy) return;
+    setErr('');
+    if (free <= 0) { setErr('Лимит купцов исчерпан'); return; }
+    if (city.gold < totalGold) { setErr('Не хватает золота'); return; }
+    if (city.population < totalPop) { setErr('Не хватает населения'); return; }
+    setBusy(true);
+    try { await onTrain(safeCount, 0); setCount(1); }
+    catch (e: any) { setErr(e?.message || 'Ошибка'); }
+    setBusy(false);
+  };
+
+  
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(720px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 19, margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)', textAlign: 'center' }}>
+            {info.name} · ур. {lvl}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+               {err && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>{err}</div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 }}>
+          {schoolCount > 1 && (
+            <button onClick={onPrev} title="Предыдущее училище" style={{ width: 40, height: 40, background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))' }}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+          <BuildingVisual type="merchant_school" size={80} />
+          {schoolCount > 1 && (
+            <button onClick={onNext} title="Следующее училище" style={{ width: 40, height: 40, background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))' }}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>
+        )}
+
+        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                    <div style={{ width: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+            <img src={icoMerchant} alt="Купец" draggable={false} style={{ width: 64, height: 64, objectFit: 'contain' }} />
+            <div style={{ fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>{UNIT_NAMES.merchant.name}</div>
+            <div style={{ fontSize: 11, color: '#a89878' }}>{limit}/{limit}</div>
+            <button
+              title="Длительность исходящих миссий (доступно с премиумом)"
+              style={{ width: 36, height: 36, background: 'linear-gradient(180deg, #3a2a18, #1f1408)', border: '2px solid #c9a227', borderRadius: 6, cursor: 'help', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.7)' }}
+            >
+              <svg width="24" height="24" viewBox="0 0 32 32">
+                <rect x="6" y="4" width="20" height="24" fill="#e8d8a8" stroke="#8a6d1a" strokeWidth="1.5" />
+                <ellipse cx="16" cy="4" rx="10" ry="2.5" fill="#c9a227" stroke="#8a6d1a" strokeWidth="1" />
+                <ellipse cx="16" cy="28" rx="10" ry="2.5" fill="#c9a227" stroke="#8a6d1a" strokeWidth="1" />
+                <path d="M12 9 H20 L16 16 Z" fill="#8a6d1a" />
+                <path d="M12 23 H20 L16 16 Z" fill="#c9a227" />
+                <line x1="16" y1="9" x2="16" y2="23" stroke="#8a6d1a" strokeWidth="1" />
+              </svg>
+            </button>
+          </div>
+
+          <div style={{ flex: 1, minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 13, color: '#c8b898', minWidth: 84 }}>Количество</span>
+              <input
+                type="number"
+                min={1}
+                max={Math.max(1, free)}
+                value={safeCount}
+                onChange={(e) => setCount(Math.max(1, Math.min(free || 1, Number(e.target.value) || 1)))}
+                disabled={free <= 0}
+                style={{ width: 70, padding: '6px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 13 }}
+              />
+              
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13 }}>
+              <span style={{ color: '#c8b898' }}>за</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconGold} alt="Золото" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalGold}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconPopulation} alt="Население" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalPop}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+              <span style={{ color: '#c8b898' }}>Время</span>
+              <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(totalTime)}</span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                            <button
+                onClick={order}
+                disabled={busy}
+                style={{
+                  padding: '8px 22px',
+                  background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+                  color: '#1a1410',
+                  border: '2px solid #c9a227',
+                  borderRadius: 8,
+                  fontFamily: 'Georgia, serif',
+                  fontWeight: 700,
+                  fontSize: 14,
+                  cursor: busy ? 'wait' : 'pointer',
+                  opacity: busy ? 0.7 : 1,
+                }}
+              >
+                {busy ? '...' : 'Заказать'}
+              </button>
+              
+            </div>
+          </div>
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 13, flexWrap: 'wrap' }}>
+            <span style={{ color: '#e8c547', fontWeight: 700 }}>Тренируются</span>
+            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(nextMs / 1000)}</span>
+            <span style={{ color: '#c8b898' }}>следующий</span>
+            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(totalRemainMs / 1000)}</span>
+            <span style={{ color: '#c8b898' }}>все</span>
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{inQueue}</span>
+          </div>
+
+          
+        </div>
+
+                <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input
+            type="range"
+            min={1}
+            max={1}
+            value={1}
+            disabled
+            style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }}
+          />
+          
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AlchemistEnterModal({
+  level, cellNumber, scientists, labCount, onPrev, onNext, onClose, onChangeScientists,
+}: {
+  level: number;
+  cellNumber: number | null;
+  scientists: number;
+  labCount: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onChangeScientists: (n: number) => void;
+}) {
+  const maxSci = 15 * level;
+  const [localSci, setLocalSci] = useState(scientists);
+  const sciPerHour = Math.floor(localSci / 3);
+
+  useEffect(() => { setLocalSci(scientists); }, [scientists]);
+
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, cursor: 'pointer',
+    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  const applySci = () => { if (localSci !== scientists) onChangeScientists(localSci); };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(520px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>
+            Лаборатория алхимика · ур. {level}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+          {labCount > 1 && (
+            <button onClick={onPrev} title="Предыдущая лаборатория" style={arrowBtnStyle}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+          <BuildingVisual type="alchemist" size={100} />
+          {labCount > 1 && (
+            <button onClick={onNext} title="Следующая лаборатория" style={arrowBtnStyle}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, fontSize: 13, marginTop: 4 }}>
+          <span style={{ color: '#c8b898' }}>Изучается:</span>
+          <img src={icoMonk} alt="" draggable={false} style={{ width: 24, height: 24, objectFit: 'contain' }} />
+          <span style={{ color: '#7dff8a', fontWeight: 700 }}>{sciPerHour}/час</span>
+          <button title="Настройки (доступно с премиумом)" onClick={() => alert('Магазин — скоро.')} style={{ width: 44, height: 44, background: 'linear-gradient(180deg, #3a2a18, #1f1408)', border: '2px solid #8fd18f', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, boxShadow: '0 0 12px rgba(143,209,143,0.6), inset 0 1px 0 rgba(255,255,255,0.15)' }}>
+            <img src={iconAlchemistPremium} alt="" draggable={false} style={{ width: 32, height: 32, objectFit: 'contain' }} />
+          </button>
+        </div>
+
+        <div style={{ textAlign: 'center', fontSize: 13, color: '#c8b898', marginTop: 4 }}>Состояние науки</div>
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <div style={{ width: 96, height: 96, background: 'radial-gradient(circle at 50% 45%, #2a4a1a, #0a1408 80%)', border: '2px solid #5c4522', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <img src={icoMonk} alt="" draggable={false} style={{ width: 72, height: 72, objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.8))' }} />
+          </div>
+        </div>
+
+        <div style={{ marginTop: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#e8c547', fontWeight: 700 }}>Учёные</span>
+            <span style={{ color: '#d8c8a8', fontWeight: 700 }}>{localSci} / {maxSci}</span>
+          </div>
+          <input type="range" min={0} max={maxSci} value={localSci} onChange={(e) => setLocalSci(Number(e.target.value))} onMouseUp={applySci} onTouchEnd={applySci} onKeyUp={applySci} style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }} />
+        </div>
+
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={() => { applySci(); onClose(); }} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WarehouseEnterModal({
+  level, whCount, onPrev, onNext, onClose,
+}: {
+  level: number;
+  whCount: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+}) {
+  const caps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
+  const cap = caps[Math.max(0, Math.min(6, level - 1))] || 20000;
+
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, cursor: 'pointer',
+    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(460px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>
+            Склад · ур. {level}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 }}>
+          {whCount > 1 && (
+            <button onClick={onPrev} title="Предыдущий склад" style={arrowBtnStyle}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+          <BuildingVisual type="warehouse" size={100} />
+          {whCount > 1 && (
+            <button onClick={onNext} title="Следующий склад" style={arrowBtnStyle}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13, marginTop: 4 }}>
+          <span style={{ color: '#c8b898' }}>Вмещает ресурсы:</span>
+          <span style={{ color: '#ffe07a', fontWeight: 700 }}>{cap}</span>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+  function HouseEnterModal({
+  level, population, maxPopulation, cellNumber,
+  houseCount, onPrev, onNext, onClose, onShop,
+}: {
+  level: number;
+  population: number;
+  maxPopulation: number;
+  cellNumber: number | null;
+  houseCount: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onShop: () => void;
+}) {
+  const slots = 50 * level + 50;
+  const over = maxPopulation > 0 && population >= maxPopulation;
+  const growth = over ? 0 : level + 1;
+
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  const shopBtnStyle: React.CSSProperties = {
+    width: 44, height: 44,
+    background: 'linear-gradient(180deg, #3a2a18, #1f1408)',
+    border: '2px solid #c9a227', borderRadius: 6,
+    cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, position: 'relative',
+    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.7)',
+  };
+
+  const plusBadge: React.CSSProperties = {
+    position: 'absolute', top: -6, right: -6,
+    width: 18, height: 18, borderRadius: '50%',
+    background: 'radial-gradient(circle at 35% 30%, #8fd18f, #2a6a2a)',
+    border: '1.5px solid #c9a227',
+    color: '#fff', fontSize: 14, fontWeight: 900,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    lineHeight: 1, boxShadow: '0 1px 3px rgba(0,0,0,0.8)',
+  };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(460px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 10 }}>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>
+            Жилище · ур. {level}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 }}>
+                   {houseCount > 1 && (
+            <button onClick={onPrev} title="Предыдущее жилище"
+              style={{ ...arrowBtnStyle, cursor: 'pointer' }}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+          <BuildingVisual type="house" size={100} />
+          {houseCount > 1 && (
+            <button onClick={onNext} title="Следующее жилище"
+              style={{ ...arrowBtnStyle, cursor: 'pointer' }}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878', marginBottom: 4 }}>Ячейка {cellNumber}</div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, fontSize: 13 }}>
+          <span style={{ color: '#c8b898' }}>Жилых мест:</span>
+          <span style={{ color: '#ffe07a', fontWeight: 700, minWidth: 34 }}>{slots}</span>
+          <button onClick={onShop} title="Увеличить вместимость (в магазине)" style={shopBtnStyle}>
+            <img src={iconHouse} alt="" draggable={false} style={{ width: 24, height: 24, objectFit: 'contain' }} />
+            <span style={plusBadge}>+</span>
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, fontSize: 13 }}>
+          <span style={{ color: '#c8b898' }}>Прирост:</span>
+          <img src={iconPopulation} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+          <span
+            title={over ? 'Жилища переполнены' : undefined}
+            style={{ color: over ? '#ff5a4a' : '#7dff8a', fontWeight: 700, minWidth: 44, cursor: over ? 'help' : 'default' }}
+          >
+            {growth}/час
+          </span>
+          <button onClick={onShop} title="Увеличить прирост (в магазине)" style={shopBtnStyle}>
+            <img src={iconPopulation} alt="" draggable={false} style={{ width: 24, height: 24, objectFit: 'contain' }} />
+            <span style={plusBadge}>+</span>
+          </button>
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8, marginTop: 4 }}>
+          <div style={{ fontSize: 13, color: '#7a6a4a', marginBottom: 4 }}>Строители</div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TempleEnterModal({
+  level, cellNumber, army, building, now,
+  onClose, onResurrect,
+}: {
+  level: number;
+  cellNumber: number | null;
+  army: Army[];
+  building: Building | undefined;
+  now: number;
+  onClose: () => void;
+  onResurrect: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const pct = TEMPLE_RESURRECT_PCT[Math.max(0, Math.min(6, level - 1))] || 30;
+
+  const unitList: { key: UnitKey; name: string; img: string }[] = [
+    { key: 'servants', name: 'Служитель', img: unitServantsImg },
+    { key: 'warrior',  name: 'Пехотинец', img: unitWarriorImg },
+    { key: 'cavalry',  name: 'Всадник',   img: unitCavalryImg },
+    { key: 'sky',      name: 'Летающий',  img: unitSkyImg },
+    { key: 'archer',   name: 'Стрелок',   img: unitArcherImg },
+    { key: 'monk',     name: 'Монах',     img: unitMonkImg },
+  ];
+
+  const getFallen = (type: string) => {
+    const row = army.find(a => (a.unit_type as string) === type);
+    return row ? (row.fallen_count || 0) : 0;
+  };
+
+  const resurrectUnits: Record<string, number> = building?.resurrect_units || {};
+  const resurrectEndsAt = building?.resurrect_ends_at ? new Date(building.resurrect_ends_at).getTime() : 0;
+  const isBusy = !!(resurrectEndsAt && resurrectEndsAt > now);
+
+  const totalFallen = unitList.reduce((s, u) => s + getFallen(u.key), 0);
+
+  const toResurrect: Record<string, number> = {};
+  let totalToResurrect = 0;
+  for (const u of unitList) {
+    const f = getFallen(u.key);
+    if (f > 0) {
+      const n = Math.max(1, Math.floor(f * pct / 100));
+      toResurrect[u.key] = n;
+      totalToResurrect += n;
     }
-
-    const base = BUILDING_COSTS[type];
-    const rules = BUILDING_RULES[type];
-    if (!base || !rules) return res.status(400).json({ error: 'Неизвестный тип здания' });
-
-    await client.query('BEGIN');
-
-    const cityRes = await client.query('SELECT * FROM cities WHERE player_id = $1 ORDER BY id ASC LIMIT 1', [req.user.id]);
-    const city = cityRes.rows[0];
-    if (!city) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Город не найден' });
-    }
-
-    const buildCount = await client.query(
-      `SELECT COUNT(*) FROM buildings b
-       JOIN cities c ON c.id = b.city_id
-       WHERE c.player_id = $1 AND b.build_ends_at IS NOT NULL`,
-      [req.user.id]
-    );
-    if (parseInt(buildCount.rows[0].count) >= 1) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Уже идёт строительство (лимит: 1)' });
-    }
-
-    let cellRes;
-    if (cellId) {
-      cellRes = await client.query(
-        `SELECT tc.id, tc.building_id, tc.cell_type
-         FROM territory_cells tc
-         JOIN territories t ON t.id = tc.territory_id
-         WHERE t.player_id = $1 AND tc.id = $2
-         LIMIT 1 FOR UPDATE OF tc`,
-        [req.user.id, cellId]
-      );
-    } else {
-      cellRes = await client.query(
-        `SELECT tc.id, tc.building_id, tc.cell_type
-         FROM territory_cells tc
-         JOIN territories t ON t.id = tc.territory_id
-         WHERE t.player_id = $1
-           AND tc.local_x = $2 AND tc.local_y = $3
-         ORDER BY tc.cell_type DESC
-         LIMIT 1 FOR UPDATE OF tc`,
-        [req.user.id, gridX, gridY]
-      );
-    }
-
-    if (cellRes.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Клетка не найдена' });
-    }
-    if (cellRes.rows[0].building_id) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Клетка уже занята' });
-    }
-
-    const isCity = cellRes.rows[0].cell_type === 'city';
-
-    const SETTLEMENT_ALLOWED = [
-      'alchemist', 'sawmill', 'quarry', 'goldmine', 'farm', 'steelmine',
-      'vision_sanctuary', 'reflection_chamber'
-    ];
-    const SETTLEMENT_ONLY = [
-      'farm', 'steelmine', 'vision_sanctuary', 'reflection_chamber'
-    ];
-
-    if (!isCity) {
-      if (!SETTLEMENT_ALLOWED.includes(type)) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Строится только в городе' });
-      }
-    } else {
-      if (SETTLEMENT_ONLY.includes(type)) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Строится только в посёлке' });
-      }
-    }
-
-    if (rules.maxPerCity) {
-      const cnt = await client.query(
-        'SELECT COUNT(*) FROM buildings WHERE city_id = $1 AND type = $2',
-        [city.id, type]
-      );
-      if (parseInt(cnt.rows[0].count) >= rules.maxPerCity) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: `Во владении может быть построено не более ${rules.maxPerCity} зданий данного типа` });
-      }
-    }
-
-    for (const [resource, val] of Object.entries(base)) {
-      if ((city[resource] || 0) < val) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: `Не хватает ${resource}` });
-      }
-    }
-
-    for (const [resource, val] of Object.entries(base)) {
-      await client.query(`UPDATE cities SET ${resource} = ${resource} - $1 WHERE id = $2`, [val, city.id]);
-    }
-
-    let initialScientists = 0;
-    if (type === 'alchemist') {
-      initialScientists = 15;
-      if (city.population < initialScientists) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Не хватает населения для учёных' });
-      }
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [initialScientists, city.id]);
-      city.population -= initialScientists;
-    }
-
-    let initialWorkers = 0;
-    if (type === 'sawmill' || type === 'quarry' || type === 'goldmine' || type === 'farm' || type === 'steelmine') {
-      initialWorkers = 10;
-      if (city.population < initialWorkers) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Не хватает населения для рабочих' });
-      }
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [initialWorkers, city.id]);
-      city.population -= initialWorkers;
-    }
-
-    const instantMode = req.body.instant === true && req.user.role === 'admin';
-    const need = rules.builders;
-    let used = 0;
-    let timeSec = 0;
-
-    if (!instantMode) {
-      used = (buildersUsed === undefined || buildersUsed === null)
-        ? Math.min(city.population, need)
-        : Math.min(Number(buildersUsed), need);
-      if (used > city.population) used = city.population;
-      if (used <= 0) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Нужно выделить хотя бы одного строителя' });
-      }
-      timeSec = Math.max(1, Math.round(rules.time * need / used));
-    }
-
-    let newBuilding;
-    if (instantMode) {
-      newBuilding = await client.query(
-        `INSERT INTO buildings (city_id, type, level, grid_x, grid_y, build_started_at, build_ends_at, build_builders, build_needed, scientists, workers)
-         VALUES ($1, $2, 1, $3, $4, NULL, NULL, 0, 0, $5, $6)
-         RETURNING *`,
-        [city.id, type, gridX ?? null, gridY ?? null, initialScientists, initialWorkers]
-      );
-    } else {
-      newBuilding = await client.query(
-        `INSERT INTO buildings (city_id, type, level, grid_x, grid_y,
-          build_started_at, build_ends_at, build_builders, build_needed, scientists, workers)
-         VALUES ($1, $2, 1, $3, $4, NOW(), NOW() + ($5 || ' seconds')::interval, $6, $7, $8, $9)
-         RETURNING *`,
-        [city.id, type, gridX ?? null, gridY ?? null, timeSec, used, need, initialScientists, initialWorkers]
-      );
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [used, city.id]);
-    }
-
-    await client.query(
-      `UPDATE territory_cells SET building_id = $1 WHERE id = $2`,
-      [newBuilding.rows[0].id, cellRes.rows[0].id]
-    );
-
-    await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-      [req.user.id, `Начато строительство: ${type}`]);
-
-    await client.query('COMMIT');
-    res.json({ success: true, building: newBuilding.rows[0], timeSec });
-  } catch (err) {
-    try { await client.query('ROLLBACK'); } catch {}
-    console.error(err);
-    res.status(500).json({ error: 'Ошибка постройки' });
-  } finally {
-    client.release();
   }
-});
 
-// ============ УЛУЧШИТЬ ЗДАНИЕ (С ТАЙМЕРОМ) ============
-app.post('/api/upgrade', authenticateToken, async (req, res) => {
-  const client = await pool.connect();
-  try {
-    const { type, buildingId, buildersUsed } = req.body;
-    if (!type && !buildingId) return res.status(400).json({ error: 'Не указан тип или id здания' });
+  const costGold = totalToResurrect * 2;
+  const costFood = totalToResurrect * 1;
+  const canResurrect = !isBusy && totalFallen > 0 && !busy;
 
-    await client.query('BEGIN');
+  const order = async () => {
+    if (!canResurrect) return;
+    setBusy(true); setErr('');
+    try { await onResurrect(); }
+    catch (e: any) { setErr(e?.message || 'Ошибка'); }
+    setBusy(false);
+  };
 
-    const cityRes = await client.query('SELECT * FROM cities WHERE player_id = $1 ORDER BY id ASC LIMIT 1', [req.user.id]);
-    const city = cityRes.rows[0];
-    if (!city) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Город не найден' });
+  const fmt = (ms: number) => {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  };
+
+  const slotStyle: React.CSSProperties = {
+    position: 'relative',
+    width: 64,
+    height: 64,
+    borderRadius: 8,
+    border: '2px solid #c9a227',
+    background: 'linear-gradient(180deg, #2a1d10 0%, #0f0a06 100%)',
+    boxShadow: 'inset 0 0 10px rgba(0,0,0,0.9), 0 2px 6px rgba(0,0,0,0.6)',
+    overflow: 'hidden',
+    flexShrink: 0,
+  };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(720px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>
+            Храм · ур. {level}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <BuildingVisual type="temple" size={96} />
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>
+        )}
+
+        <div style={{ textAlign: 'center', fontSize: 13, color: '#e8e0c8' }}>
+          Вы можете воскресить {pct}% Ваших войск, погибших на защите
+        </div>
+
+        {err && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>{err}</div>
+        )}
+
+        {/* Верхний ряд — погибшие (серые) */}
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+          {unitList.map(u => {
+            const f = getFallen(u.key);
+            const n = toResurrect[u.key] || 0;
+            return (
+              <div key={u.key} title={`${u.name}: погибло ${f}, воскреснет ${n}`} style={slotStyle}>
+                <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: f > 0 ? 'grayscale(1) brightness(0.85)' : 'grayscale(1) brightness(0.45)' }} />
+                {f > 0 && (
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 11, fontWeight: 900, color: '#ffe07a', textShadow: '0 1px 3px #000, 0 0 5px #000', lineHeight: 1 }}>{f}</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Стоимость */}
+        <div style={{ textAlign: 'center', fontSize: 13, color: '#c8b898' }}>
+          Стоимость воскрешения:{' '}
+          {totalToResurrect > 0 ? (
+            <>
+              <img src={iconGold} alt="" draggable={false} style={{ width: 16, height: 16, verticalAlign: 'middle', objectFit: 'contain' }} /> {costGold}{' '}
+              <img src={iconFood} alt="" draggable={false} style={{ width: 16, height: 16, verticalAlign: 'middle', objectFit: 'contain' }} /> {costFood}
+            </>
+          ) : '—'}
+        </div>
+
+        {isBusy && (
+          <div style={{ textAlign: 'center', fontSize: 13, color: '#ff5a4a', fontWeight: 700 }}>
+            Здание занято воскрешением войск
+          </div>
+        )}
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button
+            onClick={order}
+            disabled={!canResurrect}
+            style={{
+              padding: '8px 30px',
+              background: canResurrect ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#3a2a18',
+              color: canResurrect ? '#1a1410' : '#8a7a5a',
+              border: '2px solid #c9a227',
+              borderRadius: 8,
+              fontFamily: 'Georgia, serif',
+              fontWeight: 700,
+              fontSize: 14,
+              cursor: canResurrect ? 'pointer' : 'not-allowed',
+              opacity: canResurrect ? 1 : 0.6,
+            }}
+          >
+            {busy ? '...' : 'Воскресить'}
+          </button>
+        </div>
+
+        {isBusy && (
+          <>
+            <div style={{ textAlign: 'center', fontSize: 13, color: '#7ec8e3', fontWeight: 700 }}>
+              Войска будут воскрешены через {fmt(resurrectEndsAt - now)}
+            </div>
+            <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+              {unitList.map(u => {
+                const n = Number(resurrectUnits[u.key] || 0);
+                if (n <= 0) return null;
+                return (
+                  <div key={u.key} title={`${u.name}: ${n}`} style={slotStyle}>
+                    <img src={u.img} alt={u.name} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 11, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000', lineHeight: 1 }}>{n}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SawmillEnterModal({
+  level, cellNumber, workers, sawmillCount, city, onPrev, onNext, onClose, onChangeWorkers,
+}: {
+  level: number;
+  cellNumber: number | null;
+  workers: number;
+  sawmillCount: number;
+  city: City;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onChangeWorkers: (n: number) => void;
+}) {
+  const maxWorkers = 10 * level;
+  const baseIncome = 15 + 3 * (level - 1);
+  const [localWorkers, setLocalWorkers] = useState(workers);
+
+  useEffect(() => { setLocalWorkers(workers); }, [workers]);
+
+  const storageLimit = city?.storage_limit || 0;
+  const woodOver = storageLimit > 0 && city.wood >= storageLimit;
+  const income = woodOver
+    ? 0
+    : (maxWorkers > 0 && localWorkers > 0
+        ? Math.floor(baseIncome * (localWorkers / maxWorkers))
+        : 0);
+
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, cursor: 'pointer',
+    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  const applyWorkers = () => { if (localWorkers !== workers) onChangeWorkers(localWorkers); };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(520px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>Лесопилка · ур. {level}</h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+          {sawmillCount > 1 && <button onClick={onPrev} title="Предыдущая лесопилка" style={arrowBtnStyle}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+          <BuildingVisual type="sawmill" size={100} />
+          {sawmillCount > 1 && <button onClick={onNext} title="Следующая лесопилка" style={arrowBtnStyle}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+        </div>
+        {cellNumber !== null && <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 13, marginTop: 4 }}>
+          <span style={{ color: '#c8b898' }}>Добывает</span><img src={iconWood} alt="Дерево" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} /><span title={woodOver ? 'Склады переполнены' : undefined} style={{ color: woodOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{income}/час</span>
+        </div>
+        {woodOver && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#ffb0a0', fontWeight: 700 }}>
+            Склады переполнены
+          </div>
+        )}
+        <div style={{ marginTop: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ color: '#e8c547', fontWeight: 700 }}>Рабочие</span><span style={{ color: '#d8c8a8', fontWeight: 700 }}>{localWorkers} / {maxWorkers}</span></div>
+          <input type="range" min={0} max={maxWorkers} value={localWorkers} onChange={(e) => setLocalWorkers(Number(e.target.value))} onMouseUp={applyWorkers} onTouchEnd={applyWorkers} onKeyUp={applyWorkers} style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }} />
+        </div>
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ color: '#7a6a4a' }}>Строители</span><span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span></div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}><button onClick={() => { applyWorkers(); onClose(); }} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>ОК</button></div>
+      </div>
+    </div>
+  );
+}
+
+
+function QuarryEnterModal({
+  level, cellNumber, workers, quarryCount, city, onPrev, onNext, onClose, onChangeWorkers,
+}: {
+  level: number;
+  cellNumber: number | null;
+  workers: number;
+  quarryCount: number;
+  city: City;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onChangeWorkers: (n: number) => void;
+}) {
+  const maxWorkers = 10 * level;
+  const baseIncome = 15 + 3 * (level - 1);
+  const [localWorkers, setLocalWorkers] = useState(workers);
+
+  useEffect(() => { setLocalWorkers(workers); }, [workers]);
+
+  const storageLimit = city?.storage_limit || 0;
+  const stoneOver = storageLimit > 0 && city.stone >= storageLimit;
+  const income = stoneOver
+    ? 0
+    : (maxWorkers > 0 && localWorkers > 0
+        ? Math.floor(baseIncome * (localWorkers / maxWorkers))
+        : 0);
+
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, cursor: 'pointer',
+    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  const applyWorkers = () => { if (localWorkers !== workers) onChangeWorkers(localWorkers); };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(520px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>Карьер · ур. {level}</h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+          {quarryCount > 1 && <button onClick={onPrev} title="Предыдущий карьер" style={arrowBtnStyle}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+          <BuildingVisual type="quarry" size={100} />
+          {quarryCount > 1 && <button onClick={onNext} title="Следующий карьер" style={arrowBtnStyle}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+        </div>
+        {cellNumber !== null && <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 13, marginTop: 4 }}>
+          <span style={{ color: '#c8b898' }}>Добывает</span><img src={iconStone} alt="Камень" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} /><span title={stoneOver ? 'Склады переполнены' : undefined} style={{ color: stoneOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{income}/час</span>
+        </div>
+        {stoneOver && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#ffb0a0', fontWeight: 700 }}>
+            Склады переполнены
+          </div>
+        )}
+        <div style={{ marginTop: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ color: '#e8c547', fontWeight: 700 }}>Рабочие</span><span style={{ color: '#d8c8a8', fontWeight: 700 }}>{localWorkers} / {maxWorkers}</span></div>
+          <input type="range" min={0} max={maxWorkers} value={localWorkers} onChange={(e) => setLocalWorkers(Number(e.target.value))} onMouseUp={applyWorkers} onTouchEnd={applyWorkers} onKeyUp={applyWorkers} style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }} />
+        </div>
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ color: '#7a6a4a' }}>Строители</span><span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span></div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}><button onClick={() => { applyWorkers(); onClose(); }} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>ОК</button></div>
+      </div>
+    </div>
+  );
+}
+
+function GoldmineEnterModal({
+  level, cellNumber, workers, goldmineCount, city, onPrev, onNext, onClose, onChangeWorkers,
+}: {
+  level: number;
+  cellNumber: number | null;
+  workers: number;
+  goldmineCount: number;
+  city: City;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onChangeWorkers: (n: number) => void;
+}) {
+  const maxWorkers = 10 * level;
+  const baseIncome = 45 + 9 * (level - 1);
+  const [localWorkers, setLocalWorkers] = useState(workers);
+
+  useEffect(() => { setLocalWorkers(workers); }, [workers]);
+
+  const storageLimit = city?.storage_limit || 0;
+  const goldOver = storageLimit > 0 && city.gold >= storageLimit;
+
+  const income = goldOver
+    ? 0
+    : (maxWorkers > 0 && localWorkers > 0
+        ? Math.floor(baseIncome * (localWorkers / maxWorkers))
+        : 0);
+
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, cursor: 'pointer',
+    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  const applyWorkers = () => { if (localWorkers !== workers) onChangeWorkers(localWorkers); };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(520px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>Золотая шахта · ур. {level}</h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+          {goldmineCount > 1 && <button onClick={onPrev} title="Предыдущая золотая шахта" style={arrowBtnStyle}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+          <BuildingVisual type="goldmine" size={100} />
+          {goldmineCount > 1 && <button onClick={onNext} title="Следующая золотая шахта" style={arrowBtnStyle}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+        </div>
+        {cellNumber !== null && <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 13, marginTop: 4 }}>
+          <span style={{ color: '#c8b898' }}>Добывает</span><img src={iconGold} alt="Золото" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
+          <span title={goldOver ? 'Склады переполнены' : undefined} style={{ color: goldOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{income}/час</span>
+        </div>
+        {goldOver && <div style={{ textAlign: 'center', fontSize: 12, color: '#ffb0a0', fontWeight: 700 }}>Склады переполнены</div>}
+        <div style={{ marginTop: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ color: '#e8c547', fontWeight: 700 }}>Рабочие</span><span style={{ color: '#d8c8a8', fontWeight: 700 }}>{localWorkers} / {maxWorkers}</span></div>
+          <input type="range" min={0} max={maxWorkers} value={localWorkers} onChange={(e) => setLocalWorkers(Number(e.target.value))} onMouseUp={applyWorkers} onTouchEnd={applyWorkers} onKeyUp={applyWorkers} style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }} />
+        </div>
+        <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ color: '#7a6a4a' }}>Строители</span><span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span></div><input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} /></div>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}><button onClick={() => { applyWorkers(); onClose(); }} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>ОК</button></div>
+      </div>
+    </div>
+  );
+}
+
+function FarmEnterModal({
+  level, cellNumber, workers, farmCount, city, onPrev, onNext, onClose, onChangeWorkers,
+}: {
+  level: number;
+  cellNumber: number | null;
+  workers: number;
+  farmCount: number;
+  city: City;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onChangeWorkers: (n: number) => void;
+}) {
+  const maxWorkers = 10 * level;
+  const baseIncome = 15 + 5 * (level - 1);
+  const [localWorkers, setLocalWorkers] = useState(workers);
+
+  useEffect(() => { setLocalWorkers(workers); }, [workers]);
+
+  const storageLimit = city?.storage_limit || 0;
+  const foodLimit = Math.floor(storageLimit * 0.3);
+  const foodOver = foodLimit > 0 && city.food >= foodLimit;
+
+  const income = foodOver
+    ? 0
+    : (maxWorkers > 0 && localWorkers > 0
+        ? Math.floor(baseIncome * (localWorkers / maxWorkers))
+        : 0);
+
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, cursor: 'pointer',
+    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  const applyWorkers = () => { if (localWorkers !== workers) onChangeWorkers(localWorkers); };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(520px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>Ферма · ур. {level}</h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+          {farmCount > 1 && (
+            <button onClick={onPrev} title="Предыдущая ферма" style={arrowBtnStyle}>
+              <svg width="26" height="26" viewBox="0 0 24 24"><polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg>
+            </button>
+          )}
+          <BuildingVisual type="farm" size={100} />
+          {farmCount > 1 && (
+            <button onClick={onNext} title="Следующая ферма" style={arrowBtnStyle}>
+              <svg width="26" height="26" viewBox="0 0 24 24"><polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg>
+            </button>
+          )}
+        </div>
+
+        {cellNumber !== null && <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>}
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 13, marginTop: 4 }}>
+          <span style={{ color: '#c8b898' }}>Добывает</span>
+          <img src={iconFood} alt="Еда" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
+          <span title={foodOver ? 'Склады переполнены' : undefined} style={{ color: foodOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{income}/час</span>
+        </div>
+
+        {foodOver && <div style={{ textAlign: 'center', fontSize: 12, color: '#ffb0a0', fontWeight: 700 }}>Склады переполнены</div>}
+
+        <div style={{ marginTop: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#e8c547', fontWeight: 700 }}>Рабочие</span>
+            <span style={{ color: '#d8c8a8', fontWeight: 700 }}>{localWorkers} / {maxWorkers}</span>
+          </div>
+          <input type="range" min={0} max={maxWorkers} value={localWorkers} onChange={(e) => setLocalWorkers(Number(e.target.value))} onMouseUp={applyWorkers} onTouchEnd={applyWorkers} onKeyUp={applyWorkers} style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }} />
+        </div>
+
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={() => { applyWorkers(); onClose(); }} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>ОК</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SteelmineEnterModal({
+  level, cellNumber, workers, steelmineCount, city, onPrev, onNext, onClose, onChangeWorkers,
+}: {
+  level: number;
+  cellNumber: number | null;
+  workers: number;
+  steelmineCount: number;
+  city: City;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onChangeWorkers: (n: number) => void;
+}) {
+  const maxWorkers = 10 * level;
+  const baseIncome = 6 + 5 * (level - 1);
+  const [localWorkers, setLocalWorkers] = useState(workers);
+
+  useEffect(() => { setLocalWorkers(workers); }, [workers]);
+
+  const storageLimit = city?.storage_limit || 0;
+  const steelLimit = Math.floor(storageLimit * 0.3);
+  const steelOver = steelLimit > 0 && (city.steel || 0) >= steelLimit;
+
+  const income = steelOver
+    ? 0
+    : (maxWorkers > 0 && localWorkers > 0
+        ? Math.floor(baseIncome * (localWorkers / maxWorkers))
+        : 0);
+
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, cursor: 'pointer',
+    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  const applyWorkers = () => { if (localWorkers !== workers) onChangeWorkers(localWorkers); };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(520px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>
+            Стальная шахта · ур. {level}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+          {steelmineCount > 1 && (
+            <button onClick={onPrev} title="Предыдущая стальная шахта" style={arrowBtnStyle}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+          <BuildingVisual type="steelmine" size={100} />
+          {steelmineCount > 1 && (
+            <button onClick={onNext} title="Следующая стальная шахта" style={arrowBtnStyle}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 13, marginTop: 4 }}>
+          <span style={{ color: '#c8b898' }}>Добывает</span>
+          <img src={iconSteel} alt="Сталь" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
+          <span title={steelOver ? 'Склады переполнены' : undefined} style={{ color: steelOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{income}/час</span>
+        </div>
+
+        {steelOver && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#ffb0a0', fontWeight: 700 }}>
+            Склады переполнены
+          </div>
+        )}
+
+        <div style={{ marginTop: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#e8c547', fontWeight: 700 }}>Рабочие</span>
+            <span style={{ color: '#d8c8a8', fontWeight: 700 }}>{localWorkers} / {maxWorkers}</span>
+          </div>
+          <input type="range" min={0} max={maxWorkers} value={localWorkers} onChange={(e) => setLocalWorkers(Number(e.target.value))} onMouseUp={applyWorkers} onTouchEnd={applyWorkers} onKeyUp={applyWorkers} style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }} />
+        </div>
+
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={() => { applyWorkers(); onClose(); }} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+function UpgradeModal({
+  type, level, city, loading, error, onClose, onConfirm,
+}: {
+  type: BuildingKey;
+  level: number;
+  city: City;
+  loading: boolean;
+  error: string;
+  onClose: () => void;
+  onConfirm: (buildersUsed: number) => void;
+}) {
+  const info = BUILDING_NAMES[type];
+  const newLevel = level + 1;
+    const [builders, setBuilders] = useState(() => {
+    if (type === 'merchant_school') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = 200 + 20 * (nl - 1);
+      return Math.max(1, Math.min(city.population, n));
     }
-
-    let buildingRes;
-    if (buildingId) {
-      buildingRes = await client.query(
-        `SELECT b.* FROM buildings b
-         JOIN cities c ON c.id = b.city_id
-         WHERE c.player_id = $1 AND b.id = $2
-         FOR UPDATE OF b`,
-        [req.user.id, buildingId]
-      );
-    } else {
-      buildingRes = await client.query(
-        `SELECT b.* FROM buildings b
-         JOIN cities c ON c.id = b.city_id
-         WHERE c.player_id = $1 AND b.type = $2
-         ORDER BY b.id LIMIT 1
-         FOR UPDATE OF b`,
-        [req.user.id, type]
-      );
+    if (type === 'house') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [100, 150, 200, 250, 300, 350][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
     }
-    const building = buildingRes.rows[0];
-    if (!building) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Здание не найдено' });
+        if (type === 'warehouse') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [100, 150, 200, 300, 400, 500][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
     }
-
-    if (building.build_ends_at) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Здание уже улучшается' });
+        if (type === 'temple') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [200, 250, 300, 350, 400, 500][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
     }
-
-    const buildCount = await client.query(
-      `SELECT COUNT(*) FROM buildings b
-       JOIN cities c ON c.id = b.city_id
-       WHERE c.player_id = $1 AND b.build_ends_at IS NOT NULL`,
-      [req.user.id]
-    );
-    if (parseInt(buildCount.rows[0].count) >= 1) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Уже идёт строительство (лимит: 1)' });
+        if (type === 'sawmill') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [100, 150, 200, 250, 300, 400][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
     }
-
-    const bType = building.type;
-    const base = BUILDING_COSTS[bType];
-    const rules = BUILDING_RULES[bType];
-    if (!base || !rules) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Неизвестный тип здания' });
+        if (type === 'quarry') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [100, 150, 200, 250, 300, 400][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
     }
-
-    // ==== КУПЕЧЕСКОЕ УЧИЛИЩЕ (уровни 2..7) ====
-    if (bType === 'merchant_school') {
-      const newLevel = building.level + 1;
-      if (newLevel > 7) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Максимальный уровень — 7' });
-      }
-      const idx = newLevel - 2;
-
-      const costGold = 1000 * (newLevel - 1) * 2;
-      const costStone = [1000, 2000, 4000, 6000, 8000, 10000][idx];
-      const costSteel = [0, 100, 300, 500, 800, 1100][idx];
-      const costCrystals = newLevel === 6 ? 20 : newLevel === 7 ? 40 : 0;
-      const timeHours = [6, 12, 18, 24, 30, 36][idx];
-      const need = 200 + 20 * (newLevel - 1);
-
-      if (city.gold < costGold) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает золота' }); }
-      if (city.stone < costStone) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает камня' }); }
-      if (costSteel > 0 && (city.steel || 0) < costSteel) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает стали' }); }
-      if (costCrystals > 0) {
-        const pRes = await client.query('SELECT crystals FROM players WHERE id = $1', [req.user.id]);
-        const cr = pRes.rows[0]?.crystals || 0;
-        if (cr < costCrystals) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает кристаллов' }); }
-        await client.query('UPDATE players SET crystals = crystals - $1 WHERE id = $2', [costCrystals, req.user.id]);
-      }
-
-      await client.query(
-        'UPDATE cities SET gold = gold - $1, stone = stone - $2, steel = GREATEST(COALESCE(steel,0) - $3, 0) WHERE id = $4',
-        [costGold, costStone, costSteel, city.id]
-      );
-
-      let used = (buildersUsed === undefined || buildersUsed === null)
-        ? Math.min(city.population, need)
-        : Math.min(Number(buildersUsed), need);
-      if (used > city.population) used = city.population;
-      if (used <= 0) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Нужно выделить хотя бы одного строителя' });
-      }
-
-      const timeSec = Math.max(1, Math.round(timeHours * 3600 * need / used));
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [used, city.id]);
-
-      await client.query(
-        `UPDATE buildings SET
-           build_started_at = NOW(),
-           build_ends_at = NOW() + ($1 || ' seconds')::interval,
-           build_builders = $2,
-           build_needed = $3,
-           upgrade_to_level = $4
-         WHERE id = $5`,
-        [timeSec, used, need, newLevel, building.id]
-      );
-
-      await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [req.user.id, `Начато улучшение: Купеческое училище до ур. ${newLevel}`]);
-
-      await client.query('COMMIT');
-      return res.json({ success: true, timeSec, newLevel });
+        if (type === 'goldmine') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [100, 150, 200, 250, 300, 400][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
     }
-    // ==== /КУПЕЧЕСКОЕ УЧИЛИЩЕ ====
-
-        // ==== ЖИЛИЩЕ (уровни 2..7) ====
-    if (bType === 'house') {
-      const newLevel = building.level + 1;
-      if (newLevel > 7) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Максимальный уровень — 7' });
-      }
-      const idx = newLevel - 2;
-
-      const goldCosts = [500, 1000, 1500, 2250, 3000, 4500];
-      const woodCosts = [1500, 3000, 6000, 15000, 40000, 60000];
-      const stoneCosts = [650, 1300, 2600, 5000, 12500, 20000];
-      const steelCosts = [0, 0, 0, 0, 2000, 3000];
-      const crystalCosts = [0, 0, 0, 0, 10, 20];
-      const timeHours = [1, 4, 8, 16, 32, 48];
-      const needBuilders = [100, 150, 200, 250, 300, 350][idx];
-
-      const costGold = goldCosts[idx];
-      const costWood = woodCosts[idx];
-      const costStone = stoneCosts[idx];
-      const costSteel = steelCosts[idx];
-      const costCrystals = crystalCosts[idx];
-
-      if (city.gold < costGold) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает золота' }); }
-      if (city.wood < costWood) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает дерева' }); }
-      if (city.stone < costStone) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает камня' }); }
-      if (costSteel > 0 && (city.steel || 0) < costSteel) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает стали' }); }
-      if (costCrystals > 0) {
-        const pRes = await client.query('SELECT crystals FROM players WHERE id = $1', [req.user.id]);
-        const cr = pRes.rows[0]?.crystals || 0;
-        if (cr < costCrystals) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает кристаллов' }); }
-        await client.query('UPDATE players SET crystals = crystals - $1 WHERE id = $2', [costCrystals, req.user.id]);
-      }
-
-      await client.query(
-        'UPDATE cities SET gold = gold - $1, wood = wood - $2, stone = stone - $3, steel = GREATEST(COALESCE(steel,0) - $4, 0) WHERE id = $5',
-        [costGold, costWood, costStone, costSteel, city.id]
-      );
-
-      let used = (buildersUsed === undefined || buildersUsed === null)
-        ? Math.min(city.population, needBuilders)
-        : Math.min(Number(buildersUsed), needBuilders);
-      if (used > city.population) used = city.population;
-      if (used <= 0) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Нужно выделить хотя бы одного строителя' });
-      }
-
-      const timeSec = Math.max(1, Math.round(timeHours[idx] * 3600 * needBuilders / used));
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [used, city.id]);
-
-      await client.query(
-        `UPDATE buildings SET
-           build_started_at = NOW(),
-           build_ends_at = NOW() + ($1 || ' seconds')::interval,
-           build_builders = $2,
-           build_needed = $3,
-           upgrade_to_level = $4
-         WHERE id = $5`,
-        [timeSec, used, needBuilders, newLevel, building.id]
-      );
-
-      await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [req.user.id, `Начато улучшение: Жилище до ур. ${newLevel}`]);
-
-      await client.query('COMMIT');
-      return res.json({ success: true, timeSec, newLevel });
+        if (type === 'farm') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [100, 150, 200, 250, 300, 400][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
     }
-    // ==== /ЖИЛИЩЕ ====
-    // ==== СКЛАД (уровни 2..7) ====
-    if (bType === 'warehouse') {
-      const newLevel = building.level + 1;
-      if (newLevel > 7) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Максимальный уровень — 7' });
-      }
-      const idx = newLevel - 2;
-      const goldCosts = [2000, 4000, 8000, 16000, 32000, 64000];
-      const woodCosts = [3000, 6000, 10000, 16000, 26000, 40000];
-      const stoneCosts = [3000, 6000, 10000, 16000, 26000, 40000];
-      const steelCosts = [200, 500, 1200, 2500, 4500, 8000];
-      const crystalCosts = [0, 0, 0, 0, 20, 50];
-      const timeHours = [1, 2, 5, 12, 28, 64];
-      const needBuilders = [100, 150, 200, 300, 400, 500][idx];
-
-      const costGold = goldCosts[idx];
-      const costWood = woodCosts[idx];
-      const costStone = stoneCosts[idx];
-      const costSteel = steelCosts[idx];
-      const costCrystals = crystalCosts[idx];
-
-      if (city.gold < costGold) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает золота' }); }
-      if (city.wood < costWood) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает дерева' }); }
-      if (city.stone < costStone) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает камня' }); }
-      if ((city.steel || 0) < costSteel) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает стали' }); }
-      if (costCrystals > 0) {
-        const pRes = await client.query('SELECT crystals FROM players WHERE id = $1', [req.user.id]);
-        const cr = pRes.rows[0]?.crystals || 0;
-        if (cr < costCrystals) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает кристаллов' }); }
-        await client.query('UPDATE players SET crystals = crystals - $1 WHERE id = $2', [costCrystals, req.user.id]);
-      }
-
-      await client.query(
-        'UPDATE cities SET gold = gold - $1, wood = wood - $2, stone = stone - $3, steel = GREATEST(COALESCE(steel,0) - $4, 0) WHERE id = $5',
-        [costGold, costWood, costStone, costSteel, city.id]
-      );
-
-      let used = (buildersUsed === undefined || buildersUsed === null)
-        ? Math.min(city.population, needBuilders)
-        : Math.min(Number(buildersUsed), needBuilders);
-      if (used > city.population) used = city.population;
-      if (used <= 0) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Нужно выделить хотя бы одного строителя' });
-      }
-
-      const timeSec = Math.max(1, Math.round(timeHours[idx] * 3600 * needBuilders / used));
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [used, city.id]);
-
-      await client.query(
-        `UPDATE buildings SET
-           build_started_at = NOW(),
-           build_ends_at = NOW() + ($1 || ' seconds')::interval,
-           build_builders = $2,
-           build_needed = $3,
-           upgrade_to_level = $4
-         WHERE id = $5`,
-        [timeSec, used, needBuilders, newLevel, building.id]
-      );
-
-      await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [req.user.id, `Начато улучшение: Склад до ур. ${newLevel}`]);
-
-      await client.query('COMMIT');
-      return res.json({ success: true, timeSec, newLevel });
+        if (type === 'steelmine') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [100, 150, 200, 250, 300, 400][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
     }
-    // ==== /СКЛАД ====
+  const n = BUILDING_NAMES[type].builders || 1;
+    return Math.max(1, Math.min(city.population, n));
+  });
 
-    // ==== ЛЕСОПИЛКА (уровни 2..7) ====
-    if (bType === 'sawmill') {
-      const newLevel = building.level + 1;
-      if (newLevel > 7) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Максимальный уровень — 7' });
-      }
-      const idx = newLevel - 2;
-      const goldCosts = [700, 1400, 2800, 5600, 11200, 22400];
-      const stoneCosts = [300, 600, 1200, 2400, 4800, 9600];
-      const timeHours = [1, 2, 4, 8, 16, 32];
-      const builderNums = [100, 150, 200, 250, 300, 400];
-      const costGold = goldCosts[idx];
-      const costStone = stoneCosts[idx];
-      if (city.gold < costGold) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает золота' }); }
-      if (city.stone < costStone) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает камня' }); }
-      await client.query('UPDATE cities SET gold = gold - $1, stone = stone - $2 WHERE id = $3', [costGold, costStone, city.id]);
-      const curWorkers = building.workers || 0;
-      const newWorkers = 10 * newLevel;
-      const extraWorkers = Math.max(0, newWorkers - curWorkers);
-      let used = (buildersUsed === undefined || buildersUsed === null)
-        ? Math.min(city.population - extraWorkers, builderNums[idx])
-        : Math.min(Number(buildersUsed), builderNums[idx]);
-      if (used > city.population - extraWorkers) used = Math.max(0, city.population - extraWorkers);
-      if (used <= 0) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Нужно выделить хотя бы одного строителя' });
-      }
-      if (city.population < used + extraWorkers) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Не хватает населения' });
-      }
-      const timeSec = Math.max(1, Math.round(timeHours[idx] * 3600 * builderNums[idx] / used));
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [used, city.id]);
-      await client.query(
-        `UPDATE buildings SET build_started_at = NOW(), build_ends_at = NOW() + ($1 || ' seconds')::interval,
-           build_builders = $2, build_needed = $3, upgrade_to_level = $4 WHERE id = $5`,
-        [timeSec, used, builderNums[idx], newLevel, building.id]
-      );
-      await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)', [req.user.id, `Начато улучшение: Лесопилка до ур. ${newLevel}`]);
-      await client.query('COMMIT');
-      return res.json({ success: true, timeSec, newLevel });
-    }
-    // ==== /ЛЕСОПИЛКА ====
+  let cost: Record<string, number> = {};
+  let crystals = 0;
+  let baseTime = 0;
+  let need = 0;
+  let maxLevel = 100;
 
-    // ==== КАРЬЕР (уровни 2..7) ====
-    if (bType === 'quarry') {
-      const newLevel = building.level + 1;
-      if (newLevel > 7) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Максимальный уровень — 7' });
-      }
-      const idx = newLevel - 2;
-      const woodCosts = [700, 1400, 2800, 5600, 11200, 22400];
-      const goldCosts = [300, 600, 1200, 2400, 4800, 9600];
-      const timeHours = [1, 2, 4, 8, 16, 32];
-      const builderNums = [100, 150, 200, 250, 300, 400];
-      const costWood = woodCosts[idx];
-      const costGold = goldCosts[idx];
-
-      if (city.wood < costWood) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает дерева' }); }
-      if (city.gold < costGold) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает золота' }); }
-
-      await client.query(
-        'UPDATE cities SET wood = wood - $1, gold = gold - $2 WHERE id = $3',
-        [costWood, costGold, city.id]
-      );
-
-      const curWorkers = building.workers || 0;
-      const newWorkers = 10 * newLevel;
-      const extraWorkers = Math.max(0, newWorkers - curWorkers);
-      let used = (buildersUsed === undefined || buildersUsed === null)
-        ? Math.min(city.population - extraWorkers, builderNums[idx])
-        : Math.min(Number(buildersUsed), builderNums[idx]);
-      if (used > city.population - extraWorkers) used = Math.max(0, city.population - extraWorkers);
-      if (used <= 0) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Нужно выделить хотя бы одного строителя' });
-      }
-      if (city.population < used + extraWorkers) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Не хватает населения' });
-      }
-
-      const timeSec = Math.max(1, Math.round(timeHours[idx] * 3600 * builderNums[idx] / used));
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [used, city.id]);
-      await client.query(
-        `UPDATE buildings SET
-           build_started_at = NOW(),
-           build_ends_at = NOW() + ($1 || ' seconds')::interval,
-           build_builders = $2,
-           build_needed = $3,
-           upgrade_to_level = $4
-         WHERE id = $5`,
-        [timeSec, used, builderNums[idx], newLevel, building.id]
-      );
-      await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [req.user.id, `Начато улучшение: Карьер до ур. ${newLevel}`]);
-      await client.query('COMMIT');
-      return res.json({ success: true, timeSec, newLevel });
-    }
-    // ==== /КАРЬЕР ====
-
-    // ==== ЗОЛОТАЯ ШАХТА (уровни 2..7) ====
-    if (bType === 'goldmine') {
-      const newLevel = building.level + 1;
-      if (newLevel > 7) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Максимальный уровень — 7' });
-      }
-      const idx = newLevel - 2;
-      const woodCosts = [700, 1400, 2800, 5600, 11200, 22400];
-      const stoneCosts = [300, 600, 1200, 2400, 4800, 9600];
-      const timeHours = [1, 2, 4, 8, 16, 32];
-      const builderNums = [100, 150, 200, 250, 300, 400];
-
-      const costWood = woodCosts[idx];
-      const costStone = stoneCosts[idx];
-      if (city.wood < costWood) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает дерева' }); }
-      if (city.stone < costStone) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает камня' }); }
-      await client.query('UPDATE cities SET wood = wood - $1, stone = stone - $2 WHERE id = $3', [costWood, costStone, city.id]);
-
-      const curWorkers = building.workers || 0;
-      const newWorkers = 10 * newLevel;
-      const extraWorkers = Math.max(0, newWorkers - curWorkers);
-      let used = (buildersUsed === undefined || buildersUsed === null)
-        ? Math.min(city.population - extraWorkers, builderNums[idx])
-        : Math.min(Number(buildersUsed), builderNums[idx]);
-      if (used > city.population - extraWorkers) used = Math.max(0, city.population - extraWorkers);
-      if (used <= 0) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Нужно выделить хотя бы одного строителя' });
-      }
-      if (city.population < used + extraWorkers) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Не хватает населения' });
-      }
-      const timeSec = Math.max(1, Math.round(timeHours[idx] * 3600 * builderNums[idx] / used));
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [used, city.id]);
-      await client.query(
-        `UPDATE buildings SET build_started_at = NOW(), build_ends_at = NOW() + ($1 || ' seconds')::interval,
-           build_builders = $2, build_needed = $3, upgrade_to_level = $4 WHERE id = $5`,
-        [timeSec, used, builderNums[idx], newLevel, building.id]
-      );
-      await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [req.user.id, `Начато улучшение: Золотая шахта до ур. ${newLevel}`]);
-      await client.query('COMMIT');
-      return res.json({ success: true, timeSec, newLevel });
-    }
-    // ==== /ЗОЛОТАЯ ШАХТА ====
-
-    // ==== ФЕРМА (уровни 2..7) ====
-    if (bType === 'farm') {
-      const newLevel = building.level + 1;
-      if (newLevel > 7) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Максимальный уровень — 7' });
-      }
-      const idx = newLevel - 2;
-      const woodCosts = [4000, 8000, 16000, 32000, 64000, 128000];
-      const stoneCosts = [1500, 3000, 6000, 12000, 24000, 48000];
-      const timeHours = [3, 6, 12, 24, 48, 96];
-      const builderNums = [100, 150, 200, 250, 300, 400];
-
-      const costWood = woodCosts[idx];
-      const costStone = stoneCosts[idx];
-
-      if (city.wood < costWood) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает дерева' }); }
-      if (city.stone < costStone) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает камня' }); }
-
-      await client.query(
-        'UPDATE cities SET wood = wood - $1, stone = stone - $2 WHERE id = $3',
-        [costWood, costStone, city.id]
-      );
-
-      const curWorkers = building.workers || 0;
-      const newWorkers = 10 * newLevel;
-      const extraWorkers = Math.max(0, newWorkers - curWorkers);
-
-      let used = (buildersUsed === undefined || buildersUsed === null)
-        ? Math.min(city.population - extraWorkers, builderNums[idx])
-        : Math.min(Number(buildersUsed), builderNums[idx]);
-      if (used > city.population - extraWorkers) used = Math.max(0, city.population - extraWorkers);
-      if (used <= 0) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Нужно выделить хотя бы одного строителя' });
-      }
-      if (city.population < used + extraWorkers) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Не хватает населения' });
-      }
-
-      const timeSec = Math.max(1, Math.round(timeHours[idx] * 3600 * builderNums[idx] / used));
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [used, city.id]);
-
-      await client.query(
-        `UPDATE buildings SET
-           build_started_at = NOW(),
-           build_ends_at = NOW() + ($1 || ' seconds')::interval,
-           build_builders = $2,
-           build_needed = $3,
-           upgrade_to_level = $4
-         WHERE id = $5`,
-        [timeSec, used, builderNums[idx], newLevel, building.id]
-      );
-
-      await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [req.user.id, `Начато улучшение: Ферма до ур. ${newLevel}`]);
-
-      await client.query('COMMIT');
-      return res.json({ success: true, timeSec, newLevel });
-    }
-    // ==== /ФЕРМА ====
-
-    // ==== СТАЛЬНАЯ ШАХТА (уровни 2..7) ====
-    if (bType === 'steelmine') {
-      const newLevel = building.level + 1;
-      if (newLevel > 7) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Максимальный уровень — 7' });
-      }
-      const idx = newLevel - 2;
-      const goldCosts = [200, 400, 800, 1600, 3200, 6400];
-      const woodCosts = [2000, 4000, 8000, 16000, 32000, 64000];
-      const stoneCosts = [2000, 4000, 8000, 16000, 32000, 64000];
-      const timeHours = [3, 6, 12, 24, 48, 96];
-      const builderNums = [100, 150, 200, 250, 300, 400];
-
-      const costGold = goldCosts[idx];
-      const costWood = woodCosts[idx];
-      const costStone = stoneCosts[idx];
-
-      if (city.gold < costGold) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает золота' }); }
-      if (city.wood < costWood) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает дерева' }); }
-      if (city.stone < costStone) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает камня' }); }
-
-      await client.query(
-        'UPDATE cities SET gold = gold - $1, wood = wood - $2, stone = stone - $3 WHERE id = $4',
-        [costGold, costWood, costStone, city.id]
-      );
-
-      const curWorkers = building.workers || 0;
-      const newWorkers = 10 * newLevel;
-      const extraWorkers = Math.max(0, newWorkers - curWorkers);
-
-      let used = (buildersUsed === undefined || buildersUsed === null)
-        ? Math.min(city.population - extraWorkers, builderNums[idx])
-        : Math.min(Number(buildersUsed), builderNums[idx]);
-      if (used > city.population - extraWorkers) used = Math.max(0, city.population - extraWorkers);
-      if (used <= 0) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Нужно выделить хотя бы одного строителя' });
-      }
-      if (city.population < used + extraWorkers) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Не хватает населения' });
-      }
-
-      const timeSec = Math.max(1, Math.round(timeHours[idx] * 3600 * builderNums[idx] / used));
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [used, city.id]);
-
-      await client.query(
-        `UPDATE buildings SET
-           build_started_at = NOW(),
-           build_ends_at = NOW() + ($1 || ' seconds')::interval,
-           build_builders = $2,
-           build_needed = $3,
-           upgrade_to_level = $4
-         WHERE id = $5`,
-        [timeSec, used, builderNums[idx], newLevel, building.id]
-      );
-
-      await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [req.user.id, `Начато улучшение: Стальная шахта до ур. ${newLevel}`]);
-
-      await client.query('COMMIT');
-      return res.json({ success: true, timeSec, newLevel });
-    }
-    // ==== /СТАЛЬНАЯ ШАХТА ====
-
-    // ==== ХРАМ (уровни 2..7) ====
-    if (bType === 'temple') {
-      const newLevel = building.level + 1;
-      if (newLevel > 7) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Максимальный уровень — 7' });
-      }
-      const idx = newLevel - 2;
-      const woodCosts = [1000, 2000, 4000, 8000, 16000, 32000];
-      const stoneCosts = [3000, 6000, 12000, 24000, 48000, 96000];
-      const crystalCosts = [0, 0, 0, 0, 40, 60];
-      const timeHours = [4, 8, 16, 24, 36, 48];
-      const builderNums = [200, 250, 300, 350, 400, 500];
-
-      const costWood = woodCosts[idx];
-      const costStone = stoneCosts[idx];
-      const costCrystals = crystalCosts[idx];
-
-      if (city.wood < costWood) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает дерева' }); }
-      if (city.stone < costStone) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает камня' }); }
-      if (costCrystals > 0) {
-        const pRes = await client.query('SELECT crystals FROM players WHERE id = $1', [req.user.id]);
-        const cr = pRes.rows[0]?.crystals || 0;
-        if (cr < costCrystals) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает кристаллов' }); }
-        await client.query('UPDATE players SET crystals = crystals - $1 WHERE id = $2', [costCrystals, req.user.id]);
-      }
-
-      await client.query(
-        'UPDATE cities SET wood = wood - $1, stone = stone - $2 WHERE id = $3',
-        [costWood, costStone, city.id]
-      );
-
-      let used = (buildersUsed === undefined || buildersUsed === null)
-        ? Math.min(city.population, builderNums[idx])
-        : Math.min(Number(buildersUsed), builderNums[idx]);
-      if (used > city.population) used = city.population;
-      if (used <= 0) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Нужно выделить хотя бы одного строителя' });
-      }
-
-      const timeSec = Math.max(1, Math.round(timeHours[idx] * 3600 * builderNums[idx] / used));
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [used, city.id]);
-
-      await client.query(
-        `UPDATE buildings SET
-           build_started_at = NOW(),
-           build_ends_at = NOW() + ($1 || ' seconds')::interval,
-           build_builders = $2,
-           build_needed = $3,
-           upgrade_to_level = $4
-         WHERE id = $5`,
-        [timeSec, used, builderNums[idx], newLevel, building.id]
-      );
-
-      await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [req.user.id, `Начато улучшение: Храм до ур. ${newLevel}`]);
-
-      await client.query('COMMIT');
-      return res.json({ success: true, timeSec, newLevel });
-    }
-    // ==== /ХРАМ ====
-
-    // ==== ЛАБОРАТОРИЯ АЛХИМИКА (уровни 2..7) ====
-    if (bType === 'alchemist') {
-      const newLevel = building.level + 1;
-      if (newLevel > 7) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Максимальный уровень — 7' });
-      }
-      const idx = newLevel - 2;
-      const woodCosts = [500, 1000, 2500, 6000, 15000, 35000];
-      const stoneCosts = [800, 1600, 4000, 10000, 25000, 60000];
-      const crystalCosts = [0, 0, 0, 0, 40, 60];
-      const timeHours = [1, 2, 5, 12, 28, 64];
-      const builderNums = [200, 250, 300, 350, 400, 500];
-
-      const costWood = woodCosts[idx];
-      const costStone = stoneCosts[idx];
-      const costCrystals = crystalCosts[idx];
-
-      if (city.wood < costWood) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает дерева' }); }
-      if (city.stone < costStone) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает камня' }); }
-      if (costCrystals > 0) {
-        const pRes = await client.query('SELECT crystals FROM players WHERE id = $1', [req.user.id]);
-        const cr = pRes.rows[0]?.crystals || 0;
-        if (cr < costCrystals) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'Не хватает кристаллов' }); }
-        await client.query('UPDATE players SET crystals = crystals - $1 WHERE id = $2', [costCrystals, req.user.id]);
-      }
-
-      await client.query(
-        'UPDATE cities SET wood = wood - $1, stone = stone - $2 WHERE id = $3',
-        [costWood, costStone, city.id]
-      );
-
-      const curSci = building.scientists || 0;
-      const newSci = 15 * newLevel;
-      const extraSci = Math.max(0, newSci - curSci);
-
-      let used = (buildersUsed === undefined || buildersUsed === null)
-        ? Math.min(city.population - extraSci, builderNums[idx])
-        : Math.min(Number(buildersUsed), builderNums[idx]);
-      if (used > city.population - extraSci) used = Math.max(0, city.population - extraSci);
-      if (used <= 0) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Нужно выделить хотя бы одного строителя' });
-      }
-      if (city.population < used + extraSci) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Не хватает населения' });
-      }
-
-      const timeSec = Math.max(1, Math.round(timeHours[idx] * 3600 * builderNums[idx] / used));
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [used, city.id]);
-
-      await client.query(
-        `UPDATE buildings SET
-           build_started_at = NOW(),
-           build_ends_at = NOW() + ($1 || ' seconds')::interval,
-           build_builders = $2,
-           build_needed = $3,
-           upgrade_to_level = $4
-         WHERE id = $5`,
-        [timeSec, used, builderNums[idx], newLevel, building.id]
-      );
-
-      await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [req.user.id, `Начато улучшение: Лаборатория алхимика до ур. ${newLevel}`]);
-
-      await client.query('COMMIT');
-      return res.json({ success: true, timeSec, newLevel });
-    }
-    // ==== /ЛАБОРАТОРИЯ АЛХИМИКА ====
-
-    const multiplier = building.level === 0 ? 1 : building.level * 0.8;
-    const cost = {};
-    for (const [resName, val] of Object.entries(base)) {
-      cost[resName] = Math.floor(val * multiplier);
-    }
-
-    for (const [resource, val] of Object.entries(cost)) {
-      if ((city[resource] || 0) < val) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: `Не хватает ${resource}` });
-      }
-    }
-
-    for (const [resource, val] of Object.entries(cost)) {
-      await client.query(`UPDATE cities SET ${resource} = ${resource} - $1 WHERE id = $2`, [val, city.id]);
-    }
-
-    const newLevel = building.level + 1;
-
-    if (rules.time > 0 && rules.builders > 0) {
-      const need = rules.builders;
-      let used = (buildersUsed === undefined || buildersUsed === null)
-        ? Math.min(city.population, need)
-        : Math.min(Number(buildersUsed), need);
-      if (used > city.population) used = city.population;
-      if (used <= 0) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Нужно выделить хотя бы одного строителя' });
-      }
-
-      const timeSec = Math.max(1, Math.round(rules.time * need / used));
-      await client.query('UPDATE cities SET population = population - $1 WHERE id = $2', [used, city.id]);
-
-      await client.query(
-        `UPDATE buildings SET
-           build_started_at = NOW(),
-           build_ends_at = NOW() + ($1 || ' seconds')::interval,
-           build_builders = $2,
-           build_needed = $3,
-           upgrade_to_level = $4
-         WHERE id = $5`,
-        [timeSec, used, need, newLevel, building.id]
-      );
-
-      await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [req.user.id, `Начато улучшение: ${bType} до ур. ${newLevel}`]);
-
-      await client.query('COMMIT');
-      return res.json({ success: true, timeSec, newLevel });
-    } else {
-      await client.query('UPDATE buildings SET level = $1 WHERE id = $2', [newLevel, building.id]);
-
-            if (bType === 'townhall') {
-        await client.query('UPDATE cities SET level = $1 WHERE id = $2', [newLevel, city.id]);
-        await recomputeMaxPopulation(city.id);
-        await recomputeStorageLimit(city.id);
-      }
-      if (bType === 'house') await recomputeMaxPopulation(city.id);
-      if (bType === 'warehouse') {
-        const newStorage = Math.floor(10000 * (2 + 0.5 * (newLevel - 1)));
-        await client.query('UPDATE cities SET storage_limit = GREATEST(storage_limit, $1) WHERE id = $2', [newStorage, city.id]);
-      }
-
-      await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [req.user.id, `${bType} улучшен до уровня ${newLevel}`]);
-
-      await client.query('COMMIT');
-      return res.json({ success: true, newLevel });
-    }
-  } catch (err) {
-    try { await client.query('ROLLBACK'); } catch {}
-    console.error('Ошибка улучшения:', err);
-    res.status(500).json({ error: 'Ошибка улучшения' });
-  } finally {
-    client.release();
-  }
-});
-
-// ============ СНЕСТИ ЗДАНИЕ ============
-app.post('/api/demolish', authenticateToken, async (req, res) => {
-  try {
-    const { type, buildingId } = req.body;
-    if (!type && !buildingId) return res.status(400).json({ error: 'Не указан тип или id здания' });
-
-    let buildingRes;
-    if (buildingId) {
-      buildingRes = await pool.query(
-        `SELECT b.* FROM buildings b
-         JOIN cities c ON c.id = b.city_id
-         WHERE c.player_id = $1 AND b.id = $2`,
-        [req.user.id, buildingId]
-      );
-    } else {
-      buildingRes = await pool.query(
-        `SELECT b.* FROM buildings b
-         JOIN cities c ON c.id = b.city_id
-         WHERE c.player_id = $1 AND b.type = $2
-         ORDER BY b.id LIMIT 1`,
-        [req.user.id, type]
+  if (type === 'merchant_school') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Купеческое училище уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
       );
     }
-    if (buildingRes.rows.length === 0) return res.status(404).json({ error: 'Здание не найдено' });
-
-    const building = buildingRes.rows[0];
-    if (building.type === 'townhall') return res.status(400).json({ error: 'Ратушу снести нельзя' });
-
-        await pool.query('UPDATE territory_cells SET building_id = NULL WHERE building_id = $1', [building.id]);
-    await pool.query('DELETE FROM buildings WHERE id = $1', [building.id]);
-    if (building.type === 'warehouse' || building.type === 'townhall') {
-      await recomputeStorageLimit(building.city_id);
-    }
-    await pool.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-      [req.user.id, `Снесено здание: ${building.type}`]);
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error('Ошибка сноса:', err);
-    res.status(500).json({ error: 'Ошибка сноса здания' });
-  }
-});
-
-// ============ НАНЯТЬ ВОЙСКА ============
-app.post('/api/recruit', authenticateToken, async (req, res) => {
-  try {
-    const { unitType } = req.body;
-    const cityRes = await pool.query('SELECT * FROM cities WHERE player_id = $1 ORDER BY id ASC LIMIT 1', [req.user.id]);
-    const city = cityRes.rows[0];
-    if (!city) return res.status(404).json({ error: 'Город не найден' });
-
-    const unitCosts = {
-      warrior: { gold: 30, food: 20, population: 2 },
-      archer: { gold: 40, food: 25, population: 2 },
-      cavalry: { gold: 60, food: 40, population: 2 },
-      servants: { gold: 10, wood: 8, food: 1, population: 4 },
-      sky: { gold: 40, food: 40, steel: 10, population: 40 },
-      monk: { gold: 60, food: 450, steel: 70, population: 20 },
+    const idx = newLevel - 2;
+    cost = {
+      gold: 1000 * (newLevel - 1) * 2,
+      stone: [1000, 2000, 4000, 6000, 8000, 10000][idx],
     };
-    const cost = unitCosts[unitType];
-    if (!cost) return res.status(400).json({ error: 'Неизвестный тип войск' });
+    const steel = [0, 100, 300, 500, 800, 1100][idx];
+    if (steel > 0) cost.steel = steel;
+    crystals = newLevel === 6 ? 20 : newLevel === 7 ? 40 : 0;
+    baseTime = [6, 12, 18, 24, 30, 36][idx] * 3600;
+    need = 200 + 20 * (newLevel - 1);
+    } else if (type === 'house') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Жилище уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const goldCosts = [500, 1000, 1500, 2250, 3000, 4500];
+    const woodCosts = [1500, 3000, 6000, 15000, 40000, 60000];
+    const stoneCosts = [650, 1300, 2600, 5000, 12500, 20000];
+    const steelCosts = [0, 0, 0, 0, 2000, 3000];
+    const crystalCosts = [0, 0, 0, 0, 10, 20];
+    const timeHours = [1, 4, 8, 16, 32, 48];
+    const builderNums = [100, 150, 200, 250, 300, 350];
 
-    const requiredBuildings = {
-      warrior: ['barracks', 'sword_academy'],
-      archer: ['barracks', 'archer_barracks'],
-      cavalry: ['barracks', 'cavalry_barracks'],
-      servants: ['servants'],
-      sky: ['sky_academy'],
-      monk: ['monastery'],
+    cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx] };
+    if (steelCosts[idx] > 0) cost.steel = steelCosts[idx];
+    crystals = crystalCosts[idx];
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else if (type === 'alchemist') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Лаборатория уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const woodCosts = [500, 1000, 2500, 6000, 15000, 35000];
+    const stoneCosts = [800, 1600, 4000, 10000, 25000, 60000];
+    const crystalCosts = [0, 0, 0, 0, 40, 60];
+    const timeHours = [1, 2, 5, 12, 28, 64];
+    const builderNums = [200, 250, 300, 350, 400, 500];
+
+    cost = { wood: woodCosts[idx], stone: stoneCosts[idx] };
+    crystals = crystalCosts[idx];
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else if (type === 'temple') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Храм уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const woodCosts = [1000, 2000, 4000, 8000, 16000, 32000];
+    const stoneCosts = [3000, 6000, 12000, 24000, 48000, 96000];
+    const crystalCosts = [0, 0, 0, 0, 40, 60];
+    const timeHours = [4, 8, 16, 24, 36, 48];
+    const builderNums = [200, 250, 300, 350, 400, 500];
+
+    cost = { wood: woodCosts[idx], stone: stoneCosts[idx] };
+    crystals = crystalCosts[idx];
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else if (type === 'sawmill') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Лесопилка уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const goldCosts = [700, 1400, 2800, 5600, 11200, 22400];
+    const stoneCosts = [300, 600, 1200, 2400, 4800, 9600];
+    const timeHours = [1, 2, 4, 8, 16, 32];
+    const builderNums = [100, 150, 200, 250, 300, 400];
+    cost = { gold: goldCosts[idx], stone: stoneCosts[idx] };
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else if (type === 'quarry') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Карьер уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const woodCosts = [700, 1400, 2800, 5600, 11200, 22400];
+    const goldCosts = [300, 600, 1200, 2400, 4800, 9600];
+    const timeHours = [1, 2, 4, 8, 16, 32];
+    const builderNums = [100, 150, 200, 250, 300, 400];
+    cost = { wood: woodCosts[idx], gold: goldCosts[idx] };
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else if (type === 'goldmine') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Золотая шахта уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const woodCosts = [700, 1400, 2800, 5600, 11200, 22400];
+    const stoneCosts = [300, 600, 1200, 2400, 4800, 9600];
+    const timeHours = [1, 2, 4, 8, 16, 32];
+    const builderNums = [100, 150, 200, 250, 300, 400];
+    cost = { wood: woodCosts[idx], stone: stoneCosts[idx] };
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+    } else if (type === 'farm') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Ферма уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const woodCosts = [4000, 8000, 16000, 32000, 64000, 128000];
+    const stoneCosts = [1500, 3000, 6000, 12000, 24000, 48000];
+    const timeHours = [3, 6, 12, 24, 48, 96];
+    const builderNums = [100, 150, 200, 250, 300, 400];
+
+    cost = { wood: woodCosts[idx], stone: stoneCosts[idx] };
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else if (type === 'steelmine') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Стальная шахта уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const goldCosts = [200, 400, 800, 1600, 3200, 6400];
+    const woodCosts = [2000, 4000, 8000, 16000, 32000, 64000];
+    const stoneCosts = [2000, 4000, 8000, 16000, 32000, 64000];
+    const timeHours = [3, 6, 12, 24, 48, 96];
+    const builderNums = [100, 150, 200, 250, 300, 400];
+
+    cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx] };
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else if (type === 'warehouse') {
+
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Склад уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const goldCosts = [2000, 4000, 8000, 16000, 32000, 64000];
+    const woodCosts = [3000, 6000, 10000, 16000, 26000, 40000];
+    const stoneCosts = [3000, 6000, 10000, 16000, 26000, 40000];
+    const steelCosts = [200, 500, 1200, 2500, 4500, 8000];
+    const crystalCosts = [0, 0, 0, 0, 20, 50];
+    const timeHours = [1, 2, 5, 12, 28, 64];
+    const builderNums = [100, 150, 200, 300, 400, 500];
+
+    cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx], steel: steelCosts[idx] };
+    crystals = crystalCosts[idx];
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else {
+    const mult = level === 0 ? 1 : level * 0.8;
+    for (const [res, val] of Object.entries(info.cost)) {
+      cost[res] = Math.floor(val * mult);
+    }
+    baseTime = info.buildTime;
+    need = info.builders;
+  }
+
+  const populationForBuilders = Math.max(0, city.population - (type === 'alchemist' ? 15 : (type === 'sawmill' || type === 'quarry' || type === 'goldmine' || type === 'farm' || type === 'steelmine') ? 10 : 0));
+  const maxBuilders = Math.max(1, Math.min(need || 1, populationForBuilders || 1));
+  const used = need > 0 ? Math.max(0, Math.min(builders, populationForBuilders, need)) : 0;
+  const timeSec = baseTime > 0 && used > 0 ? Math.max(1, Math.round(baseTime * need / used)) : baseTime;
+    const timeStr = `${String(Math.floor(timeSec / 3600)).padStart(2, '0')}:${String(Math.floor((timeSec % 3600) / 60)).padStart(2, '0')}:${String(timeSec % 60).padStart(2, '0')}`;
+  const missing: string[] = [];
+  for (const [res, val] of Object.entries(cost)) {
+    if ((city as any)[res] < val) missing.push(RESOURCE_NAMES[res] || res);
+  }
+  const canConfirm = missing.length === 0 && (need === 0 || used > 0) && !loading;
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(460px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>
+            Улучшить «{info.name}»?
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+                {type === 'merchant_school' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            {(() => {
+              const times = [3600, 2400, 1500, 900, 600, 300, 120];
+              const fmtT = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+              const cur = times[Math.max(0, Math.min(6, level - 1))];
+              const nxt = times[Math.max(0, Math.min(6, newLevel - 1))];
+              return (
+                <>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: 12, color: '#c8b898', marginBottom: 6 }}>Уровень {level}</div>
+                    <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto' }}>
+                      <img src={icoMerchant} alt="Купец" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                    </div>
+                    <div style={{ fontSize: 12, color: '#7ec8e3', fontWeight: 700, marginTop: 6 }}>⏳ {fmtT(cur)}</div>
+                  </div>
+                  <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: 12, color: '#c8b898', marginBottom: 6 }}>Уровень {newLevel}</div>
+                    <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                      <img src={icoMerchant} alt="Купец" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                    </div>
+                    <div style={{ fontSize: 12, color: '#7dff8a', fontWeight: 700, marginTop: 6 }}>⏳ {fmtT(nxt)}</div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+                ) : type === 'house' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                <BuildingVisual type="house" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', marginBottom: 4 }}>
+                Жилых мест: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{100 + 50 * (level - 1)}</span>
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                Прирост: <img src={iconPopulation} alt="" draggable={false} style={{ width: 16, height: 16, verticalAlign: 'middle', objectFit: 'contain' }} /> <span style={{ color: '#7dff8a', fontWeight: 700 }}>{level + 1}/час</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                <BuildingVisual type="house" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', marginBottom: 4 }}>
+                Жилых мест: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{100 + 50 * (newLevel - 1)}</span>
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                Прирост: <img src={iconPopulation} alt="" draggable={false} style={{ width: 16, height: 16, verticalAlign: 'middle', objectFit: 'contain' }} /> <span style={{ color: '#7dff8a', fontWeight: 700 }}>{newLevel + 1}/час</span>
+              </div>
+            </div>
+          </div>
+        ) : type === 'alchemist' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                <BuildingVisual type="alchemist" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                <img src={icoMonk} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                <span style={{ color: '#7dff8a', fontWeight: 700 }}>{5 * level}/час</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                <BuildingVisual type="alchemist" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                <img src={icoMonk} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                <span style={{ color: '#7dff8a', fontWeight: 700 }}>{5 * newLevel}/час</span>
+              </div>
+            </div>
+          </div>
+        ) : type === 'temple' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                <BuildingVisual type="temple" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                Воскрешение защитников: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{TEMPLE_RESURRECT_PCT[Math.max(0, Math.min(6, level - 1))]}%</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                <BuildingVisual type="temple" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                Воскрешение защитников: <span style={{ color: '#7dff8a', fontWeight: 700 }}>{TEMPLE_RESURRECT_PCT[Math.max(0, Math.min(6, newLevel - 1))]}%</span>
+              </div>
+            </div>
+          </div>
+        ) : type === 'sawmill' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}><BuildingVisual type="sawmill" size={56} /></div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><img src={iconWood} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{15 + 3 * (level - 1)}/час</span></div>
+            </div>
+            <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}><BuildingVisual type="sawmill" size={56} /></div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><img src={iconWood} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{15 + 3 * (newLevel - 1)}/час</span></div>
+            </div>
+          </div>
+        ) : type === 'quarry' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}><BuildingVisual type="quarry" size={56} /></div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><img src={iconStone} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{15 + 3 * (level - 1)}/час</span></div>
+            </div>
+            <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}><BuildingVisual type="quarry" size={56} /></div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><img src={iconStone} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{15 + 3 * (newLevel - 1)}/час</span></div>
+            </div>
+          </div>
+        ) : type === 'goldmine' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}><BuildingVisual type="goldmine" size={56} /></div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><img src={iconGold} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{45 + 9 * (level - 1)}/час</span></div>
+            </div>
+            <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}><BuildingVisual type="goldmine" size={56} /></div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><img src={iconGold} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{45 + 9 * (newLevel - 1)}/час</span></div>
+            </div>
+          </div>
+                ) : type === 'farm' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                <BuildingVisual type="farm" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                <img src={iconFood} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                <span style={{ color: '#7dff8a', fontWeight: 700 }}>{15 + 5 * (level - 1)}/час</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                <BuildingVisual type="farm" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                <img src={iconFood} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                <span style={{ color: '#7dff8a', fontWeight: 700 }}>{15 + 5 * (newLevel - 1)}/час</span>
+              </div>
+            </div>
+          </div>
+        ) : type === 'steelmine' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                <BuildingVisual type="steelmine" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                <img src={iconSteel} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                <span style={{ color: '#7dff8a', fontWeight: 700 }}>{6 + 5 * (level - 1)}/час</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                <BuildingVisual type="steelmine" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                <img src={iconSteel} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                <span style={{ color: '#7dff8a', fontWeight: 700 }}>{6 + 5 * (newLevel - 1)}/час</span>
+              </div>
+            </div>
+          </div>
+        ) : type === 'warehouse' ? (() => {
+
+          const caps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
+          const capCur = caps[Math.max(0, Math.min(6, level - 1))];
+          const capNxt = caps[Math.max(0, Math.min(6, newLevel - 1))];
+          return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                  <BuildingVisual type="warehouse" size={56} />
+                </div>
+                <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                  Вмещает ресурсы: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{capCur}</span>
+                </div>
+              </div>
+              <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                  <BuildingVisual type="warehouse" size={56} />
+                </div>
+                <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                  Вмещает ресурсы: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{capNxt}</span>
+                </div>
+              </div>
+            </div>
+          );
+        })() : (
+          <div style={{ textAlign: 'center', fontSize: 14, color: '#c8b898' }}>
+            Уровень {level} → <span style={{ color: '#ffe07a', fontWeight: 700 }}>{newLevel}</span>
+          </div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center', fontSize: 13 }}>
+          <span style={{ color: '#e8c547', fontWeight: 700 }}>Стоимость:</span>
+          {Object.entries(cost).map(([res, val]) => (
+            <span key={res} style={{ display: 'flex', alignItems: 'center', gap: 4, color: (city as any)[res] < val ? '#ff5a4a' : '#ffe07a', fontWeight: 700 }}>
+              {RESOURCE_ICONS[res] && <img src={RESOURCE_ICONS[res]} alt={res} style={{ width: 18, height: 18, objectFit: 'contain' }} />}
+              {val}
+            </span>
+          ))}
+          {crystals > 0 && (
+            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>+ {crystals} кристаллов</span>
+          )}
+        </div>
+
+        <div style={{ textAlign: 'center', fontSize: 13 }}>
+          <span style={{ color: '#c8b898' }}>Время: </span>
+          <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {timeStr}</span>
+          
+        </div>
+
+        {(type === 'sawmill' || type === 'quarry' || type === 'goldmine' || type === 'farm' || type === 'steelmine') && (
+          <div style={{ marginBottom: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+              <span style={{ color: '#e8c547' }}>Рабочие</span>
+              <span style={{ color: '#d8c8a8', fontWeight: 700 }}>{10 * level} / {10 * level}</span>
+            </div>
+            <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', opacity: 0.5 }} />
+          </div>
+        )}
+
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#e8c547' }}>Строители</span>
+            <span style={{ color: '#d8c8a8', fontWeight: 700 }}>{used} / {need}</span>
+          </div>
+          <input
+            type="range"
+            min={1}
+            max={maxBuilders}
+            value={Math.max(1, used)}
+            onChange={(e) => setBuilders(Math.max(1, Math.min(Number(e.target.value), populationForBuilders || 1)))}
+            style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }}
+          />
+          
+        </div>
+
+        {missing.length > 0 && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>
+            Не хватает: {missing.join(', ')}
+          </div>
+        )}
+        {error && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>
+            {error}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 4 }}>
+                    <button
+            disabled={!canConfirm}
+            onClick={() => onConfirm(used)}
+            style={{ padding: '10px 26px', background: canConfirm ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#3a2a18', color: canConfirm ? '#1a1410' : '#8a7a5a', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 14, cursor: canConfirm ? 'pointer' : 'not-allowed', opacity: canConfirm ? 1 : 0.6 }}
+          >
+            {loading ? '...' : 'Улучшить'}
+          </button>
+          <button
+            disabled
+            title="Доступно с премиумом"
+            style={{ padding: '10px 22px', background: '#2a2018', color: '#6a5a3a', border: '2px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 14, cursor: 'not-allowed', opacity: 0.7 }}
+          >
+            В очередь
+          </button>
+          <button
+            onClick={onClose}
+            style={{ padding: '10px 26px', background: 'rgba(60,40,20,0.8)', color: '#e8c547', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}
+          >
+            Отмена
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
+  const [tileMode, setTileMode] = useState(false);
+      const [tilePoints, setTilePoints] = useState<{ x: number; y: number }[]>(() => {
+    try {
+      const ver = localStorage.getItem('cityWallsCentered_v1');
+      if (ver === '1') {
+        const raw = localStorage.getItem('tilePoints');
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr) && arr.length >= 12) return arr;
+        }
+      }
+      const { walls, pts } = buildDefaultWallsAndTile();
+      localStorage.setItem('wallObjects', JSON.stringify(walls));
+      localStorage.setItem('tilePoints', JSON.stringify(pts));
+      localStorage.setItem('cityWallsCentered_v1', '1');
+      return pts;
+    } catch { return []; }
+  });
+    const [tilePointCount] = useState(() => {
+    try { const v = localStorage.getItem('tilePointCount'); return v ? Number(v) : 26; } catch { return 26; }
+  });
+  const [draggingTilePoint, setDraggingTilePoint] = useState<{ index: number; offsetX: number; offsetY: number } | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [state, setState] = useState<State | null>(null);
+  const [view, setView] = useState<'city' | 'map' | 'army' | 'admin'>('city');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [selectedRegion, setSelectedRegion] = useState(0);
+
+  const [territory, setTerritory] = useState<any>(null);
+  const [territoryCells, setTerritoryCells] = useState<any[]>([]);
+  const [settlements, setSettlements] = useState<any[]>([]);
+
+      const [radialBuilding, setRadialBuilding] = useState<{ type: BuildingKey; level: number; x: number; y: number; buildingId: number } | null>(null);
+  const [buildingHover, setBuildingHover] = useState<{ x: number; y: number; bType: BuildingKey; bLevel: number; buildingId: number } | null>(null);
+    const [upgradeModal, setUpgradeModal] = useState<{ type: BuildingKey; buildingId: number; level: number } | null>(null);
+  const [enterModalType, setEnterModalType] = useState<BuildingKey | null>(null);
+  const [enterModalBuildingId, setEnterModalBuildingId] = useState<number | null>(null);
+    const [buildProgressBuilding, setBuildProgressBuilding] = useState<{ buildingId: number; bType: BuildingKey; bLevel: number; cell: any } | null>(null);
+  const [shelterOpen, setShelterOpen] = useState(false);
+  const [buildProgressBuilders, setBuildProgressBuilders] = useState<number>(1);
+  const [buildProgressError, setBuildProgressError] = useState<string>('');
+  const [buildProgressLoading, setBuildProgressLoading] = useState<boolean>(false);
+
+   const [buildModalTab, setBuildModalTab] = useState<string>('dobyvayushchie');
+  const [buildSelected, setBuildSelected] = useState<BuildingKey | null>(null);
+  const [modalHex, setModalHex] = useState<{ cell: any; area: 'city' | 'settlement'; index: number } | null>(null);
+    const [buildLoading, setBuildLoading] = useState(false);
+  const [optimisticBuilds, setOptimisticBuilds] = useState<Record<number, { type: BuildingKey; level: number; endsAt: number; builders: number; needed: number }>>({});
+    const [buildHoverKey, setBuildHoverKey] = useState<BuildingKey | null>(null);
+  const [buildHoverPos, setBuildHoverPos] = useState<{ left: number; top: number } | null>(null);
+    const [buildBuilders, setBuildBuilders] = useState<number>(0);
+  const [buildInstant, setBuildInstant] = useState<boolean>(false);
+
+    useEffect(() => {
+    if (!buildSelected) { setBuildBuilders(0); return; }
+    const info = BUILDING_NAMES[buildSelected];
+    const avail = state?.city?.population ?? 0;
+    setBuildBuilders(Math.min(avail, info.builders));
+  }, [buildSelected, modalHex, state?.city?.population]);
+
+  const refreshInFlightRef = useRef<Promise<void> | null>(null);
+  const refreshQueuedRef = useRef(false);
+  const refreshAbortRef = useRef<AbortController | null>(null);
+
+  const refreshAll = (): Promise<void> => {
+    if (!token) return Promise.resolve();
+
+    if (refreshInFlightRef.current) {
+      refreshQueuedRef.current = true;
+      return refreshInFlightRef.current;
+    }
+
+    const run = (async () => {
+      do {
+        refreshQueuedRef.current = false;
+        const ctrl = new AbortController();
+        refreshAbortRef.current = ctrl;
+
+        try {
+          const stateRes = await fetch(`${API_URL}/api/state`, {
+            headers: { Authorization: `Bearer ${token}` },
+            signal: ctrl.signal,
+            cache: 'no-store',
+          });
+
+          if (stateRes.status === 401 || stateRes.status === 403) {
+            localStorage.removeItem('token');
+            setToken(null);
+            setStage('login');
+            return;
+          }
+
+                    if (stateRes.ok) {
+            const data = await stateRes.json();
+            if (typeof data.server_now === 'number') {
+              SERVER_CLOCK_OFFSET = data.server_now - Date.now();
+            }
+            setState(prev => {
+              if (!prev) return data;
+              if (
+                prev.buildings && data.buildings &&
+                prev.buildings.length - data.buildings.length >= 3
+              ) {
+                return prev;
+              }
+              return JSON.stringify(prev) === JSON.stringify(data) ? prev : data;
+            });
+            if (data.player && !data.player.race) setStage('race');
+          }
+        } catch (err: any) {
+          if (err?.name === 'AbortError') return;
+          console.warn('state fetch error:', err);
+        }
+
+        try {
+          const terrRes = await fetch(`${API_URL}/api/territory`, {
+            headers: { Authorization: `Bearer ${token}` },
+            signal: ctrl.signal,
+            cache: 'no-store',
+          });
+
+          if (terrRes.ok) {
+            const data = await terrRes.json();
+            if (data.success) {
+              setTerritory((prev: any) => (prev && JSON.stringify(prev) === JSON.stringify(data.territory) ? prev : data.territory));
+              setTerritoryCells((prev: any[]) => (JSON.stringify(prev) === JSON.stringify(data.cells || []) ? prev : (data.cells || [])));
+              setSettlements((prev: any[]) => (JSON.stringify(prev) === JSON.stringify(data.settlements || []) ? prev : (data.settlements || [])));
+            }
+          }
+        } catch (err: any) {
+          if (err?.name === 'AbortError') return;
+          console.warn('territory fetch error:', err);
+        }
+      } while (refreshQueuedRef.current);
+    })();
+
+    refreshInFlightRef.current = run;
+    run.finally(() => {
+      if (refreshInFlightRef.current === run) refreshInFlightRef.current = null;
+    });
+    return run;
+  };
+
+  useEffect(() => {
+    if (!radialBuilding) return;
+    const onDocDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('[data-radial-menu]')) return;
+      if (target.closest('[data-building-trigger]')) return;
+      setRadialBuilding(null);
     };
-    const allowed = requiredBuildings[unitType] || [];
-    if (allowed.length > 0) {
-      const bRes = await pool.query(
-        `SELECT b.type FROM buildings b
-         JOIN cities c ON c.id = b.city_id
-         WHERE c.player_id = $1 AND b.type = ANY($2::text[]) AND b.level > 0`,
-        [req.user.id, allowed]
-      );
-      if (bRes.rows.length === 0) {
-        return res.status(400).json({ error: 'Нужно соответствующее здание' });
+    document.addEventListener('pointerdown', onDocDown);
+    return () => document.removeEventListener('pointerdown', onDocDown);
+  }, [radialBuilding]);
+
+    useEffect(() => {
+    if (modalHex) {
+      setBuildModalTab('dobyvayushchie');
+      setBuildSelected(null);
+      setBuildInstant(false);
+    }
+  }, [modalHex]);
+
+       const [wallObjects, setWallObjects] = useState<WallObj[]>(() => {
+    try {
+      const raw = localStorage.getItem('wallObjects');
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length >= 12) return arr;
       }
-    }
+      const { walls, pts } = buildDefaultWallsAndTile();
+      localStorage.setItem('wallObjects', JSON.stringify(walls));
+      localStorage.setItem('tilePoints', JSON.stringify(pts));
+      return walls;
+    } catch { return []; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('wallObjects', JSON.stringify(wallObjects)); } catch {}
+  }, [wallObjects]);
 
-    for (const [resName, val] of Object.entries(cost)) {
-      if (resName === 'population') continue;
-      if ((city[resName] || 0) < val) {
-        return res.status(400).json({ error: `Не хватает ${resName}` });
+  const [gateState, setGateState] = useState<GateState>(() => {
+    try { const v = localStorage.getItem('gateState'); return (v === 'closing' || v === 'closed' || v === 'opening') ? v : 'open'; }
+    catch { return 'open'; }
+  });
+  const [gateEndTime, setGateEndTime] = useState<number | null>(() => {
+    try { const v = localStorage.getItem('gateEndTime'); return v ? Number(v) : null; }
+    catch { return null; }
+  });
+  const [gateModal, setGateModal] = useState(false);
+  const [gateHover, setGateHover] = useState(false);
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('gateState', gateState);
+      if (gateEndTime) localStorage.setItem('gateEndTime', String(gateEndTime));
+      else localStorage.removeItem('gateEndTime');
+    } catch {}
+  }, [gateState, gateEndTime]);
+
+    useEffect(() => {
+    const tick = () => {
+      const t = Date.now() + SERVER_CLOCK_OFFSET;
+      setNow(t);
+      if ((gateState === 'closing' || gateState === 'opening') && gateEndTime && t >= gateEndTime) {
+        setGateState(gateState === 'closing' ? 'closed' : 'open');
+        setGateEndTime(null);
       }
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [gateState, gateEndTime]);
+
+  useEffect(() => {
+    if ((gateState !== 'closing' && gateState !== 'opening') || !gateEndTime) return;
+    const delay = Math.max(0, gateEndTime - Date.now());
+    const to = setTimeout(() => {
+      setGateState(gateState === 'closing' ? 'closed' : 'open');
+      setGateEndTime(null);
+    }, delay);
+    return () => clearTimeout(to);
+  }, [gateState, gateEndTime]);
+
+  const confirmGateAction = () => {
+    if (gateState === 'open') {
+      setGateState('closing');
+      setGateEndTime(Date.now() + 6 * 60 * 60 * 1000);
+    } else if (gateState === 'closed') {
+      setGateState('opening');
+      setGateEndTime(Date.now() + 5 * 60 * 1000);
     }
-    if (city.population < cost.population) {
-      return res.status(400).json({ error: 'Недостаточно населения' });
-    }
+    setGateModal(false);
+  };
 
-    const updates = [];
-    const params = [];
-    let idx = 1;
-    for (const [resName, val] of Object.entries(cost)) {
-      if (resName === 'population') continue;
-      updates.push(`${resName} = ${resName} - $${idx}`);
-      params.push(val);
-      idx++;
-    }
-    updates.push(`population = population - $${idx}`);
-    params.push(cost.population);
-    idx++;
-    params.push(city.id);
-    await pool.query(`UPDATE cities SET ${updates.join(', ')} WHERE id = $${idx}`, params);
+      const [thEditorMode, setThEditorMode] = useState(false);
+  const [wallEditorMode, setWallEditorMode] = useState(false);
+  const [selectedWallId, setSelectedWallId] = useState<number | null>(null);
+  const [draggingWall, setDraggingWall] = useState<{ id: number; offsetX: number; offsetY: number } | null>(null);
+  const [thX, setThX] = useState(() => { try { const v = localStorage.getItem('thX'); return v ? Number(v) : 0; } catch { return 0; } });
+  const [thY, setThY] = useState(() => { try { const v = localStorage.getItem('thY'); return v ? Number(v) : 0; } catch { return 0; } });
+  const [thSize, setThSize] = useState(() => { try { const v = localStorage.getItem('thSize'); return v ? Number(v) : 280; } catch { return 280; } });
+  const [draggingTh, setDraggingTh] = useState<{ startX: number; startY: number } | null>(null);
 
-    await pool.query(
-      `INSERT INTO armies (city_id, unit_type, count) VALUES ($1, $2, 1)
-       ON CONFLICT (city_id, unit_type) DO UPDATE SET count = armies.count + 1`,
-      [city.id, unitType]
-    );
-
-    await pool.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-      [req.user.id, `Нанят ${unitType}`]);
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Ошибка найма' });
-  }
-});
-
-// ============ ТРЕНИРОВКА: ЗАКАЗАТЬ ============
-app.post('/api/train', authenticateToken, async (req, res) => {
-  const client = await pool.connect();
-  try {
-    const { unitType, count, builders, buildingId } = req.body;
-    const rule = TRAIN_RULES[unitType];
-    if (!rule) return res.status(400).json({ error: 'Неизвестный тип юнита' });
-
-    const cnt = Math.floor(Number(count));
-    if (!Number.isFinite(cnt) || cnt < 1 || cnt > 100) {
-      return res.status(400).json({ error: 'Количество от 1 до 100' });
-    }
-
-    await client.query('BEGIN');
-
-    const cityRes = await client.query('SELECT * FROM cities WHERE player_id = $1 ORDER BY id ASC LIMIT 1', [req.user.id]);
-    const city = cityRes.rows[0];
-    if (!city) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Город не найден' });
-    }
-
-    let levelForTime = 1;
-
-    if (unitType === 'merchant') {
-      if (!buildingId) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Не указано здание' });
+    const [viewport, setViewport] = useState({ w: typeof window !== 'undefined' ? window.innerWidth : 1920, h: typeof window !== 'undefined' ? window.innerHeight : 1080 });
+  const [wallZoom, setWallZoom] = useState(() => { try { const v = localStorage.getItem('wallZoom'); return v ? Number(v) : 1; } catch { return 1; } });
+  const [bgZoom, setBgZoom] = useState(() => { try { const v = localStorage.getItem('bgZoom'); return v ? Number(v) : 1; } catch { return 1; } });
+  useEffect(() => { try { localStorage.setItem('wallZoom', String(wallZoom)); } catch {} }, [wallZoom]);
+  useEffect(() => { try { localStorage.setItem('bgZoom', String(bgZoom)); } catch {} }, [bgZoom]);
+  const [sceneBase, setSceneBase] = useState<{ w: number; h: number } | null>(() => {
+    try {
+      const raw = localStorage.getItem('citySceneBase');
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (typeof p.w === 'number' && typeof p.h === 'number' && p.w > 200 && p.h > 200) return p;
       }
-      const schoolRes = await client.query(
-        `SELECT b.id, b.level, b.trained_count
-         FROM buildings b
-         JOIN cities c ON c.id = b.city_id
-         WHERE c.player_id = $1 AND b.id = $2 AND b.type = 'merchant_school' AND b.level > 0
-         LIMIT 1`,
-        [req.user.id, buildingId]
-      );
-      if (schoolRes.rows.length === 0) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Нужно Купеческое училище' });
+    } catch {}
+    return null;
+  });
+
+  useEffect(() => {
+    const onR = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', onR);
+     return () => window.removeEventListener('resize', onR);
+}, []);
+
+useEffect(() => {
+  if (view !== 'city') return;
+  if (sceneBase) return;
+  const base = { w: window.innerWidth, h: window.innerHeight };
+  if (base.w < 200 || base.h < 200) return;
+  try { localStorage.setItem('citySceneBase', JSON.stringify(base)); } catch {}
+  setSceneBase(base);
+}, [view, sceneBase]);
+
+const sceneW = sceneBase?.w ?? viewport.w;
+const sceneH = sceneBase?.h ?? viewport.h;
+  const sceneScale = Math.min(viewport.w / Math.max(sceneW, 1), viewport.h / Math.max(sceneH, 1));
+  const sceneLeft = (viewport.w - sceneW * sceneScale) / 2;
+  const sceneTop = (viewport.h - sceneH * sceneScale) / 2;
+
+  useEffect(() => {
+    const flag = 'sceneBaseNormalized_v1';
+    try {
+      if (localStorage.getItem(flag)) return;
+      const raw = localStorage.getItem('citySceneBase');
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      const oldW = Number(p.w), oldH = Number(p.h);
+      if (!(oldW > 0 && oldH > 0)) return;
+          const NW = 1920, NH = 1080;
+      if (Math.abs(oldW - NW) < 1 && Math.abs(oldH - NH) < 1) {
+        localStorage.setItem(flag, '1');
+        return;
       }
-      const sch = schoolRes.rows[0];
-      const limit = sch.level;
-      levelForTime = sch.level;
-      const prepared = Number(sch.trained_count || 0);
-
-      const queueRes = await client.query(
-        `SELECT COALESCE(SUM(count), 0) AS cnt
-         FROM training_queue
-         WHERE building_id = $1 AND unit_type = 'merchant'`,
-        [buildingId]
-      );
-      const inQueue = Number(queueRes.rows[0]?.cnt || 0);
-      if (prepared + inQueue + cnt > limit) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: `Лимит купцов: ${limit} (уровень училища). Подготовлено: ${prepared}, в очереди: ${inQueue}` });
+      const sx = NW / oldW, sy = NH / oldH;
+      const rawW = localStorage.getItem('wallObjects');
+      if (rawW) {
+        const arr = JSON.parse(rawW);
+        const scaled = arr.map((o: any) => ({ ...o, x: o.x * sx, y: o.y * sy }));
+        localStorage.setItem('wallObjects', JSON.stringify(scaled));
+        setWallObjects(scaled);
       }
-    }
-
-       const totalGold = rule.gold * cnt;
-    const totalPop = rule.population * cnt;
-
-    if (city.gold < totalGold) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Не хватает золота' });
-    }
-    if (city.population < totalPop) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Не хватает населения' });
-    }
-
-    await client.query(
-      'UPDATE cities SET gold = gold - $1, population = population - $2 WHERE id = $3',
-      [totalGold, totalPop, city.id]
-    );
-
-    let baseTime = rule.baseTime;
-    if (rule.levelTimes) {
-      const idx = Math.max(0, Math.min(rule.levelTimes.length - 1, levelForTime - 1));
-      baseTime = rule.levelTimes[idx];
-    }
-       const timeSec = Math.max(1, Math.round(baseTime * cnt));
-
-    const existRes = await client.query(
-      `SELECT id FROM training_queue WHERE building_id = $1 AND unit_type = $2 FOR UPDATE`,
-      [buildingId || 0, unitType]
-    );
-    let qRes;
-    if (existRes.rows.length > 0) {
-      qRes = await client.query(
-        `UPDATE training_queue
-         SET count = count + $1,
-             ends_at = GREATEST(ends_at, NOW()) + ($2 || ' seconds')::interval
-         WHERE id = $3
-         RETURNING id, city_id, unit_type, count,
-                   started_at AT TIME ZONE 'UTC' AS started_at,
-                   ends_at AT TIME ZONE 'UTC' AS ends_at,
-                   builders, needed, building_id`,
-        [cnt, timeSec, existRes.rows[0].id]
-      );
-    } else {
-      qRes = await client.query(
-        `INSERT INTO training_queue (city_id, unit_type, count, started_at, ends_at, builders, needed, building_id)
-         VALUES ($1, $2, $3, NOW(), NOW() + ($4 || ' seconds')::interval, 0, 0, $5)
-         RETURNING id, city_id, unit_type, count,
-                   started_at AT TIME ZONE 'UTC' AS started_at,
-                   ends_at AT TIME ZONE 'UTC' AS ends_at,
-                   builders, needed, building_id`,
-        [city.id, unitType, cnt, timeSec, buildingId || null]
-      );
-    }
-
-    await client.query(
-      'INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-      [req.user.id, `Заказан ${unitType} ×${cnt}`]
-    );
-
-    await client.query('COMMIT');
-    res.json({ success: true, queue: qRes.rows[0], timeSec });
-  } catch (err) {
-    try { await client.query('ROLLBACK'); } catch {}
-    console.error('Ошибка заказа тренировки:', err);
-    res.status(500).json({ error: 'Ошибка заказа тренировки' });
-  } finally {
-    client.release();
-  }
-});
-
-// ============ ТРЕНИРОВКА: СМЕНА СТРОИТЕЛЕЙ ============
-app.post('/api/train-workers', authenticateToken, async (req, res) => {
-  const client = await pool.connect();
-  try {
-    const { queueId, builders } = req.body;
-    if (!queueId || builders === undefined || builders === null) {
-      return res.status(400).json({ error: 'Не указаны параметры' });
-    }
-
-    await client.query('BEGIN');
-
-    const qRes = await client.query(
-      `SELECT q.id, q.city_id, q.builders, q.needed, q.ends_at, c.population
-       FROM training_queue q
-       JOIN cities c ON c.id = q.city_id
-       WHERE q.id = $1 AND c.player_id = $2
-       FOR UPDATE OF q`,
-      [queueId, req.user.id]
-    );
-    if (qRes.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Заказ не найден' });
-    }
-
-    const q = qRes.rows[0];
-    const oldBuilders = q.builders;
-    const need = q.needed;
-    let newBuilders = Math.max(1, Math.min(Number(builders), need));
-    if (!Number.isFinite(newBuilders)) newBuilders = 1;
-
-    if (newBuilders === oldBuilders) {
-      await client.query('ROLLBACK');
-      return res.json({ success: true, message: 'Без изменений' });
-    }
-
-    const diff = newBuilders - oldBuilders;
-    if (diff > 0 && q.population < diff) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Не хватает населения' });
-    }
-
-    await client.query(
-      'UPDATE cities SET population = population - $1 WHERE id = $2',
-      [diff, q.city_id]
-    );
-
-    await client.query(
-      `UPDATE training_queue SET
-         builders = $1,
-         ends_at = GREATEST(NOW(), NOW() + (ends_at - NOW()) * builders / $1::numeric)
-       WHERE id = $2`,
-      [newBuilders, queueId]
-    );
-
-    await client.query('COMMIT');
-
-    const freshRes = await client.query(
-      `SELECT id, city_id, unit_type, count,
-              started_at AT TIME ZONE 'UTC' AS started_at,
-              ends_at AT TIME ZONE 'UTC' AS ends_at,
-              builders, needed
-       FROM training_queue WHERE id = $1`,
-      [queueId]
-    );
-
-    res.json({ success: true, queue: freshRes.rows[0] });
-  } catch (err) {
-    try { await client.query('ROLLBACK'); } catch {}
-    console.error('Ошибка смены строителей на тренировке:', err);
-    res.status(500).json({ error: 'Ошибка смены строителей' });
-  } finally {
-    client.release();
-  }
-});
-
-// ============ ТРЕНИРОВКА: ОТМЕНА ЗАКАЗА ============
-app.post('/api/train/cancel', authenticateToken, async (req, res) => {
-  const client = await pool.connect();
-  try {
-    const { queueId } = req.body;
-    if (!queueId) return res.status(400).json({ error: 'Не указан заказ' });
-
-    await client.query('BEGIN');
-
-    const qRes = await client.query(
-      `SELECT q.id, q.city_id, q.unit_type, q.count, q.builders, q.needed, c.player_id
-       FROM training_queue q
-       JOIN cities c ON c.id = q.city_id
-       WHERE q.id = $1 AND c.player_id = $2
-       FOR UPDATE OF q`,
-      [queueId, req.user.id]
-    );
-    if (qRes.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Заказ не найден' });
-    }
-
-    const q = qRes.rows[0];
-    const rule = TRAIN_RULES[q.unit_type];
-
-    const refundGold = rule ? rule.gold * q.count : 0;
-    const refundPop = (rule ? rule.population * q.count : 0) + q.builders;
-
-    await client.query(
-      'UPDATE cities SET gold = gold + $1, population = population + $2 WHERE id = $3',
-      [refundGold, refundPop, q.city_id]
-    );
-
-    await client.query('DELETE FROM training_queue WHERE id = $1', [queueId]);
-
-    await client.query(
-      'INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-      [q.player_id, `Отменён заказ: ${q.unit_type} ×${q.count}`]
-    );
-
-    await client.query('COMMIT');
-    res.json({ success: true, refundGold, refundPop });
-  } catch (err) {
-    try { await client.query('ROLLBACK'); } catch {}
-    console.error('Ошибка отмены тренировки:', err);
-    res.status(500).json({ error: 'Ошибка отмены тренировки' });
-  } finally {
-    client.release();
-  }
-});
-
-// ============ АДМИН: ВЫДАТЬ РЕСУРСЫ ============
-app.post('/api/admin/resources', authenticateToken, isAdmin, async (req, res) => {
-  try {
-    const { playerId, resource, amount } = req.body;
-    const allowed = ['gold', 'wood', 'stone', 'food', 'science', 'steel', 'population'];
-    if (!allowed.includes(resource)) return res.status(400).json({ error: 'Неверный ресурс' });
-    const cityRes = await pool.query('SELECT id FROM cities WHERE player_id = $1 ORDER BY id ASC LIMIT 1', [playerId]);
-    if (cityRes.rows.length === 0) return res.status(404).json({ error: 'Игрок не найден' });
-    await pool.query(`UPDATE cities SET ${resource} = ${resource} + $1 WHERE id = $2`, [amount, cityRes.rows[0].id]);
-    await pool.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-      [playerId, `Админ выдал ${amount} ${resource}`]);
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Ошибка админ-действия' });
-  }
-});
-
-// ============ АДМИН: ВЫДАТЬ КРИСТАЛЛЫ ============
-app.post('/api/admin/crystals', authenticateToken, isAdmin, async (req, res) => {
-  try {
-    const { playerId, amount } = req.body;
-    await pool.query('UPDATE players SET crystals = crystals + $1 WHERE id = $2', [amount, playerId]);
-    await pool.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-      [playerId, `Админ выдал ${amount} кристаллов`]);
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Ошибка админ-действия' });
-  }
-});
-
-// ============ АДМИН: СБРОСИТЬ РАСУ ============
-app.post('/api/admin/reset-race', authenticateToken, isAdmin, async (req, res) => {
-  try {
-    const { playerId } = req.body;
-    if (!playerId) return res.status(400).json({ error: 'Не указан игрок' });
-
-    const result = await pool.query(
-      'UPDATE players SET race = NULL WHERE id = $1 RETURNING id, username, race',
-      [playerId]
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Игрок не найден' });
-    }
-
-    await pool.query(
-      'INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-      [playerId, 'Администратор сбросил вашу расу. Выберите расу заново.']
-    );
-
-    res.json({ success: true, player: result.rows[0] });
-  } catch (err) {
-    console.error('Ошибка сброса расы:', err);
-    res.status(500).json({ error: 'Ошибка сброса расы' });
-  }
-});
-
-// ============ АДМИН: ПОЛУЧИТЬ ВСЕХ ИГРОКОВ ============
-app.get('/api/admin/players', authenticateToken, isAdmin, async (req, res) => {
-  try {
-    const playersRes = await pool.query('SELECT id, username, email, role, race, crystals, created_at FROM players ORDER BY id');
-    res.json({ players: playersRes.rows });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Ошибка получения игроков' });
-  }
-});
-
-// ============ АДМИН: ОЧИСТИТЬ ВСЕ ЗДАНИЯ (кроме ратуши) ============
-app.post('/api/admin/clear-buildings', authenticateToken, isAdmin, async (req, res) => {
-  try {
-    const cityRes = await pool.query('SELECT id FROM cities WHERE player_id = $1 ORDER BY id ASC LIMIT 1', [req.user.id]);
-    if (cityRes.rows.length === 0) return res.status(404).json({ error: 'Город не найден' });
-
-    await pool.query(
-      `UPDATE territory_cells SET building_id = NULL
-       WHERE territory_id IN (SELECT id FROM territories WHERE player_id = $1)`,
-      [req.user.id]
-    );
-
-    await pool.query(
-      `DELETE FROM buildings WHERE city_id IN (SELECT id FROM cities WHERE player_id = $1) AND type != 'townhall'`,
-      [req.user.id]
-    );
-
-    await pool.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-      [req.user.id, 'Администратор очистил все здания (кроме ратуши).']);
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error('Ошибка очистки зданий:', err);
-    res.status(500).json({ error: 'Ошибка очистки зданий' });
-  }
-});
-
-// ============ АДМИН: УДАЛИТЬ МУСОРНЫЕ ЗДАНИЯ ============
-app.post('/api/admin/cleanup-orphan-buildings', authenticateToken, isAdmin, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `DELETE FROM buildings
-       WHERE id NOT IN (
-         SELECT building_id FROM territory_cells WHERE building_id IS NOT NULL
-       )
-       AND type != 'townhall'
-       RETURNING id`
-    );
-    res.json({ success: true, deleted: result.rows.length });
-  } catch (err) {
-    console.error('Ошибка очистки мусорных зданий:', err);
-    res.status(500).json({ error: 'Ошибка очистки' });
-  }
-});
-
-// ============ АДМИН: ЗАВЕРШИТЬ ОДНУ СТРОЙКУ ============
-app.post('/api/admin/finish-building', authenticateToken, isAdmin, async (req, res) => {
-  const client = await pool.connect();
-  try {
-    const { buildingId } = req.body;
-    if (!buildingId) return res.status(400).json({ error: 'Не указано здание' });
-
-    await client.query('BEGIN');
-
-    const bRes = await client.query(
-      `SELECT b.id, b.city_id, b.type, b.level, b.build_builders, b.upgrade_to_level, b.scientists, b.workers, c.player_id
-       FROM buildings b
-       JOIN cities c ON c.id = b.city_id
-       WHERE b.id = $1 AND b.build_ends_at IS NOT NULL
-       FOR UPDATE OF b`,
-      [buildingId]
-    );
-    if (bRes.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Стройка не найдена' });
-    }
-
-    const b = bRes.rows[0];
-    if (b.build_builders > 0) {
-      await client.query('UPDATE cities SET population = population + $1 WHERE id = $2', [b.build_builders, b.city_id]);
-    }
-    if (b.upgrade_to_level) {
-      await client.query('UPDATE buildings SET level = $1 WHERE id = $2', [b.upgrade_to_level, b.id]);
-      if (b.type === 'alchemist') {
-        const newSci = 15 * b.upgrade_to_level;
-        const curSci = b.scientists || 0;
-        const diff = Math.max(0, newSci - curSci);
-        await client.query('UPDATE buildings SET scientists = $1 WHERE id = $2', [newSci, b.id]);
-        if (diff > 0) {
-          await client.query('UPDATE cities SET population = GREATEST(COALESCE(population,0) - $1, 0) WHERE id = $2', [diff, b.city_id]);
-        }
+      const rawP = localStorage.getItem('tilePoints');
+      if (rawP) {
+        const arr = JSON.parse(rawP);
+        const scaled = arr.map((p2: any) => ({ x: p2.x * sx, y: p2.y * sy }));
+        localStorage.setItem('tilePoints', JSON.stringify(scaled));
+        setTilePoints(scaled);
       }
-      if (b.type === 'sawmill' || b.type === 'quarry' || b.type === 'goldmine' || b.type === 'farm' || b.type === 'steelmine') {
-        const newWk = 10 * b.upgrade_to_level;
-        const curWk = b.workers || 0;
-        const diff = Math.max(0, newWk - curWk);
-        await client.query('UPDATE buildings SET workers = $1 WHERE id = $2', [newWk, b.id]);
-        if (diff > 0) await client.query('UPDATE cities SET population = GREATEST(COALESCE(population,0) - $1, 0) WHERE id = $2', [diff, b.city_id]);
-      }
-    }
-    await client.query(
-      'UPDATE buildings SET build_started_at = NULL, build_ends_at = NULL, build_builders = 0, build_needed = 0, upgrade_to_level = NULL WHERE id = $1',
-      [b.id]
-    );
-    await client.query('COMMIT');
+      localStorage.setItem('citySceneBase', JSON.stringify({ w: NW, h: NH }));
+      setSceneBase({ w: NW, h: NH });
+      localStorage.setItem(flag, '1');
+    } catch {}
+  }, []);
 
-    await recomputeMaxPopulation(b.city_id);
-    await pool.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-      [b.player_id, b.upgrade_to_level
-        ? `Админ завершил улучшение: ${b.type} (ур. ${b.upgrade_to_level})`
-        : `Админ завершил стройку: ${b.type} (ур. ${b.level})`]);
-
-    res.json({ success: true });
-  } catch (err) {
-    try { await client.query('ROLLBACK'); } catch {}
-    console.error('Ошибка завершения стройки:', err);
-    res.status(500).json({ error: 'Ошибка завершения стройки' });
-  } finally {
-    client.release();
-  }
-});
-
-// ============ АДМИН: ЗАВЕРШИТЬ ВСЕ СТРОЙКИ ИГРОКА ============
-app.post('/api/admin/finish-buildings', authenticateToken, isAdmin, async (req, res) => {
+useEffect(() => {
   try {
-    const due = await pool.query(
-      `SELECT b.id, b.city_id, b.type, b.level, b.build_builders, b.upgrade_to_level, b.scientists, b.workers, c.player_id
-       FROM buildings b
-       JOIN cities c ON c.id = b.city_id
-       WHERE b.build_ends_at IS NOT NULL AND c.player_id = $1`,
-      [req.user.id]
-    );
-    let finished = 0;
-    for (const b of due.rows) {
-      if (b.build_builders > 0) {
-        await pool.query('UPDATE cities SET population = population + $1 WHERE id = $2', [b.build_builders, b.city_id]);
-      }
-      if (b.upgrade_to_level) {
-        await pool.query('UPDATE buildings SET level = $1 WHERE id = $2', [b.upgrade_to_level, b.id]);
-        if (b.type === 'alchemist') {
-          const newSci = 15 * b.upgrade_to_level;
-          const curSci = b.scientists || 0;
-          const diff = Math.max(0, newSci - curSci);
-          await pool.query('UPDATE buildings SET scientists = $1 WHERE id = $2', [newSci, b.id]);
-          if (diff > 0) {
-            await pool.query('UPDATE cities SET population = GREATEST(COALESCE(population,0) - $1, 0) WHERE id = $2', [diff, b.city_id]);
-          }
-        }
-        if (b.type === 'sawmill' || b.type === 'quarry' || b.type === 'goldmine' || b.type === 'farm' || b.type === 'steelmine') {
-          const newWk = 10 * b.upgrade_to_level;
-          const curWk = b.workers || 0;
-          const diff = Math.max(0, newWk - curWk);
-          await pool.query('UPDATE buildings SET workers = $1 WHERE id = $2', [newWk, b.id]);
-          if (diff > 0) await pool.query('UPDATE cities SET population = GREATEST(COALESCE(population,0) - $1, 0) WHERE id = $2', [diff, b.city_id]);
-        }
-      }
-      await pool.query(
-        'UPDATE buildings SET build_started_at = NULL, build_ends_at = NULL, build_builders = 0, build_needed = 0, upgrade_to_level = NULL WHERE id = $1',
-        [b.id]
-      );
-      await recomputeMaxPopulation(b.city_id);
-      await pool.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [b.player_id, b.upgrade_to_level
-          ? `Админ завершил улучшение: ${b.type} (ур. ${b.upgrade_to_level})`
-          : `Админ завершил стройку: ${b.type} (ур. ${b.level})`]);
-      finished++;
-    }
-    res.json({ success: true, finished });
-  } catch (err) {
-    console.error('Ошибка завершения строек:', err);
-    res.status(500).json({ error: 'Ошибка завершения строек' });
-  }
-});
+    localStorage.setItem('thX', String(thX));
+      localStorage.setItem('thY', String(thY));
+      localStorage.setItem('thSize', String(thSize));
+    } catch {}
+  }, [thX, thY, thSize]);
 
-// ============ УБЕЖИЩЕ: ПЕРЕМЕЩЕНИЕ ВОЙСК ============
-app.post('/api/shelter/move', authenticateToken, async (req, res) => {
-  try {
-    const { unitType, amount, direction } = req.body;
-    const allowed = ['warrior', 'archer', 'cavalry', 'servants', 'sky', 'monk', 'merchant'];
-    if (!allowed.includes(unitType)) return res.status(400).json({ error: 'Неизвестный тип войск' });
-    const amt = Math.floor(Number(amount));
-    if (!Number.isFinite(amt) || amt <= 0) return res.status(400).json({ error: 'Неверное количество' });
-    if (direction !== 'to_shelter' && direction !== 'to_city') return res.status(400).json({ error: 'Неверное направление' });
+  useEffect(() => {
+    if (!draggingTh) return;
+    const onMove = (e: MouseEvent) => {
+      setThX(e.clientX - draggingTh.startX);
+      setThY(e.clientY - draggingTh.startY);
+    };
+    const onUp = () => setDraggingTh(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [draggingTh]);
 
-    const cityRes = await pool.query('SELECT id FROM cities WHERE player_id = $1 ORDER BY id ASC LIMIT 1', [req.user.id]);
-    if (cityRes.rows.length === 0) return res.status(404).json({ error: 'Город не найден' });
-    const cityId = cityRes.rows[0].id;
+    useEffect(() => {
+    try {
+      localStorage.setItem('tilePoints', JSON.stringify(tilePoints));
+      localStorage.setItem('tilePointCount', String(tilePointCount));
+    } catch {}
+  }, [tilePoints, tilePointCount]);
 
-    const aRes = await pool.query(
-      'SELECT id, count, shelter_count FROM armies WHERE city_id = $1 AND unit_type = $2',
-      [cityId, unitType]
-    );
-    if (aRes.rows.length === 0) return res.status(400).json({ error: 'Нет таких войск' });
-    const row = aRes.rows[0];
-
-    if (direction === 'to_shelter') {
-      if (row.count < amt) return res.status(400).json({ error: 'Недостаточно войск в городе' });
-      await pool.query(
-        'UPDATE armies SET count = count - $1, shelter_count = COALESCE(shelter_count, 0) + $1 WHERE id = $2',
-        [amt, row.id]
-      );
-    } else {
-      if ((row.shelter_count || 0) < amt) return res.status(400).json({ error: 'Недостаточно войск в убежище' });
-      await pool.query(
-        'UPDATE armies SET count = count + $1, shelter_count = COALESCE(shelter_count, 0) - $1 WHERE id = $2',
-        [amt, row.id]
-      );
-    }
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error('Ошибка убежища:', err);
-    res.status(500).json({ error: 'Ошибка убежища' });
-  }
-});
-
-// ============ ХРАМ: ВОСКРЕШЕНИЕ ВОЙСК ============
-app.post('/api/temple/resurrect', authenticateToken, async (req, res) => {
-  const client = await pool.connect();
-  try {
-    const { buildingId } = req.body;
-    if (!buildingId) return res.status(400).json({ error: 'Не указано здание' });
-
-    await client.query('BEGIN');
-
-    const bRes = await client.query(
-      `SELECT b.id, b.city_id, b.type, b.level, b.resurrect_ends_at, b.resurrect_units,
-              c.player_id, c.gold, c.food, c.population, c.max_population
-       FROM buildings b
-       JOIN cities c ON c.id = b.city_id
-       WHERE b.id = $1 AND b.type = 'temple' AND c.player_id = $2
-       FOR UPDATE OF b`,
-      [buildingId, req.user.id]
-    );
-    if (bRes.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Храм не найден' });
-    }
-    const b = bRes.rows[0];
-
-    if (b.resurrect_ends_at && new Date(b.resurrect_ends_at) > new Date()) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Здание занято воскрешением войск' });
-    }
-
-    const pct = [30, 33, 37, 40, 43, 47, 50][Math.max(0, Math.min(6, b.level - 1))] || 30;
-
-    const armyRes = await client.query(
-      `SELECT unit_type, COALESCE(fallen_count, 0) AS fallen_count
-       FROM armies
-       WHERE city_id = $1 AND COALESCE(fallen_count, 0) > 0`,
-      [b.city_id]
-    );
-    if (armyRes.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Нет погибших воинов' });
-    }
-
-    const toResurrect = {};
-    let totalCount = 0;
-    for (const row of armyRes.rows) {
-      const fallen = Number(row.fallen_count);
-      const n = Math.max(1, Math.floor(fallen * pct / 100));
-      toResurrect[row.unit_type] = n;
-      totalCount += n;
-    }
-
-    const costGold = totalCount * 2;
-    const costFood = totalCount * 1;
-    if (b.gold < costGold) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Не хватает золота' });
-    }
-    if (b.food < costFood) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Не хватает еды' });
-    }
-
-    const timeSec = totalCount * 6;
-    await client.query(
-      'UPDATE cities SET gold = gold - $1, food = food - $2 WHERE id = $3',
-      [costGold, costFood, b.city_id]
-    );
-
-    for (const [ut, n] of Object.entries(toResurrect)) {
-      await client.query(
-        'UPDATE armies SET fallen_count = GREATEST(COALESCE(fallen_count, 0) - $1, 0) WHERE city_id = $2 AND unit_type = $3',
-        [n, b.city_id, ut]
-      );
-    }
-
-    await client.query(
-      `UPDATE buildings SET resurrect_ends_at = NOW() + ($1 || ' seconds')::interval, resurrect_units = $2 WHERE id = $3`,
-      [timeSec, JSON.stringify(toResurrect), buildingId]
-    );
-
-    await client.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-      [req.user.id, `Начато воскрешение: ${totalCount} воинов`]);
-
-    await client.query('COMMIT');
-    res.json({ success: true, timeSec, totalCount });
-  } catch (err) {
-    try { await client.query('ROLLBACK'); } catch {}
-    console.error('Ошибка воскрешения:', err);
-    res.status(500).json({ error: 'Ошибка воскрешения' });
-  } finally {
-    client.release();
-  }
-});
-
-// ============ ПРОИЗВОДСТВО РЕСУРСОВ (РАЗ В ЧАС) ============
-
-
-setInterval(async () => {
-  try {
-    const citiesRes = await pool.query(`
-      SELECT c.*, p.race,
-             w.bonus_gold, w.bonus_wood, w.bonus_stone, w.bonus_food, w.bonus_science,
-             w.bonus_population, w.bonus_storage
-      FROM cities c
-      JOIN players p ON p.id = c.player_id
-      LEFT JOIN territories t ON t.player_id = c.player_id
-      LEFT JOIN worlds w ON w.id = t.world_id
-    `);
-    for (const city of citiesRes.rows) {
-      const buildingsRes = await pool.query(
-        'SELECT * FROM buildings WHERE city_id IN (SELECT id FROM cities WHERE player_id = $1) AND build_ends_at IS NULL',
-        [city.player_id]
-      );
-      let gold = 0, wood = 0, stone = 0, food = 0, science = 0, steel = 0;
-      let popGrowth = 1;
-
-      for (const b of buildingsRes.rows) {
-        if (b.level <= 0) continue;
-        if (b.type === 'sawmill') {
-          const sw = b.workers || 0;
-          const maxSW = 10 * b.level;
-          const baseSW = 15 + 3 * (b.level - 1);
-          if (maxSW > 0 && sw > 0) wood += Math.floor(baseSW * (sw / maxSW));
-        }
-        if (b.type === 'quarry') {
-          const sw = b.workers || 0;
-          const maxSW = 10 * b.level;
-          const baseSW = 15 + 3 * (b.level - 1);
-          if (maxSW > 0 && sw > 0) stone += Math.floor(baseSW * (sw / maxSW));
-        }
-        if (b.type === 'farm') {
-          const sw = b.workers || 0;
-          const maxSW = 10 * b.level;
-          const baseSW = 15 + 5 * (b.level - 1);
-          if (maxSW > 0 && sw > 0) food += Math.floor(baseSW * (sw / maxSW));
-        }
-        if (b.type === 'goldmine') {
-          const sw = b.workers || 0;
-          const maxSW = 10 * b.level;
-          const baseSW = 45 + 9 * (b.level - 1);
-          if (maxSW > 0 && sw > 0) gold += Math.floor(baseSW * (sw / maxSW));
-        }
-        if (b.type === 'steelmine') {
-          const sw = b.workers || 0;
-          const maxSW = 10 * b.level;
-          const baseSW = 6 + 5 * (b.level - 1);
-          if (maxSW > 0 && sw > 0) steel += Math.floor(baseSW * (sw / maxSW));
-        }
-        if (b.type === 'alchemist') science += Math.floor((b.scientists || 0) / 3);
-                if (b.type === 'house')     popGrowth += b.level + 1;
-      }
-
-      const raceBonus = RACE_BONUSES[city.race] || {};
-      if (raceBonus.gold)  gold  *= raceBonus.gold;
-      if (raceBonus.wood)  wood  *= raceBonus.wood;
-      if (raceBonus.stone) stone *= raceBonus.stone;
-      if (raceBonus.food)  food  *= raceBonus.food;
-      if (raceBonus.steel) steel *= raceBonus.steel;
-
-      if (city.bonus_gold)  gold  *= Number(city.bonus_gold);
-      if (city.bonus_wood)  wood  *= Number(city.bonus_wood);
-      if (city.bonus_stone) stone *= Number(city.bonus_stone);
-      if (city.bonus_food)  food  *= Number(city.bonus_food);
-      if (city.bonus_science) science *= Number(city.bonus_science);
-      if (city.bonus_population) popGrowth *= Number(city.bonus_population);
-
-      const storageLimit = Math.floor(city.storage_limit * (Number(city.bonus_storage) || 1));
-      const foodLimit = Math.floor(storageLimit * 0.3);
-      const steelLimit = Math.floor(storageLimit * 0.3);
-
-      await pool.query(
-        `UPDATE cities SET 
-          gold = CASE
-            WHEN gold >= $2 THEN GREATEST(gold - CEIL((gold - $2) * 0.02), $2)
-            ELSE LEAST(gold + $1, $2)
-          END,
-          wood = CASE
-            WHEN wood >= $2 THEN GREATEST(wood - CEIL((wood - $2) * 0.02), $2)
-            ELSE LEAST(wood + $3, $2)
-          END,
-          stone = CASE
-            WHEN stone >= $2 THEN GREATEST(stone - CEIL((stone - $2) * 0.02), $2)
-            ELSE LEAST(stone + $4, $2)
-          END,
-          food = CASE
-            WHEN food >= $6 THEN GREATEST(food - CEIL((food - $6) * 0.02), $6)
-            ELSE LEAST(food + $5, $6)
-          END,
-          science = CASE
-            WHEN science >= $2 THEN GREATEST(science - CEIL((science - $2) * 0.02), $2)
-            ELSE LEAST(science + $7, $2)
-          END,
-          steel = CASE
-            WHEN steel >= $9 THEN GREATEST(steel - CEIL((steel - $9) * 0.02), $9)
-            ELSE LEAST(steel + $8, $9)
-          END,
-          population = CASE
-            WHEN population >= max_population THEN GREATEST(population - CEIL((population - max_population) * 0.05), max_population)
-            ELSE LEAST(population + $10, max_population)
-          END
-         WHERE id = $11`,
-        [Math.floor(gold), storageLimit, Math.floor(wood), Math.floor(stone), Math.floor(food), foodLimit, Math.floor(science), Math.floor(steel), steelLimit, Math.floor(popGrowth), city.id]
-      );
-    }
-  } catch (err) {
-    console.error('Ошибка производства:', err);
-  }
-}, 3600000);
-
-// ============ ЗАВЕРШЕНИЕ ТРЕНИРОВОК (КАЖДЫЕ 5 СЕК) ============
-setInterval(async () => {
-  try {
-    const rows = await pool.query(
-      `SELECT q.id, q.city_id, q.unit_type, q.count, q.building_id,
-              b.level AS building_level, c.player_id,
-              EXTRACT(EPOCH FROM (q.ends_at - NOW())) AS rem_sec
-       FROM training_queue q
-       JOIN buildings b ON b.id = q.building_id
-       JOIN cities c ON c.id = q.city_id`
-    );
-    for (const q of rows.rows) {
-      const rule = TRAIN_RULES[q.unit_type];
-      if (!rule) continue;
-      let step = rule.baseTime;
-      if (rule.levelTimes) {
-        const idx = Math.max(0, Math.min(rule.levelTimes.length - 1, (q.building_level || 1) - 1));
-        step = rule.levelTimes[idx];
-      }
-      const remSec = Number(q.rem_sec);
-      const nextSec = remSec - (q.count - 1) * step;
-      if (nextSec <= 0) {
-        const finished = Math.min(q.count, Math.floor((-nextSec) / step) + 1);
-        await pool.query(
-          'UPDATE buildings SET trained_count = COALESCE(trained_count, 0) + $1 WHERE id = $2',
-          [finished, q.building_id]
-        );
-        const left = q.count - finished;
-        if (left <= 0) {
-          await pool.query('DELETE FROM training_queue WHERE id = $1', [q.id]);
-        } else {
-          await pool.query('UPDATE training_queue SET count = $1 WHERE id = $2', [left, q.id]);
-        }
-        await pool.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-          [q.player_id, `Обучен ${q.unit_type} ×${finished}`]);
-      }
-    }
-  } catch (err) {
-    console.error('Ошибка завершения тренировок:', err);
-  }
-}, 5000);
-
-// ============ ЗАВЕРШЕНИЕ СТРОЕК И УЛУЧШЕНИЙ (КАЖДЫЕ 5 СЕК) ============
-setInterval(async () => {
-  try {
-    const due = await pool.query(
-      `SELECT b.id, b.city_id, b.type, b.level, b.build_builders, b.upgrade_to_level, b.scientists, b.workers, c.player_id
-       FROM buildings b
-       JOIN cities c ON c.id = b.city_id
-       WHERE b.build_ends_at IS NOT NULL AND b.build_ends_at <= NOW()`
-    );
-    for (const b of due.rows) {
-      if (b.build_builders > 0) {
-        await pool.query('UPDATE cities SET population = population + $1 WHERE id = $2',
-          [b.build_builders, b.city_id]);
-      }
-      if (b.upgrade_to_level) {
-        await pool.query('UPDATE buildings SET level = $1 WHERE id = $2', [b.upgrade_to_level, b.id]);
-      }
-      await pool.query(
-        'UPDATE buildings SET build_started_at = NULL, build_ends_at = NULL, build_builders = 0, build_needed = 0, upgrade_to_level = NULL WHERE id = $1',
-        [b.id]
-      );
-
-            if (b.upgrade_to_level) {
-        const lvl = b.upgrade_to_level;
-        if (b.type === 'townhall') {
-          await pool.query('UPDATE cities SET level = $1 WHERE id = $2', [lvl, b.city_id]);
-          await recomputeMaxPopulation(b.city_id);
-          await recomputeStorageLimit(b.city_id);
-        } else if (b.type === 'house') {
-          await recomputeMaxPopulation(b.city_id);
-        } else if (b.type === 'warehouse') {
-          await recomputeStorageLimit(b.city_id);
-        } else if (b.type === 'alchemist') {
-          const newSci = 15 * lvl;
-          const curSci = b.scientists || 0;
-          const diff = Math.max(0, newSci - curSci);
-          await pool.query('UPDATE buildings SET scientists = $1 WHERE id = $2', [newSci, b.id]);
-          if (diff > 0) {
-            await pool.query('UPDATE cities SET population = GREATEST(COALESCE(population,0) - $1, 0) WHERE id = $2', [diff, b.city_id]);
-          }
-        } else if (b.type === 'sawmill' || b.type === 'quarry' || b.type === 'goldmine' || b.type === 'farm' || b.type === 'steelmine') {
-          const newWk = 10 * lvl;
-          const curWk = b.workers || 0;
-          const diff = Math.max(0, newWk - curWk);
-          await pool.query('UPDATE buildings SET workers = $1 WHERE id = $2', [newWk, b.id]);
-          if (diff > 0) await pool.query('UPDATE cities SET population = GREATEST(COALESCE(population,0) - $1, 0) WHERE id = $2', [diff, b.city_id]);
-        }
+  useEffect(() => {
+    try {
+      localStorage.setItem('wallObjects', JSON.stringify(wallObjects));
+      if (wallObjects.length >= 3) {
+        const pts = recomputeTileFromWalls(wallObjects);
+        localStorage.setItem('tilePoints', JSON.stringify(pts));
+        setTilePoints(pts);
       } else {
-        await recomputeMaxPopulation(b.city_id);
-        if (b.type === 'warehouse' || b.type === 'townhall') await recomputeStorageLimit(b.city_id);
+        localStorage.setItem('tilePoints', JSON.stringify([]));
+        setTilePoints([]);
       }
-      await pool.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [b.player_id, b.upgrade_to_level
-          ? `Улучшено: ${b.type} (ур. ${b.upgrade_to_level})`
-          : `Построено: ${b.type} (ур. ${b.level})`]);
+    } catch {}
+  }, [wallObjects]);
+
+  useEffect(() => {
+    if (!draggingWall) return;
+    const onMove = (e: MouseEvent) => {
+      const x = (e.clientX - sceneLeft) / sceneScale - draggingWall.offsetX;
+      const y = (e.clientY - sceneTop) / sceneScale - draggingWall.offsetY;
+      setWallObjects(prev => prev.map(o => o.id === draggingWall.id ? { ...o, x, y } : o));
+    };
+    const onUp = () => setDraggingWall(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [draggingWall, sceneLeft, sceneTop, sceneScale]);
+
+  useEffect(() => {
+    if (!draggingTilePoint) return;
+    const onMove = (e: MouseEvent) => {
+      setTilePoints(prev => {
+        const next = [...prev];
+        next[draggingTilePoint.index] = {
+          x: e.clientX - draggingTilePoint.offsetX,
+          y: e.clientY - draggingTilePoint.offsetY,
+        };
+        return next;
+      });
+    };
+    const onUp = () => setDraggingTilePoint(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [draggingTilePoint]);
+
+  const makePerimeterPoints = (count: number) => {
+    const w = typeof window !== 'undefined' ? window.innerWidth : 1200;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 800;
+    const cx = w / 2, cy = h / 2;
+    const rx = w / 2 - 60, ry = h / 2 - 60;
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count - Math.PI / 2;
+      pts.push({ x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry });
     }
+    return pts;
+  };
 
-    // Завершение воскрешений в храме
-    const resDue = await pool.query(
-      `SELECT b.id, b.city_id, b.type, b.resurrect_units, c.player_id
-       FROM buildings b
-       JOIN cities c ON c.id = b.city_id
-       WHERE b.type = 'temple' AND b.resurrect_ends_at IS NOT NULL AND b.resurrect_ends_at <= NOW()`
-    );
-    for (const b of resDue.rows) {
-      const units = b.resurrect_units || {};
-      for (const [ut, cnt] of Object.entries(units)) {
-        const n = Number(cnt);
-        if (!n || n <= 0) continue;
-        await pool.query(
-          `UPDATE armies SET count = count + $1 WHERE city_id = $2 AND unit_type = $3`,
-          [n, b.city_id, ut]
-        );
-      }
-      await pool.query(
-        'UPDATE buildings SET resurrect_ends_at = NULL, resurrect_units = NULL WHERE id = $1',
-        [b.id]
-      );
-      await pool.query('INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-        [b.player_id, 'Войска воскрешены в Храме']);
+  
+
+  useEffect(() => {
+    if (tileMode && tilePoints.length === 0) {
+      setTilePoints(makePerimeterPoints(tilePointCount));
     }
-  } catch (err) {
-    console.error('Ошибка завершения строек:', err);
-  }
-}, 5000);
+  }, [tileMode]);
 
-// ============ СМЕНА СТРОИТЕЛЕЙ НА СТРОЙКЕ ============
-app.post('/api/build-workers', authenticateToken, async (req, res) => {
-  const client = await pool.connect();
-  try {
-    const { buildingId, builders } = req.body;
-    if (!buildingId || builders === undefined || builders === null) {
-      return res.status(400).json({ error: 'Не указаны параметры' });
-    }
-
-    await client.query('BEGIN');
-
-    const bRes = await client.query(
-      `SELECT b.id, b.city_id, b.build_builders, b.build_needed, b.build_ends_at,
-              c.population
-       FROM buildings b
-       JOIN cities c ON c.id = b.city_id
-       WHERE b.id = $1 AND c.player_id = $2
-       FOR UPDATE OF b`,
-      [buildingId, req.user.id]
-    );
-    if (bRes.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Здание не найдено' });
-    }
-    const b = bRes.rows[0];
-    if (!b.build_ends_at) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Здание уже построено' });
-    }
-
-    const oldBuilders = b.build_builders;
-    const need = b.build_needed;
-    let newBuilders = Math.max(1, Math.min(Number(builders), need));
-    if (!Number.isFinite(newBuilders)) newBuilders = 1;
-
-    if (newBuilders === oldBuilders) {
-      await client.query('ROLLBACK');
-      return res.json({ success: true, message: 'Без изменений' });
-    }
-
-    const diff = newBuilders - oldBuilders;
-    if (diff > 0 && b.population < diff) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Не хватает населения' });
-    }
-
-    if (diff !== 0) {
-      await client.query(
-        'UPDATE cities SET population = population - $1 WHERE id = $2',
-        [diff, b.city_id]
-      );
-    }
-
-    await client.query(
-      `UPDATE buildings SET
-         build_builders = $1,
-         build_ends_at = GREATEST(NOW(), NOW() + (build_ends_at - NOW()) * build_builders / $1::numeric)
-       WHERE id = $2`,
-      [newBuilders, buildingId]
-    );
-
-    await client.query('COMMIT');
-
-    const freshRes = await client.query(
-      `SELECT build_started_at AT TIME ZONE 'UTC' AS build_started_at,
-              build_ends_at AT TIME ZONE 'UTC' AS build_ends_at,
-              build_builders, build_needed
-       FROM buildings WHERE id = $1`,
-      [buildingId]
-    );
-
-    res.json({ success: true, building: freshRes.rows[0] });
-  } catch (err) {
-    try { await client.query('ROLLBACK'); } catch {}
-    console.error('Ошибка смены строителей:', err);
-    res.status(500).json({ error: 'Ошибка смены строителей' });
-  } finally {
-    client.release();
-  }
-});
-
-// ============ СПИСОК МИРОВ ============
-app.get('/api/worlds', async (req, res) => {
-  try {
-    const worldsRes = await pool.query(`
-      SELECT id, name, description, is_active,
-             bonus_gold, bonus_wood, bonus_stone, bonus_food, bonus_science,
-             bonus_population, bonus_speed, bonus_attack, bonus_storage,
-             build_speed, recruit_speed, pve_difficulty, loot_bonus
-      FROM worlds ORDER BY id
-    `);
-    res.json({ worlds: worldsRes.rows });
-  } catch (err) {
-    console.error('Ошибка получения миров:', err);
-    res.status(500).json({ error: 'Ошибка получения миров' });
-  }
-});
-
-// ============ ВЫБОР РАСЫ ============
-app.post('/api/set-race', authenticateToken, async (req, res) => {
-  try {
-    const { race } = req.body;
-    const allowedRaces = ['human', 'dwarf', 'barbarian', 'orc'];
-    if (!allowedRaces.includes(race)) {
-      return res.status(400).json({ error: 'Недопустимая раса' });
-    }
-
-    const userId = req.user.id || req.user.userId;
-
-    const result = await pool.query(
-      `UPDATE players SET race = $1 WHERE id = $2 AND race IS NULL RETURNING id, username, email, role, race, crystals`,
-      [race, userId]
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(400).json({ error: 'Раса уже выбрана или игрок не найден' });
-    }
-
-    await pool.query(
-      'INSERT INTO event_log (player_id, message) VALUES ($1, $2)',
-      [userId, `Вы выбрали расу: ${race}`]
-    );
-
-    const { territory, created } = await assignTerritoryIfNeeded(pool, userId, race);
-
-    res.json({ success: true, player: result.rows[0], territory, created });
-  } catch (err) {
-    console.error('Ошибка выбора расы:', err);
-    res.status(500).json({ error: 'Ошибка сохранения расы' });
-  }
-});
-
-// ============ КАРТА ТЕРРИТОРИИ ============
-app.get('/api/territory', authenticateToken, async (req, res) => {
-  try {
-    const userId = req.user.id || req.user.userId;
-
-    const t = await pool.query(
-      `SELECT * FROM territories WHERE player_id = $1`, [userId]
-    );
-    if (!t.rows.length) {
-      return res.json({ success: true, territory: null, cells: [], settlements: [] });
-    }
-
-    const territory = t.rows[0];
-
-        const cells = await pool.query(
-      `SELECT tc.*, b.type AS building_type, b.level AS building_level,
-              b.build_ends_at AT TIME ZONE 'UTC' AS build_ends_at,
-              b.build_builders, b.build_needed, b.trained_count
-       FROM territory_cells tc
-       LEFT JOIN buildings b ON b.id = tc.building_id
-       WHERE tc.territory_id = $1
-       ORDER BY tc.cell_type, tc.settlement_id NULLS FIRST, tc.cell_number`,
-      [territory.id]
-    );
-
-    const settlements = await pool.query(
-      `SELECT * FROM settlements WHERE territory_id = $1 ORDER BY id`,
-      [territory.id]
-    );
-
-    res.json({
-      success: true,
-      territory,
-      cells: cells.rows,
-      settlements: settlements.rows,
-    });
-  } catch (err) {
-    console.error('Ошибка получения территории:', err);
-    res.status(500).json({ error: 'Ошибка получения территории' });
-  }
-});
-
-// ============ УЧЁНЫЕ АЛХИМИКА: ИЗМЕНИТЬ КОЛИЧЕСТВО ============
-app.post('/api/alchemist/scientists', authenticateToken, async (req, res) => {
-  const client = await pool.connect();
-  try {
-    const { buildingId, scientists } = req.body;
-    const newSci = Math.floor(Number(scientists));
-    if (!Number.isFinite(newSci) || newSci < 0) {
-      return res.status(400).json({ error: 'Неверное значение' });
-    }
-    await client.query('BEGIN');
-    const bRes = await client.query(
-      `SELECT b.id, b.city_id, b.level, b.scientists
-       FROM buildings b
-       JOIN cities c ON c.id = b.city_id
-       WHERE b.id = $1 AND c.player_id = $2 AND b.type = 'alchemist'
-       FOR UPDATE OF b`,
-      [buildingId, req.user.id]
-    );
-    if (bRes.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Не найдено' });
-    }
-    const b = bRes.rows[0];
-    const maxSci = 15 * b.level;
-    if (newSci > maxSci) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Слишком много учёных' });
-    }
-    const curSci = b.scientists || 0;
-    const diff = curSci - newSci;
-    if (diff < 0) {
-      const cityRes = await client.query('SELECT population FROM cities WHERE id = $1', [b.city_id]);
-      if (cityRes.rows[0].population < -diff) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Не хватает населения' });
-      }
-    }
-    await client.query(
-      'UPDATE cities SET population = GREATEST(COALESCE(population,0) + $1, 0) WHERE id = $2',
-      [diff, b.city_id]
-    );
-    await client.query('UPDATE buildings SET scientists = $1 WHERE id = $2', [newSci, buildingId]);
-    await client.query('COMMIT');
-    res.json({ success: true, scientists: newSci });
-  } catch (err) {
-    try { await client.query('ROLLBACK'); } catch {}
-    console.error('Ошибка установки учёных:', err);
-    res.status(500).json({ error: 'Ошибка установки учёных' });
-  } finally {
-    client.release();
-  }
-});
-
-// ============ ЛЕСОПИЛКА: РАБОЧИЕ ============
-app.post('/api/sawmill/workers', authenticateToken, async (req, res) => {
-  const client = await pool.connect();
-  try {
-    const { buildingId, workers } = req.body;
-    const newWorkers = Math.floor(Number(workers));
-    if (!Number.isFinite(newWorkers) || newWorkers < 0) return res.status(400).json({ error: 'Неверное значение' });
-    await client.query('BEGIN');
-    const bRes = await client.query(
-      `SELECT b.id, b.city_id, b.level, b.workers FROM buildings b
-       JOIN cities c ON c.id = b.city_id
-       WHERE b.id = $1 AND c.player_id = $2 AND b.type IN ('sawmill', 'quarry', 'goldmine', 'farm', 'steelmine') FOR UPDATE OF b`,
-      [buildingId, req.user.id]
-    );
-    if (bRes.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Не найдено' });
-    }
-    const b = bRes.rows[0];
-    const maxWorkers = 10 * b.level;
-    if (newWorkers > maxWorkers) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Слишком много рабочих' });
-    }
-    const curWorkers = b.workers || 0;
-    const diff = curWorkers - newWorkers;
-    if (diff < 0) {
-      const cityRes = await client.query('SELECT population FROM cities WHERE id = $1', [b.city_id]);
-      if (cityRes.rows[0].population < -diff) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'Не хватает населения' });
-      }
-    }
-    await client.query('UPDATE cities SET population = GREATEST(COALESCE(population,0) + $1, 0) WHERE id = $2', [diff, b.city_id]);
-    await client.query('UPDATE buildings SET workers = $1 WHERE id = $2', [newWorkers, buildingId]);
-    await client.query('COMMIT');
-    res.json({ success: true, workers: newWorkers });
-  } catch (err) {
-    try { await client.query('ROLLBACK'); } catch {}
-    console.error('Ошибка установки рабочих:', err);
-    res.status(500).json({ error: 'Ошибка установки рабочих' });
-  } finally { client.release(); }
-});
-
-// ============ ЭТАЛОН РАСКЛАДКИ ГОРОДА ============
-app.get('/api/layout', async (req, res) => {
-  try {
-    const r = await pool.query('SELECT data FROM game_layout WHERE id = 1');
-    res.json({ layout: r.rows[0]?.data || null });
-  } catch (err) {
-    console.error('Ошибка получения эталона:', err);
-    res.status(500).json({ error: 'Ошибка получения эталона' });
-  }
-});
-
-app.post('/api/layout', authenticateToken, isAdmin, async (req, res) => {
-  try {
-    const { data } = req.body;
-    if (!data || typeof data !== 'object') {
-      return res.status(400).json({ error: 'Нет данных' });
-    }
-    await pool.query(
-      `INSERT INTO game_layout (id, data, updated_at) VALUES (1, $1, NOW())
-       ON CONFLICT (id) DO UPDATE SET data = $1, updated_at = NOW()`,
-      [JSON.stringify(data)]
-    );
-    res.json({ success: true });
-  } catch (err) {
-    console.error('Ошибка сохранения эталона:', err);
-    res.status(500).json({ error: 'Ошибка сохранения эталона' });
-  }
-});
-
-// ============ ЗАПУСК СЕРВЕРА ============
-const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
-
-wss.on('connection', (ws) => {
-  console.log('WebSocket подключён');
-  ws.on('close', () => console.log('WebSocket отключён'));
-});
-
-initDB().then(() => {
-  server.listen(PORT, () => {
-    console.log(`Сервер запущен на порту ${PORT}`);
+  const [gridEditorMode, setGridEditorMode] = useState(false);
+  const [selectedHexKey, setSelectedHexKey] = useState<string | null>(null);
+  const [hoveredHexKey, setHoveredHexKey] = useState<string | null>(null);
+  const [defaultHexSize, setDefaultHexSize] = useState(() => {
+    try { const v = localStorage.getItem('defaultHexSize'); return v ? Number(v) : 64; } catch { return 64; }
   });
-});
+  const [hexEdit, setHexEdit] = useState<Record<string, { x: number; y: number; size: number; rot: number }>>(() => {
+    try { const raw = localStorage.getItem('hexGridEdit'); return raw ? JSON.parse(raw) : {}; } catch { return {}; }
+  });
+  const [draggingHex, setDraggingHex] = useState<{ key: string; offsetX: number; offsetY: number; area: 'city' | 'settlement'; containerId?: string } | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('hexGridEdit', JSON.stringify(hexEdit));
+      localStorage.setItem('defaultHexSize', String(defaultHexSize));
+    } catch {}
+  }, [hexEdit, defaultHexSize]);
+
+    useEffect(() => {
+    if (!settlements.length || !territoryCells.length) return;
+    setHexEdit(prev => {
+      let changed = false;
+      const next: Record<string, { x: number; y: number; size: number; rot: number }> = { ...prev };
+      const sCellsAll = territoryCells.filter((c: any) => c.cell_type === 'settlement');
+      settlements.forEach((s: any, sidx: number) => {
+        const sCells = sCellsAll
+          .filter((c: any) => c.settlement_id === s.id)
+          .sort((a: any, b: any) => a.cell_number - b.cell_number)
+          .slice(0, 8);
+        sCells.forEach((cell: any, j: number) => {
+          const oldKey = `settlement-${s.id}-${cell.id}`;
+          const newKey = `settlement-${sidx}-${j}`;
+          if (next[oldKey] && !next[newKey]) {
+            next[newKey] = next[oldKey];
+            delete next[oldKey];
+            changed = true;
+          }
+        });
+      });
+      return changed ? next : prev;
+    });
+  }, [settlements, territoryCells]);
+
+  useEffect(() => {
+    if (!draggingHex) return;
+    const onMove = (e: MouseEvent) => {
+      let rect: DOMRect | undefined;
+      if (draggingHex.area === 'city') {
+        rect = gridRef.current?.getBoundingClientRect();
+      } else if (draggingHex.containerId) {
+        const el = document.getElementById(draggingHex.containerId);
+        rect = el?.getBoundingClientRect();
+      }
+      if (!rect) return;
+      const x = e.clientX - rect.left - draggingHex.offsetX;
+      const y = e.clientY - rect.top - draggingHex.offsetY;
+      setHexEdit(prev => {
+        const cur = prev[draggingHex.key] || { x, y, size: defaultHexSize, rot: 0 };
+        return { ...prev, [draggingHex.key]: { ...cur, x, y } };
+      });
+    };
+    const onUp = () => setDraggingHex(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [draggingHex, defaultHexSize]);
+
+  const scaleAllHexes = (delta: number) => {
+    setDefaultHexSize(s => Math.max(24, Math.min(220, s + delta)));
+    setHexEdit(prev => {
+      const next: typeof prev = {};
+      for (const k in prev) {
+        next[k] = { ...prev[k], size: Math.max(24, Math.min(220, prev[k].size + delta)) };
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const saved = localStorage.getItem('token');
+    if (saved) { setToken(saved); setStage('world'); }
+  }, []);
+
+  useEffect(() => {
+    if (stage !== 'game' || !token) return;
+    refreshAll();
+    const interval = setInterval(refreshAll, 5000);
+    return () => {
+      clearInterval(interval);
+      if (refreshAbortRef.current) refreshAbortRef.current.abort();
+    };
+  }, [stage, token]);
+
+    useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (localStorage.getItem('layoutApplied_v1')) return;
+    (async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/layout`, { cache: 'no-store' });
+        const data = await res.json();
+        const layout = data?.layout;
+        if (!layout || typeof layout !== 'object') return;
+        const keys = [
+          'citySceneBase', 'sceneBaseNormalized_v1', 'cityWallsCentered_v1',
+          'wallObjects', 'tilePoints', 'tilePointCount',
+          'thX', 'thY', 'thSize', 'defaultHexSize', 'hexGridEdit',
+          'wallZoom', 'bgZoom', 'panelHotspotsEdit_v2',
+          'gateState', 'gateEndTime',
+        ];
+        for (const k of keys) {
+          if (typeof layout[k] === 'string') {
+            try { localStorage.setItem(k, layout[k]); } catch {}
+          }
+        }
+        try { if (layout.wallObjects) setWallObjects(JSON.parse(layout.wallObjects)); } catch {}
+        try { if (layout.tilePoints) setTilePoints(JSON.parse(layout.tilePoints)); } catch {}
+        try { if (layout.thX) setThX(Number(layout.thX)); } catch {}
+        try { if (layout.thY) setThY(Number(layout.thY)); } catch {}
+        try { if (layout.thSize) setThSize(Number(layout.thSize)); } catch {}
+        try { if (layout.defaultHexSize) setDefaultHexSize(Number(layout.defaultHexSize)); } catch {}
+        try { if (layout.hexGridEdit) setHexEdit(JSON.parse(layout.hexGridEdit)); } catch {}
+        try { if (layout.wallZoom) setWallZoom(Number(layout.wallZoom)); } catch {}
+        try { if (layout.bgZoom) setBgZoom(Number(layout.bgZoom)); } catch {}
+        try {
+          if (layout.citySceneBase) {
+            const p = JSON.parse(layout.citySceneBase);
+            if (p?.w && p?.h) setSceneBase({ w: p.w, h: p.h });
+          }
+        } catch {}
+        try { if (layout.gateState) setGateState(layout.gateState); } catch {}
+        try { if (layout.gateEndTime) setGateEndTime(Number(layout.gateEndTime)); } catch {}
+        localStorage.setItem('layoutApplied_v1', '1');
+      } catch {}
+    })();
+  }, []);
+
+  const handleLogin = (t: string) => { setToken(t); setStage('world'); };
+  const handleRegister = (t: string) => { setToken(t); setStage('world'); };
+
+  const handleWorldSelect = async (_worldId: number, _worldName: string) => {
+    if (!token) { setStage('login'); return; }
+    try {
+      const data = await api('/api/state', 'GET', undefined, token);
+      setState(data);
+      if (data.player.race) setStage('game'); else setStage('race');
+    } catch (err: any) { setError(err.message); setStage('race'); }
+  };
+
+  const handleRaceSelect = (_race: RaceKey) => { setStage('game'); };
+
+    const handleUpgrade = async (type: BuildingKey, buildingId?: number, buildersUsed?: number) => {
+    if (!token) return;
+    setLoading(true); setError('');
+    try {
+      await api('/api/upgrade', 'POST', { type, buildingId, buildersUsed }, token);
+      await refreshAll();
+    } catch (err: any) {
+      setError(err.message);
+      await refreshAll();
+    }
+    setLoading(false);
+  };
+
+    const [demolishConfirm, setDemolishConfirm] = useState<{ type: BuildingKey; buildingId?: number } | null>(null);
+
+  const handleDemolish = async (type: BuildingKey, buildingId?: number) => {
+    if (!token) return;
+    setDemolishConfirm({ type, buildingId });
+  };
+
+  const doDemolish = async () => {
+    if (!token || !demolishConfirm) return;
+    const { type, buildingId } = demolishConfirm;
+    setDemolishConfirm(null);
+    setLoading(true); setError('');
+    try {
+      await api('/api/demolish', 'POST', { type, buildingId }, token);
+      setModalHex(null);
+      await refreshAll();
+    } catch (err: any) {
+      setError(err.message);
+      setModalHex(null);
+      await refreshAll();
+    }
+    setLoading(false);
+  };
+
+      const handleBuild = async (type: BuildingKey, cellId: number, gridX: number, gridY: number, buildersUsed?: number) => {
+    if (!token) return;
+    setBuildLoading(true); setError('');
+    setModalHex(null);
+
+    const info = BUILDING_NAMES[type];
+    const need = info.builders;
+    const used = buildersUsed ?? need;
+    const timeSec = buildInstant ? 0 : Math.max(1, Math.round(info.buildTime * need / Math.max(1, used)));
+    const nowMs = Date.now() + SERVER_CLOCK_OFFSET;
+    const endsAt = buildInstant ? nowMs : nowMs + timeSec * 1000;
+
+    if (cellId) {
+      setOptimisticBuilds(prev => ({
+        ...prev,
+        [cellId]: { type, level: 1, endsAt, builders: used, needed: need },
+      }));
+    }
+
+    try {
+      await api('/api/build', 'POST', { type, cellId, gridX, gridY, buildersUsed, instant: buildInstant }, token);
+      await refreshAll();
+      if (cellId) {
+        setOptimisticBuilds(prev => {
+          const c = { ...prev };
+          delete c[cellId];
+          return c;
+        });
+      }
+    } catch (err: any) {
+      setError(err.message);
+      if (cellId) {
+        setOptimisticBuilds(prev => {
+          const c = { ...prev };
+          delete c[cellId];
+          return c;
+        });
+      }
+      await refreshAll();
+    }
+    setBuildLoading(false);
+  };
+
+    const handleRecruit = async (unitType: UnitKey) => {
+    if (!token) return;
+    setError('');
+    setLoading(true);
+    try {
+      await api('/api/recruit', 'POST', { unitType }, token);
+      await refreshAll();
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
+      const handleSetScientists = async (buildingId: number, scientists: number) => {
+    if (!token) return;
+    setError('');
+    try {
+      await api('/api/alchemist/scientists', 'POST', { buildingId, scientists }, token);
+      await refreshAll();
+    } catch (err: any) { setError(err.message); }
+  };
+
+  const handleSetWorkers = async (buildingId: number, workers: number) => {
+    if (!token) return;
+    setError('');
+    try {
+      await api('/api/sawmill/workers', 'POST', { buildingId, workers }, token);
+      await refreshAll();
+    } catch (err: any) { setError(err.message); }
+  };
+
+
+      const handleTrain = async (unitType: UnitKey, count: number, builders: number, buildingId?: number) => {
+    if (!token) return;
+    setLoading(true); setError('');
+    try {
+      await api('/api/train', 'POST', { unitType, count, builders, buildingId }, token);
+      await refreshAll();
+    } catch (err: any) { setError(err.message); }
+    setLoading(false);
+  };
+
+  
+
+  
+
+  const handleLogout = () => {
+    if (refreshAbortRef.current) refreshAbortRef.current.abort();
+    refreshInFlightRef.current = null;
+    refreshQueuedRef.current = false;
+    localStorage.removeItem('token');
+    setToken(null);
+    setState(null);
+    setTerritory(null);
+    setTerritoryCells([]);
+    setSettlements([]);
+    setStage('login');
+  };
+
+  if (stage === 'login') return <LoginScreen onLogin={handleLogin} onRegister={handleRegister} />;
+  if (stage === 'world') return <WorldSelectScreen onSelect={handleWorldSelect} onLogout={handleLogout} />;
+  if (stage === 'race') return <RaceSelectScreen onSelect={handleRaceSelect} onLogout={handleLogout} />;
+
+  if (!state) {
+    return (
+      <div style={{ position: 'fixed', inset: 0, background: '#120d08', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#e8c547', fontFamily: 'Georgia, serif', fontSize: 20 }}>Загрузка...</div>
+    );
+  }
+
+  const { player, city, buildings, army } = state;
+  const isAdmin = player.role === 'admin';
+  const settlementCells = territoryCells.filter(c => c.cell_type === 'settlement');
+  const cityCells = territoryCells.filter(c => c.cell_type === 'city').sort((a, b) => a.cell_number - b.cell_number);
+
+  const myRegionIndex = territory
+    ? Math.floor((territory.origin_x + 4000) / 1000) + Math.floor((territory.origin_y + 3000) / 1000) * 9
+    : -1;
+
+   const ownRegion = myRegionIndex >= 0 ? myRegionIndex : 0;
+
+  const storageLimit = city.storage_limit || 0;
+  const foodLimit = Math.floor(storageLimit * 0.3);
+  const steelLimit = Math.floor(storageLimit * 0.3);
+  const popLimit = city.max_population || 0;
+  const resColor = (value: number, limit: number) => (limit > 0 && value >= limit) ? '#ff5a4a' : '#7dff8a';
+
+  return (
+    <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden', fontFamily: 'Georgia, "Times New Roman", serif', color: '#f0e6d2', background: '#1a1208' }}>
+
+      {view !== 'map' && (
+        <div style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px 10px', gap: 6, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderBottom: '2px solid #c9a227', boxShadow: '0 4px 16px rgba(0,0,0,0.6)', height: 24, boxSizing: 'border-box', overflow: 'hidden' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flex: 1 }}>
+            {[
+              { img: iconGold, value: city.gold, limit: storageLimit, label: 'Золото' },
+              { img: iconWood, value: city.wood, limit: storageLimit, label: 'Дерево' },
+              { img: iconStone, value: city.stone, limit: storageLimit, label: 'Камень' },
+              { img: iconFood, value: city.food, limit: foodLimit, label: 'Еда' },
+              { img: iconSteel, value: city.steel || 0, limit: steelLimit, label: 'Сталь' },
+            ].map(({ img, value, limit, label }) => (
+              <div key={label} title={`${label}: ${Math.floor(value)} / ${limit}`} style={{ display: 'flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap' }}>
+                <img src={img} alt={label} draggable={false} style={{ width: 13, height: 13, objectFit: 'contain', display: 'block' }} />
+                <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: resColor(value, limit), textShadow: '0 1px 2px rgba(0,0,0,0.95)' }}>{Math.floor(value)}</div>
+              </div>
+            ))}
+            <div title={`Население: ${city.population} / ${city.max_population}`} style={{ display: 'flex', alignItems: 'center', gap: 3, whiteSpace: 'nowrap' }}>
+              <img src={iconPopulation} alt="Население" draggable={false} style={{ width: 13, height: 13, objectFit: 'contain', display: 'block' }} />
+              <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: resColor(city.population, popLimit), textShadow: '0 1px 2px rgba(0,0,0,0.95)' }}>{city.population}/{city.max_population}</div>
+            </div>
+          </div>
+          <div title={`Кристаллы: ${player.crystals}`} style={{ position: 'absolute', right: 10, display: 'flex', alignItems: 'center', gap: 3, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 5, padding: '1px 5px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
+            <img src={iconCrystal} alt="Кристаллы" draggable={false} style={{ width: 12, height: 12, objectFit: 'contain', display: 'block' }} />
+            <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: '#ffffff', textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
+          </div>
+        </div>
+      )}
+
+      {view === 'map' && (
+        <div title={`Кристаллы: ${player.crystals}`} style={{ position: 'absolute', top: 12, right: 12, zIndex: 20, display: 'flex', alignItems: 'center', gap: 3, background: 'linear-gradient(180deg, rgba(60,90,140,0.9) 0%, rgba(30,50,90,0.95) 100%)', border: '1px solid #ffe07a', borderRadius: 5, padding: '1px 5px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2), 0 0 10px rgba(255,224,122,0.35)', whiteSpace: 'nowrap' }}>
+          <img src={iconCrystal} alt="Кристаллы" draggable={false} style={{ width: 12, height: 12, objectFit: 'contain', display: 'block' }} />
+          <div style={{ fontSize: 10, fontWeight: 700, lineHeight: 1, color: '#ffffff', textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}>{player.crystals}</div>
+        </div>
+      )}
+
+      {thEditorMode && view === 'city' && (
+        <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #ffe07a', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#ffe07a', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(255,224,122,0.5)' }}>
+          🏰 Редактор ратуши: тащи её мышкой, меняй размер кнопками
+        </div>
+      )}
+
+      {gridEditorMode && view === 'city' && (
+        <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 16px', fontSize: 13, color: '#7ec8e3', fontFamily: 'Georgia, serif', fontWeight: 700, boxShadow: '0 0 20px rgba(126,200,227,0.5)' }}>
+          ▦ Редактор сетки: тащи гекс мышкой, крути и меняй размер
+        </div>
+      )}
+
+      {view === 'city' && (
+        <div style={{ position: 'fixed', left: sceneLeft + (sceneW * sceneScale * (1 - wallZoom)) / 2, top: sceneTop + (sceneH * sceneScale * (1 - wallZoom)) / 2, width: sceneW, height: sceneH, transform: `scale(${sceneScale * wallZoom})`, transformOrigin: 'top left', zIndex: 3, pointerEvents: 'none' }}>
+                                        {wallObjects.map(obj => {
+            const isGate = obj.type === 'gate';
+            const gateIsOpen = gateState === 'open' || gateState === 'closing';
+            const src = getWallImage(obj.type, obj.angle, isGate ? gateIsOpen : !!obj.gateOpen);
+            const isSelected = wallEditorMode && selectedWallId === obj.id;
+            return (
+              <img
+                key={obj.id}
+                src={src}
+                alt={obj.type}
+                draggable={false}
+                title={isGate ? 'Ворота' : undefined}
+                onMouseDown={(e) => {
+                  if (!wallEditorMode) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSelectedWallId(obj.id);
+                  setDraggingWall({
+                    id: obj.id,
+                    offsetX: (e.clientX - sceneLeft) / sceneScale - obj.x,
+                    offsetY: (e.clientY - sceneTop) / sceneScale - obj.y,
+                  });
+                }}
+                                onClick={() => {
+                  if (wallEditorMode) return;
+                  if (isGate) setGateModal(true);
+                }}
+                onMouseEnter={isGate && !wallEditorMode ? () => setGateHover(true) : undefined}
+                onMouseLeave={isGate && !wallEditorMode ? () => setGateHover(false) : undefined}
+                style={{
+                  position: 'absolute',
+                  left: obj.x - WALL_SIZE / 2,
+                  top: obj.y - WALL_SIZE / 2,
+                  width: WALL_SIZE,
+                  height: WALL_SIZE,
+                  objectFit: 'contain',
+                  pointerEvents: wallEditorMode ? 'auto' : (isGate ? 'auto' : 'none'),
+                  cursor: wallEditorMode ? (draggingWall?.id === obj.id ? 'grabbing' : 'grab') : (isGate ? 'pointer' : 'default'),
+                  outline: isSelected ? '3px solid #7ec8e3' : 'none',
+                  outlineOffset: 2,
+                  filter: (!wallEditorMode && isGate && gateHover) ? 'brightness(1.25) drop-shadow(0 0 10px rgba(255,224,122,0.9))' : 'none',
+                  transition: 'filter 0.15s ease',
+                }}
+              />
+            );
+          })}
+          {wallObjects.filter(o => o.type === 'gate').map(g => (
+            (gateState === 'closing' || gateState === 'opening') && (
+              <div key={`gate-timer-${g.id}`} style={{ position: 'absolute', left: g.x, top: g.y - WALL_SIZE / 2 - 12, transform: 'translate(-50%, -50%)', background: 'rgba(20,14,8,0.9)', border: '1px solid #c9a227', borderRadius: 6, padding: '1px 6px', fontSize: 11, fontWeight: 700, color: '#ffe07a', fontFamily: 'Georgia, serif', whiteSpace: 'nowrap', textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>
+                {formatTime(Math.max(0, (gateEndTime || 0) - now))}
+              </div>
+            )
+          ))}
+        </div>
+      )}
+
+            <div style={{ position: 'relative', height: view !== 'map' ? 'calc(100vh - 24px)' : '100vh', display: 'flex' }}>
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+
+          {view === 'city' && (() => {
+            const COLS = 9, ROWS = 7;
+            const CENTER_COLS = [3, 4, 5];
+            const CENTER_ROWS = [1, 2, 3, 4];
+            const GAP = 6;
+
+            const baseSize = defaultHexSize;
+            const grid: { col: number; row: number; x: number; y: number }[] = [];
+            for (let row = 0; row < ROWS; row++) {
+              for (let col = 0; col < COLS; col++) {
+                if (CENTER_COLS.includes(col) && CENTER_ROWS.includes(row)) continue;
+                grid.push({ col, row, x: col * (64 + GAP), y: row * (64 + GAP) });
+              }
+            }
+            const gridW = COLS * (64 + GAP) - GAP;
+            const gridH = ROWS * (64 + GAP) - GAP;
+
+            const settlementsGroups = settlements.map((s, sidx) => {
+              const sCells = settlementCells
+                .filter(c => c.settlement_id === s.id)
+                .sort((a, b) => a.cell_number - b.cell_number)
+                .slice(0, 8);
+              return { settlement: s, cells: sCells, index: sidx };
+            });
+
+            const cluster8 = [
+              { x: 0, y: -1 }, { x: 1, y: -1 },
+              { x: -1, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 },
+              { x: -1, y: 1 }, { x: 0, y: 1 }, { x: 1, y: 1 },
+            ];
+
+            const corners = [
+              { left: 20, top: 60 },
+              { right: 20, top: 60 },
+              { left: 20, bottom: 100 },
+              { right: 20, bottom: 100 },
+            ];
+
+                                                                        return (
+                            <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#1a1208' }}>
+                            <div
+                style={{
+                position: 'absolute',
+                left: sceneLeft,
+                top: sceneTop - 24,
+                width: sceneW,
+                height: sceneH,
+                transform: `scale(${sceneScale})`,
+                transformOrigin: 'top left',
+                overflow: 'hidden',
+                                backgroundImage: `url(${cityBgHuman})`,
+                backgroundSize: `${bgZoom * 100}% ${bgZoom * 100}%`,
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'center',
+                zIndex: 1,
+              }}>
+                                                {(() => {
+                  const contour = (() => {
+  const _cx0 = sceneW / 2;
+  const _cy0 = sceneH / 2;
+  const _sx = (x: number) => _cx0 + (x - _cx0) * wallZoom;
+  const _sy = (y: number) => _cy0 + (y - _cy0) * wallZoom;
+  if (wallObjects.length >= 3) {
+    const cx = wallObjects.reduce((s, o) => s + o.x, 0) / wallObjects.length;
+    const cy = wallObjects.reduce((s, o) => s + o.y, 0) / wallObjects.length;
+    return [...wallObjects]
+      .sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx))
+      .map(o => ({ x: _sx(o.x), y: _sy(o.y) }));
+  }
+  return tilePoints.map(p => ({ x: _sx(p.x), y: _sy(p.y - 24) }));
+})();
+                  if (contour.length < 3) return null;
+                  const poly = `polygon(${contour.map(p => `${Math.round(p.x)}px ${Math.round(p.y)}px`).join(', ')})`;
+                  return (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        zIndex: 1,
+                        pointerEvents: 'none',
+                        backgroundImage: `url(${tileFloorImg})`,
+                        backgroundRepeat: 'repeat',
+                        backgroundSize: '128px 128px',
+                        backgroundPosition: 'center',
+                        clipPath: poly,
+                        WebkitClipPath: poly,
+                      }}
+                    />
+                  );
+                })()}
+                <div style={{ position: 'absolute', inset: 0, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div
+                    ref={gridRef}
+                    style={{ position: 'relative', width: gridW, height: gridH }}
+                  >
+                    {grid.map((g, i) => {
+                      const key = `city-${i}`;
+                      const edit = hexEdit[key] || { x: g.x, y: g.y, size: baseSize, rot: 0 };
+                                            const cell = cityCells[i];
+                      const optB = cell?.id ? optimisticBuilds[cell.id] : undefined;
+                      const cityBuilding = cell?.building_id ? buildings.find(b => b.id === cell.building_id) : undefined;
+                      const hasBuilding = !!cell?.building_id || !!optB;
+                      const bType = (cityBuilding?.type ?? cell?.building_type ?? optB?.type) as BuildingKey | undefined;
+                      const bLevel = (cityBuilding?.level ?? cell?.building_level ?? optB?.level ?? 1) as number;
+                      const isSelected = selectedHexKey === key;
+                      const isHovered = hoveredHexKey === key;
+
+                      return (
+                        <div
+                          key={key}
+                          data-building-trigger={hasBuilding ? 'true' : undefined}
+                          
+                          style={{
+                            position: 'absolute',
+                            left: edit.x, top: edit.y,
+                            width: edit.size, height: edit.size,
+                            transform: `rotate(${edit.rot}deg)`,
+                            transformOrigin: 'center center',
+                            clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
+                            background: !hasBuilding ? (isHovered && !gridEditorMode ? 'rgba(255,224,122,0.45)' : 'rgba(10,8,4,0.55)') : 'transparent',
+                            boxShadow: !hasBuilding
+                              ? (isHovered && !gridEditorMode ? 'inset 0 0 0 2px #ffe07a' : 'inset 0 0 0 1px rgba(255,224,122,0.35)')
+                              : 'none',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            cursor: gridEditorMode ? (isSelected ? 'grabbing' : 'grab') : 'pointer',
+                            zIndex: isSelected ? 50 : 1,
+                            outline: isSelected ? '3px solid #7ec8e3' : 'none',
+                            outlineOffset: 2,
+                            overflow: 'visible',
+                            transition: 'background 0.15s ease',
+                          }}
+                                                    onMouseEnter={(e) => {
+                            if (gridEditorMode) return;
+                            if (hasBuilding && bType && cell?.building_id) {
+                              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                              setBuildingHover({ x: rect.left + rect.width / 2, y: rect.top - 8, bType, bLevel, buildingId: (cityBuilding?.id ?? cell.building_id) });
+                            } else if (!hasBuilding) {
+                              setHoveredHexKey(key);
+                            }
+                          }}
+                          onMouseLeave={() => {
+                            if (hoveredHexKey === key) setHoveredHexKey(null);
+                            setBuildingHover(null);
+                          }}
+                          onMouseDown={(e) => {
+                            if (!gridEditorMode) return;
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (!gridRef.current) return;
+                            const rect = gridRef.current.getBoundingClientRect();
+                            const cur = hexEdit[key] || { x: g.x, y: g.y, size: baseSize, rot: 0 };
+                            setSelectedHexKey(key);
+                            setDraggingHex({
+                              key,
+                              area: 'city',
+                              offsetX: e.clientX - rect.left - cur.x,
+                              offsetY: e.clientY - rect.top - cur.y,
+                            });
+                          }}
+                          onClick={(e) => {
+                            if (gridEditorMode) return;
+                            e.stopPropagation();
+                            setError('');
+                            if (cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now) {
+                              const bId = cityBuilding?.id ?? cell.building_id;
+                              if (bId && bType) {
+                                setBuildProgressError('');
+                                setBuildProgressBuilders(cell.build_builders || 1);
+                                setBuildProgressBuilding({ buildingId: bId, bType, bLevel, cell });
+                              }
+                              return;
+                            }
+                            if (hasBuilding && bType && cell?.building_id) {
+                              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                              const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                              setRadialBuilding({ type: bType, level: bLevel, x: pos.x, y: pos.y, buildingId: (cityBuilding?.id ?? cell.building_id) });
+                            } else {
+                              setRadialBuilding(null);
+                              setModalHex({ cell, area: 'city', index: i });
+                            }
+                          }}
+                        >
+                          {!hasBuilding && isHovered && !gridEditorMode && (
+                            <span style={{ position: 'relative', zIndex: 2, color: '#fff6cc', fontSize: Math.max(9, Math.round(edit.size * 0.14)), fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', fontFamily: 'Georgia, serif', userSelect: 'none', pointerEvents: 'none', textAlign: 'center', lineHeight: 1.1 }}>
+                              + Построить
+                            </span>
+                          )}
+                          {hasBuilding && bType && (
+                            <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
+                              <BuildingVisual type={bType} size={Math.round(edit.size * 0.95)} forHex />
+                              <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
+                                {bLevel}
+                              </span>
+                                                                                                                            {(() => {
+                                    const endsAtMs = cell?.build_ends_at ? new Date(cell.build_ends_at).getTime() : (optB ? optB.endsAt : 0);
+                                    if (!endsAtMs || endsAtMs <= now) return null;
+                                    return (
+                                      <div style={{
+                                        position: 'absolute',
+                                        top: '27%',
+                                        left: '50%',
+                                        transform: 'translateX(-50%)',
+                                        background: 'linear-gradient(180deg, #3a2808, #140c04)',
+                                        border: '2px solid #ffd24a',
+                                        borderRadius: 6,
+                                        padding: '1px 4px',
+                                        fontSize: Math.max(8, Math.round(edit.size * 0.16)),
+                                        color: '#ffe066',
+                                        fontWeight: 800,
+                                        fontFamily: 'Georgia, serif',
+                                        whiteSpace: 'nowrap',
+                                        zIndex: 10,
+                                        boxShadow: '0 2px 8px rgba(0,0,0,0.85)',
+                                        pointerEvents: 'none',
+                                        lineHeight: 1.1,
+                                      }}>
+                                        ⏳ {formatTime(endsAtMs - now)}
+                                      </div>
+                                    );
+                                  })()}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    <div
+                      data-building-trigger="true"
+                      onMouseDown={(e) => {
+                        if (!thEditorMode) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setDraggingTh({ startX: e.clientX - thX, startY: e.clientY - thY });
+                      }}
+                     
+                      style={{
+                        position: 'absolute',
+                        left: `calc(50% + ${thX}px)`,
+                        top: `calc(50% + ${thY}px)`,
+                        transform: 'translate(-50%, -50%)',
+                        width: thSize, height: thSize,
+                        cursor: thEditorMode ? 'grab' : 'default',
+                        zIndex: thEditorMode ? 100 : 15,
+                        pointerEvents: thEditorMode ? 'auto' : 'none',
+                        outline: 'none',
+                        border: 'none',
+                        userSelect: 'none',
+                      }}
+                    >
+                      <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none', outline: 'none' }} />
+                      <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(28, Math.round(thSize * 0.2)), color: '#fff', fontWeight: 700, textShadow: '0 2px 6px rgba(0,0,0,0.95)', pointerEvents: 'none', zIndex: 2 }}>
+                        {buildings.find(x => x.type === 'townhall')?.level ?? 1}
+                      </span>
+
+                      {!thEditorMode && !gridEditorMode && (
+                        <div
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                            const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                            const th = buildings.find(x => x.type === 'townhall');
+                            setRadialBuilding({ type: 'townhall', level: th?.level ?? 1, x: pos.x, y: pos.y, buildingId: th?.id ?? 0 });
+                          }}
+                          style={{
+                            position: 'absolute',
+                            left: '50%',
+                            top: '50%',
+                            transform: 'translate(-50%, -50%)',
+                            width: '55%',
+                            height: '55%',
+                            cursor: 'pointer',
+                            pointerEvents: 'auto',
+                            zIndex: 3,
+                          }}
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {settlementsGroups.map(({ settlement, cells, index }) => {
+                  const corner = corners[index % 4];
+                  const innerId = `settlement-inner-${settlement.id}`;
+                  return (
+                    <div key={settlement.id} style={{ position: 'absolute', ...corner, width: 300, height: 260, zIndex: 20 }}>
+                      <div id={innerId} style={{ position: 'relative', width: 300, height: 240 }}>
+                        {cells.slice(0, 8).map((cell, j) => {
+                                                    const key = `settlement-${index}-${j}`;
+                          const p = cluster8[j];
+                          const defSize = defaultHexSize;
+                          const defX = 150 + p.x * (defSize * 0.88) - defSize / 2;
+                          const defY = 120 + p.y * (defSize * 0.9) - defSize / 2;
+                          const edit = hexEdit[key] || { x: defX, y: defY, size: defSize, rot: 0 };
+                                                    const optB = cell?.id ? optimisticBuilds[cell.id] : undefined;
+                          const buildingFromState = cell?.building_id ? buildings.find(b => b.id === cell.building_id) : undefined;
+                          const hasBuilding = !!cell?.building_id || !!optB;
+                          const bType = (buildingFromState?.type ?? cell?.building_type ?? optB?.type) as BuildingKey | undefined;
+                          const bLevel = (buildingFromState?.level ?? cell?.building_level ?? optB?.level ?? 1) as number;
+                          const isSelected = selectedHexKey === key;
+                          const isHovered = hoveredHexKey === key;
+
+                          return (
+                            <div
+                              key={cell.id}
+                              data-building-trigger={hasBuilding ? 'true' : undefined}
+                              
+                              style={{
+                                position: 'absolute',
+                                left: edit.x, top: edit.y,
+                                width: edit.size, height: edit.size,
+                                transform: `rotate(${edit.rot}deg)`,
+                                transformOrigin: 'center center',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                cursor: gridEditorMode ? (isSelected ? 'grabbing' : 'grab') : 'pointer',
+                                zIndex: isSelected ? 50 : 1,
+                                outline: isSelected ? '3px solid #7ec8e3' : 'none',
+                                outlineOffset: 2,
+                                overflow: 'visible',
+                              }}
+                                                            onMouseEnter={(e) => {
+                                if (gridEditorMode) return;
+                                if (hasBuilding && bType && cell?.building_id) {
+                                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                  setBuildingHover({ x: rect.left + rect.width / 2, y: rect.top - 8, bType, bLevel, buildingId: (buildingFromState?.id ?? cell.building_id) });
+                                } else if (!hasBuilding) {
+                                  setHoveredHexKey(key);
+                                }
+                              }}
+                              onMouseLeave={() => {
+                                if (hoveredHexKey === key) setHoveredHexKey(null);
+                                setBuildingHover(null);
+                              }}
+                              onMouseDown={(e) => {
+                                if (!gridEditorMode) return;
+                                e.preventDefault();
+                                e.stopPropagation();
+                                const el = document.getElementById(innerId);
+                                if (!el) return;
+                                const rect = el.getBoundingClientRect();
+                                const cur = hexEdit[key] || { x: defX, y: defY, size: defSize, rot: 0 };
+                                setSelectedHexKey(key);
+                                setDraggingHex({
+                                  key,
+                                  area: 'settlement',
+                                  containerId: innerId,
+                                  offsetX: e.clientX - rect.left - cur.x,
+                                  offsetY: e.clientY - rect.top - cur.y,
+                                });
+                              }}
+                              onClick={(e) => {
+                                if (gridEditorMode) return;
+                                e.stopPropagation();
+                                setError('');
+                                if (cell?.build_ends_at && new Date(cell.build_ends_at).getTime() > now) {
+                                  const bId = buildingFromState?.id ?? cell.building_id;
+                                  if (bId && bType) {
+                                    setBuildProgressError('');
+                                    setBuildProgressBuilders(cell.build_builders || 1);
+                                    setBuildProgressBuilding({ buildingId: bId, bType, bLevel, cell });
+                                  }
+                                  return;
+                                }
+                                if (hasBuilding && bType && cell?.building_id) {
+                                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                  const pos = clampMenuPos(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                                  setRadialBuilding({ type: bType, level: bLevel, x: pos.x, y: pos.y, buildingId: (buildingFromState?.id ?? cell.building_id) });
+                                } else {
+                                  setRadialBuilding(null);
+                                  setModalHex({ cell, area: 'settlement', index: index * 8 + j });
+                                }
+                              }}
+                            >
+                              {!hasBuilding && (
+                                <div style={{
+                                  position: 'absolute', inset: 0,
+                                  clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
+                                  background: isHovered && !gridEditorMode ? 'rgba(255,224,122,0.45)' : 'rgba(10,8,4,0.55)',
+                                  boxShadow: isHovered && !gridEditorMode ? 'inset 0 0 0 2px #ffe07a' : 'inset 0 0 0 1px rgba(255,224,122,0.35)',
+                                  pointerEvents: 'none',
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                  transition: 'background 0.15s ease',
+                                }}>
+                                  {isHovered && !gridEditorMode && (
+                                    <span style={{ color: '#fff6cc', fontSize: Math.max(9, Math.round(edit.size * 0.14)), fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)', fontFamily: 'Georgia, serif', userSelect: 'none', textAlign: 'center', lineHeight: 1.1 }}>
+                                      + Построить
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                              {hasBuilding && bType && (
+                                <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, pointerEvents: 'none' }}>
+                                  <BuildingVisual type={bType} size={Math.round(edit.size * 0.95)} forHex />
+                                  <span style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: Math.max(20, Math.round(edit.size * 0.4)), color: '#fff', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}>
+                                    {bLevel}
+                                  </span>
+                                                                   {(() => {
+                                    const endsAtMs = cell?.build_ends_at ? new Date(cell.build_ends_at).getTime() : (optB ? optB.endsAt : 0);
+                                    if (!endsAtMs || endsAtMs <= now) return null;
+                                    return (
+                                      <div style={{
+                                        position: 'absolute',
+                                        top: -18,
+                                        left: '50%',
+                                        transform: 'translateX(-50%)',
+                                        background: 'linear-gradient(180deg, #3a2808, #140c04)',
+                                        border: '2px solid #ffd24a',
+                                        borderRadius: 8,
+                                        padding: '2px 8px',
+                                        fontSize: 13,
+                                        color: '#ffe066',
+                                        fontWeight: 800,
+                                        fontFamily: 'Georgia, serif',
+                                        whiteSpace: 'nowrap',
+                                        zIndex: 10,
+                                        boxShadow: '0 2px 8px rgba(0,0,0,0.85)',
+                                        pointerEvents: 'none',
+                                        lineHeight: 1.2,
+                                      }}>
+                                        ⏳ {formatTime(endsAtMs - now)}
+                                      </div>
+                                    );
+                                  })()}
+                                </div>
+                              )}
+                              {hasBuilding && gateState === 'closed' && (
+                                <span style={{
+                                  position: 'absolute',
+                                  top: '2%',
+                                  left: '50%',
+                                  transform: `translate(-50%, -50%) rotate(${-edit.rot}deg)`,
+                                  fontSize: Math.max(12, Math.round(edit.size * 0.3)),
+                                  fontWeight: 900,
+                                  color: '#ff4a3a',
+                                  fontFamily: 'Georgia, serif',
+                                  textShadow: '0 2px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.8)',
+                                  lineHeight: 1,
+                                  pointerEvents: 'none',
+                                  zIndex: 5,
+                                }}>!</span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              </div>
+            );
+          })()}
+
+                             {view === 'map' && <WorldMap />}
+
+                  <GraphicBottomPanel
+            army={army}
+            view={view}
+            setView={setView}
+            isAdmin={isAdmin}
+            onLogout={handleLogout}
+            thEditorMode={thEditorMode}
+            setThEditorMode={setThEditorMode}
+            gridEditorMode={gridEditorMode}
+            setGridEditorMode={setGridEditorMode}
+                        tileMode={tileMode}
+            setTileMode={setTileMode}
+            wallEditorMode={wallEditorMode}
+            setWallEditorMode={setWallEditorMode}
+            now={now}
+            selectedRegion={selectedRegion}
+            setSelectedRegion={setSelectedRegion}
+            ownRegion={ownRegion}
+            shelterOpen={shelterOpen}
+            setShelterOpen={setShelterOpen}
+            token={token}
+            refreshAll={refreshAll}
+          />
+          {buildProgressBuilding && (() => {
+            const info = BUILDING_NAMES[buildProgressBuilding.bType];
+            const cell = buildProgressBuilding.cell;
+            const need = cell?.build_needed || 1;
+            const oldBuilders = cell?.build_builders || 1;
+            const maxPossible = Math.max(1, Math.min(need, oldBuilders + (city.population || 0)));
+            const remainMs = cell?.build_ends_at ? new Date(cell.build_ends_at).getTime() - now : 0;
+            const applyWorkers = async () => {
+              if (!token) return;
+              setBuildProgressLoading(true);
+              setBuildProgressError('');
+              try {
+                await api('/api/build-workers', 'POST', {
+                  buildingId: buildProgressBuilding.buildingId,
+                  builders: buildProgressBuilders,
+                }, token);
+                await refreshAll();
+                setBuildProgressBuilding(null);
+              } catch (err: any) {
+                setBuildProgressError(err.message || 'Ошибка');
+              }
+                            setBuildProgressLoading(false);
+            };
+            const finishBuildingNow = async () => {
+              if (!token) return;
+              setBuildProgressLoading(true);
+              setBuildProgressError('');
+              try {
+                await api('/api/admin/finish-building', 'POST', { buildingId: buildProgressBuilding.buildingId }, token);
+                await refreshAll();
+                setBuildProgressBuilding(null);
+              } catch (err: any) {
+                setBuildProgressError(err.message || 'Ошибка');
+              }
+              setBuildProgressLoading(false);
+            };
+            return createPortal(
+                  <div
+                    onClick={(e) => { e.stopPropagation(); setBuildProgressBuilding(null); }}
+                    style={{
+                      position: 'fixed', inset: 0, zIndex: 999999,
+                      background: 'rgba(0,0,0,0.75)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      padding: 16,
+                    }}
+                  >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    width: 'min(420px, 94vw)',
+                    background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))',
+                    border: '2px solid #c9a227',
+                    borderRadius: 14,
+                    padding: '18px 20px',
+                    boxShadow: '0 12px 40px rgba(0,0,0,0.9), 0 0 24px rgba(201,162,39,0.25)',
+                    color: '#f0e6d2',
+                    fontFamily: 'Georgia, serif',
+                    display: 'flex', flexDirection: 'column', gap: 12,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: '#ffe07a' }}>🏗 Прогресс стройки</div>
+                    <button onClick={() => setBuildProgressBuilding(null)} style={{ background: 'transparent', border: 'none', color: '#ffb0a0', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>✕</button>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div style={{ width: 56, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.35)', borderRadius: 10, border: '1px solid #6b4f14' }}>
+                      <BuildingVisual type={buildProgressBuilding.bType} size={46} />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: '#ffe07a' }}>{info?.name || buildProgressBuilding.bType}</div>
+                      <div style={{ fontSize: 12, color: '#c8b898' }}>Уровень {buildProgressBuilding.bLevel}</div>
+                    </div>
+                  </div>
+
+                  <div style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid #4a3a26', borderRadius: 8, padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: 13, color: '#c8b898' }}>Осталось времени:</span>
+                    <span style={{ fontSize: 16, fontWeight: 700, color: '#7dff8a', fontVariantNumeric: 'tabular-nums' }}>
+                      {formatTime(remainMs)}
+                    </span>
+                  </div>
+
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6 }}>
+                      <span style={{ color: '#c8b898' }}>Строители:</span>
+                      <span style={{ color: '#ffe07a', fontWeight: 700 }}>
+                        {buildProgressBuilders} / {need} (было {oldBuilders})
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1}
+                      max={Math.max(1, maxPossible)}
+                      value={buildProgressBuilders}
+                      onChange={(e) => setBuildProgressBuilders(Number(e.target.value))}
+                      style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }}
+                    />
+                    <div style={{ fontSize: 11, color: '#a89878', marginTop: 4 }}>
+                      Свободных жителей: {city.population}. Чем больше строителей, тем быстрее стройка.
+                    </div>
+                  </div>
+
+                                    {buildProgressError && (
+                    <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>
+                      {buildProgressError}
+                    </div>
+                  )}
+
+                  {isAdmin && (
+                    <button
+                      onClick={finishBuildingNow}
+                      disabled={buildProgressLoading}
+                      style={{ padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #ffd24a, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, cursor: buildProgressLoading ? 'wait' : 'pointer' }}
+                    >
+                      {buildProgressLoading ? '...' : '⚡ Достроить сейчас (админ)'}
+                    </button>
+                  )}
+
+                  <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+                    <button
+                      onClick={applyWorkers}
+                      disabled={buildProgressLoading}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 8, cursor: buildProgressLoading ? 'wait' : 'pointer' }}
+                    >
+                      {buildProgressLoading ? '...' : 'Применить'}
+                    </button>
+                                                            <button
+                      onClick={() => setBuildProgressBuilding(null)}
+                      disabled={buildProgressLoading}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'rgba(60,40,20,0.8)', color: '#e8c547', border: '1px solid #c9a227', borderRadius: 8, cursor: 'pointer' }}
+                    >
+                      Закрыть
+                    </button>
+                  </div>
+                </div>
+              </div>,
+              document.body
+            );
+          })()}
+
+          {demolishConfirm && (() => {
+            const info = BUILDING_NAMES[demolishConfirm.type];
+            return createPortal(
+              <div onClick={() => setDemolishConfirm(null)} style={{ position: 'fixed', inset: 0, zIndex: 999999, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+                <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(420px, 92vw)', background: 'linear-gradient(180deg, rgba(30,22,14,0.98), rgba(14,10,6,0.99))', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 20px', boxShadow: '0 12px 40px rgba(0,0,0,0.9), 0 0 24px rgba(201,162,39,0.25)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 14 }}>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #4a3a26', paddingBottom: 8 }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: '#ffb0a0' }}>🗑 Снести здание?</div>
+                    <button onClick={() => setDemolishConfirm(null)} style={{ background: 'transparent', border: 'none', color: '#ffb0a0', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>✕</button>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div style={{ width: 56, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.35)', borderRadius: 10, border: '1px solid #6b4f14' }}>
+                      <BuildingVisual type={demolishConfirm.type} size={46} />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: '#ffe07a' }}>{info.name}</div>
+                      <div style={{ fontSize: 12, color: '#c8b898' }}>Здание будет снесено</div>
+                    </div>
+                  </div>
+
+                  <div style={{ fontSize: 13, color: '#ffd0c8', textAlign: 'center', background: 'rgba(184,74,58,0.25)', border: '1px solid #b84a3a', borderRadius: 8, padding: '8px 12px' }}>
+                    Это действие нельзя отменить. Здание будет снесено безвозвратно.
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+                    <button
+                      onClick={doDemolish}
+                      disabled={loading}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'linear-gradient(180deg, #e06a5a, #7a2a20)', color: '#fff', border: '2px solid #ffb0a0', borderRadius: 8, cursor: loading ? 'wait' : 'pointer' }}
+                    >
+                      {loading ? '...' : 'Снести'}
+                    </button>
+                    <button
+                      onClick={() => setDemolishConfirm(null)}
+                      disabled={loading}
+                      style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700, fontFamily: 'Georgia, serif', background: 'rgba(60,40,20,0.8)', color: '#e8c547', border: '1px solid #c9a227', borderRadius: 8, cursor: 'pointer' }}
+                    >
+                      Отмена
+                    </button>
+                  </div>
+
+                </div>
+              </div>,
+              document.body
+            );
+          })()}
+
+          {view === 'army' && (
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, gap: 16, overflowY: 'auto' }}>
+              <h2 style={{ fontSize: 24, color: '#e8c547', textShadow: '0 2px 8px rgba(0,0,0,0.9)' }}>Армия</h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, maxWidth: 800, width: '100%' }}>
+                {army.map(a => {
+                  const info = UNIT_NAMES[a.unit_type];
+                  return (
+                    <div key={a.id} style={{ background: 'rgba(30,22,16,0.92)', border: '2px solid #c9a227', borderRadius: 12, padding: 14 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                        <div style={{ fontSize: 28 }}>{info.icon}</div>
+                        <div>
+                          <div style={{ fontSize: 15, color: '#e8c547', fontWeight: 700 }}>{info.name}</div>
+                          <div style={{ fontSize: 12, color: '#a89878' }}>В строю: {a.count}</div>
+                        </div>
+                      </div>
+                      <button onClick={() => handleRecruit(a.unit_type)} disabled={loading} style={{ width: '100%', padding: '8px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>Нанять</button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {view === 'admin' && isAdmin && token && (
+            <AdminPanel token={token} onRefresh={refreshAll} />
+          )}
+        </div>
+      </div>
+
+            {/* Старая нижняя панель удалена — используется новая GraphicBottomPanel */}
+
+      {thEditorMode && view === 'city' && (
+        <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 170 }}>
+          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Ратуша</div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setThX(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>←</button>
+            <button onClick={() => setThY(v => v - 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↑</button>
+            <button onClick={() => setThY(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>↓</button>
+            <button onClick={() => setThX(v => v + 10)} style={{ width: 32, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>→</button>
+          </div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => setThSize(v => Math.max(80, v - 10))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>－</button>
+            <button onClick={() => setThSize(v => Math.min(500, v + 10))} style={{ flex: 1, padding: '4px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer' }}>＋</button>
+          </div>
+          <button onClick={() => { setThX(0); setThY(0); setThSize(280); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сброс</button>
+          <div style={{ background: '#0e1a14', borderRadius: 6, padding: 6, fontSize: 10, color: '#a8d8b8', userSelect: 'all', lineHeight: 1.5 }}>
+            X = {thX}, Y = {thY}<br />
+            SIZE = {thSize}
+          </div>
+        </div>
+      )}
+
+            {wallEditorMode && view === 'city' && (
+        <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #c9a227', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#ffe07a', fontFamily: 'Georgia, serif', minWidth: 200 }}>
+          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>🧱 Редактор стен</div>
+          <div style={{ fontSize: 11, color: '#a89878', textAlign: 'center' }}>Тащи мышкой. Клик — выбрать.</div>
+          {selectedWallId !== null ? (
+            <>
+              <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+                <button onClick={() => setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: o.angle - 15 } : o))} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700, fontSize: 16 }} title="Повернуть влево">↺</button>
+                <button onClick={() => setWallObjects(prev => prev.map(o => o.id === selectedWallId ? { ...o, angle: o.angle + 15 } : o))} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700, fontSize: 16 }} title="Повернуть вправо">↻</button>
+              </div>
+              <button onClick={() => { setWallObjects(prev => prev.filter(o => o.id !== selectedWallId)); setSelectedWallId(null); }} style={{ padding: '6px 0', background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Удалить выбранный</button>
+            </>
+          ) : (
+            <div style={{ background: '#0e1a14', borderRadius: 6, padding: 6, fontSize: 11, color: '#a8d8b8', textAlign: 'center' }}>Кликни по стене, чтобы выбрать</div>
+          )}
+          <button onClick={() => {
+            const nx = sceneW / 2 + (Math.random() * 100 - 50);
+            const ny = sceneH / 2 + (Math.random() * 100 - 50);
+            const newId = wallObjects.reduce((m, o) => Math.max(m, o.id), 0) + 1;
+            setWallObjects(prev => [...prev, { id: newId, type: 'straight', x: nx, y: ny, angle: 0, gateOpen: false }]);
+            setSelectedWallId(newId);
+          }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '1px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>+ Добавить стену</button>
+          <button onClick={() => { setWallEditorMode(false); setSelectedWallId(null); }} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Готово</button>
+        </div>
+      )}
+
+      {gridEditorMode && view === 'city' && (
+        <div style={{ position: 'fixed', top: 30, right: 12, zIndex: 60, background: 'rgba(20,14,8,0.92)', border: '2px solid #7ec8e3', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#7ec8e3', fontFamily: 'Georgia, serif', minWidth: 170 }}>
+          <div style={{ textAlign: 'center', fontWeight: 700, color: '#e8c547', marginBottom: 2 }}>Размер всех гексов</div>
+          <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+            <button onClick={() => scaleAllHexes(-4)} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Все －</button>
+            <button onClick={() => scaleAllHexes(4)} style={{ flex: 1, padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontWeight: 700 }}>Все ＋</button>
+          </div>
+          <div style={{ background: '#0e1a14', borderRadius: 6, padding: 6, fontSize: 10, color: '#a8d8b8', textAlign: 'center' }}>
+            Размер по умолчанию: {defaultHexSize}px
+          </div>
+          <button onClick={() => { setHexEdit({}); setSelectedHexKey(null); }} style={{ padding: '6px 0', background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontWeight: 700 }}>Сбросить все гексы</button>
+        </div>
+      )}
+
+      {gridEditorMode && selectedHexKey !== null && (() => {
+        const edit = hexEdit[selectedHexKey] || { x: 0, y: 0, size: defaultHexSize, rot: 0 };
+        return (
+          <div style={{ position: 'fixed', bottom: 110, left: '50%', transform: 'translateX(-50%)', zIndex: 200, background: 'rgba(20,14,8,0.95)', border: '2px solid #7ec8e3', borderRadius: 10, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 0 20px rgba(126,200,227,0.5)', fontFamily: 'Georgia, serif', color: '#7ec8e3' }}>
+            <span style={{ fontSize: 12, marginRight: 4 }}>Гекс:</span>
+            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, size: Math.max(24, edit.size - 4) } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Меньше">－</button>
+            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, size: Math.min(220, edit.size + 4) } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Больше">＋</button>
+            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, rot: edit.rot - 15 } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть влево">↺</button>
+            <button onClick={() => setHexEdit(prev => ({ ...prev, [selectedHexKey]: { ...edit, rot: edit.rot + 15 } }))} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 18 }} title="Повернуть вправо">↻</button>
+            <button onClick={() => { setHexEdit(prev => { const c = { ...prev }; delete c[selectedHexKey]; return c; }); setSelectedHexKey(null); }} style={{ width: 36, height: 36, background: 'rgba(184,74,58,0.5)', color: '#fff', border: '1px solid #b84a3a', borderRadius: 6, cursor: 'pointer', fontSize: 14 }} title="Сбросить гекс">⭮</button>
+            <button onClick={() => setSelectedHexKey(null)} style={{ width: 36, height: 36, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, cursor: 'pointer', fontSize: 16 }} title="Снять выделение">✕</button>
+          </div>
+        );
+      })()}
+
+      {gateModal && (() => {
+        const isCounting = gateState === 'closing' || gateState === 'opening';
+        const timeStr = formatTime(Math.max(0, (gateEndTime || 0) - now));
+        const title = isCounting ? 'Ворота' : (gateState === 'open' ? 'Закрыть ворота?' : 'Открыть ворота?');
+        const text = isCounting
+          ? (gateState === 'closing' ? `Ворота закроются через ${timeStr}` : `Ворота откроются через ${timeStr}`)
+          : (gateState === 'open'
+              ? 'Ворота закроются через 6 часов. Посёлки перестанут работать, рабочие и строители уйдут в город.'
+              : 'Ворота откроются через 5 минут.');
+
+        return (
+          <div onClick={() => setGateModal(false)} style={{ position: 'fixed', inset: 0, zIndex: 1500, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2a1f14, #14100a)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', maxWidth: 380, width: '90%', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.85)' }}>
+              <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>{title}</h3>
+              <p style={{ color: '#d8c8a8', fontSize: 13, lineHeight: 1.5, marginBottom: 16 }}>{text}</p>
+              {!isCounting && (
+                <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+                  <button onClick={confirmGateAction} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Подтвердить</button>
+                  <button onClick={() => setGateModal(false)} style={{ padding: '8px 18px', background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, fontFamily: 'Georgia, serif', cursor: 'pointer' }}>Отмена</button>
+                </div>
+              )}
+              {isCounting && (
+                <button onClick={() => setGateModal(false)} style={{ padding: '8px 18px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', cursor: 'pointer' }}>Закрыть</button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+            {buildingHover && !radialBuilding && !modalHex && !enterModalType && (() => {
+        const info = BUILDING_NAMES[buildingHover.bType];
+        const tr = state?.training || [];
+        const inQueue = tr.filter(q => q.building_id === buildingHover.buildingId).reduce((s, q) => s + q.count, 0);
+        const bld = buildings.find(b => b.id === buildingHover.buildingId);
+        const prepared = bld?.trained_count || 0;
+        const limit = buildingHover.bLevel;
+        
+                      const isMerchant = buildingHover.bType === 'merchant_school';
+        const isHouse = buildingHover.bType === 'house';
+        const isAlchemist = buildingHover.bType === 'alchemist';
+        const alchSci = bld?.scientists || 0;
+        const isWarehouse = buildingHover.bType === 'warehouse';
+        const isTemple = buildingHover.bType === 'temple';
+        const isSawmill = buildingHover.bType === 'sawmill';
+        const isQuarry = buildingHover.bType === 'quarry';
+        const isGoldmine = buildingHover.bType === 'goldmine';
+        const isFarm = buildingHover.bType === 'farm';
+        const isSteelmine = buildingHover.bType === 'steelmine';
+        const whCaps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
+        const whCap = whCaps[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
+        const houseSlots = 50 * buildingHover.bLevel + 50;
+        const houseGrowth = buildingHover.bLevel + 1;
+        const houseOver = (city.max_population || 0) > 0 && city.population >= city.max_population;
+        return createPortal(
+          <div style={{ position: 'fixed', left: buildingHover.x, top: buildingHover.y, transform: 'translate(-50%, -100%)', zIndex: 999999, background: 'rgba(18,14,10,0.97)', border: '2px solid #c9a227', borderRadius: 8, padding: '8px 12px', color: '#f0e6d2', fontFamily: 'Georgia, serif', fontSize: 12, pointerEvents: 'none', boxShadow: '0 6px 16px rgba(0,0,0,0.9)', minWidth: 160 }}>
+            <div style={{ fontWeight: 700, color: '#ffe07a', fontSize: 13, marginBottom: 4 }}>
+              {info.name} · {buildingHover.bLevel} ур.
+            </div>
+            {isMerchant ? (
+              <>
+                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Тренирует: Купец</div>
+                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {inQueue > 0 ? inQueue : 'ничего'}</div>
+                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{limit}</div>
+                <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {prepared}/{limit}</div>
+              </>
+            ) : isHouse ? (
+              <>
+                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Жилых мест: {houseSlots}</div>
+                <div style={{ color: houseOver ? '#ff5a4a' : '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  Прирост:
+                  <img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                  <span style={{ color: houseOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
+                    {houseOver ? 0 : houseGrowth}/час
+                  </span>
+                </div>
+                {houseOver && (
+                  <div style={{ color: '#ffb0a0', fontSize: 10, marginTop: 2 }}>Жилища переполнены</div>
+                )}
+              </>
+                        ) : isWarehouse ? (
+              <div style={{ color: '#d8c8a8', fontSize: 11 }}>Вмещает ресурсы: {whCap}</div>
+            ) : isSawmill ? (() => {
+              const sw = (bld as any)?.workers || 0;
+              const maxSW = 10 * buildingHover.bLevel;
+              const baseSW = 15 + 3 * (buildingHover.bLevel - 1);
+              const storageLimit = city.storage_limit || 0;
+              const woodOver = storageLimit > 0 && city.wood >= storageLimit;
+              const incSW = woodOver ? 0 : (maxSW > 0 && sw > 0 ? Math.floor(baseSW * (sw / maxSW)) : 0);
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>Добывает:<img src={iconWood} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} /><span title={woodOver ? 'Склады переполнены' : undefined} style={{ color: woodOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{incSW}/час</span></div>
+                  {woodOver && (
+                    <div style={{ color: '#ffb0a0', fontSize: 10, marginBottom: 2 }}>Склады переполнены</div>
+                  )}
+                  <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}><img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{sw}/{maxSW}</span></div>
+                </>
+              );
+            })() : isSteelmine ? (() => {
+              const sw = (bld as any)?.workers || 0;
+              const maxSW = 10 * buildingHover.bLevel;
+              const baseSW = 6 + 5 * (buildingHover.bLevel - 1);
+              const storageLimit = city.storage_limit || 0;
+              const steelLimit = Math.floor(storageLimit * 0.3);
+              const steelOver = steelLimit > 0 && (city.steel || 0) >= steelLimit;
+              const incSW = steelOver ? 0 : (maxSW > 0 && sw > 0 ? Math.floor(baseSW * (sw / maxSW)) : 0);
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    Добывает:
+                    <img src={iconSteel} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                    <span title={steelOver ? 'Склады переполнены' : undefined} style={{ color: steelOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{incSW}/час</span>
+                  </div>
+                  {steelOver && (
+                    <div style={{ color: '#ffb0a0', fontSize: 10, marginBottom: 2 }}>Склады переполнены</div>
+                  )}
+                  <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                    <span style={{ color: '#7dff8a', fontWeight: 700 }}>{sw}/{maxSW}</span>
+                  </div>
+                </>
+              );
+            })() : isFarm ? (() => {
+              const sw = (bld as any)?.workers || 0;
+              const maxSW = 10 * buildingHover.bLevel;
+              const baseSW = 15 + 5 * (buildingHover.bLevel - 1);
+              const storageLimit = city.storage_limit || 0;
+              const foodLimit = Math.floor(storageLimit * 0.3);
+              const foodOver = foodLimit > 0 && city.food >= foodLimit;
+              const incSW = foodOver ? 0 : (maxSW > 0 && sw > 0 ? Math.floor(baseSW * (sw / maxSW)) : 0);
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    Добывает:
+                    <img src={iconFood} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                    <span title={foodOver ? 'Склады переполнены' : undefined} style={{ color: foodOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{incSW}/час</span>
+                  </div>
+                  {foodOver && (
+                    <div style={{ color: '#ffb0a0', fontSize: 10, marginBottom: 2 }}>Склады переполнены</div>
+                  )}
+                  <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                    <span style={{ color: '#7dff8a', fontWeight: 700 }}>{sw}/{maxSW}</span>
+                  </div>
+                </>
+              );
+            })() : isGoldmine ? (() => {
+              const sw = (bld as any)?.workers || 0;
+              const maxSW = 10 * buildingHover.bLevel;
+              const baseSW = 45 + 9 * (buildingHover.bLevel - 1);
+              const storageLimit = city.storage_limit || 0;
+              const goldOver = storageLimit > 0 && city.gold >= storageLimit;
+              const incSW = goldOver ? 0 : (maxSW > 0 && sw > 0 ? Math.floor(baseSW * (sw / maxSW)) : 0);
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    Добывает:
+                    <img src={iconGold} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                    <span title={goldOver ? 'Склады переполнены' : undefined} style={{ color: goldOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{incSW}/час</span>
+                  </div>
+                  {goldOver && <div style={{ color: '#ffb0a0', fontSize: 10, marginBottom: 2 }}>Склады переполнены</div>}
+                  <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                    <span style={{ color: '#7dff8a', fontWeight: 700 }}>{sw}/{maxSW}</span>
+                  </div>
+                </>
+              );
+            })() : isQuarry ? (() => {
+
+              const sw = (bld as any)?.workers || 0;
+              const maxSW = 10 * buildingHover.bLevel;
+              const baseSW = 15 + 3 * (buildingHover.bLevel - 1);
+              const storageLimit = city.storage_limit || 0;
+              const stoneOver = storageLimit > 0 && city.stone >= storageLimit;
+              const incSW = stoneOver ? 0 : (maxSW > 0 && sw > 0 ? Math.floor(baseSW * (sw / maxSW)) : 0);
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    Добывает:
+                    <img src={iconStone} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                    <span title={stoneOver ? 'Склады переполнены' : undefined} style={{ color: stoneOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{incSW}/час</span>
+                  </div>
+                  {stoneOver && (
+                    <div style={{ color: '#ffb0a0', fontSize: 10, marginBottom: 2 }}>Склады переполнены</div>
+                  )}
+                  <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                    <span style={{ color: '#7dff8a', fontWeight: 700 }}>{sw}/{maxSW}</span>
+                  </div>
+                </>
+              );
+            })() : isTemple ? (() => {
+              const templeFallen = army.reduce((s, a) => s + (a.fallen_count || 0), 0);
+              const ru: Record<string, number> = (bld as any)?.resurrect_units || {};
+              const templeQueued = Object.values(ru).reduce((s, n) => s + Number(n || 0), 0);
+              const resEnds = (bld as any)?.resurrect_ends_at ? new Date((bld as any).resurrect_ends_at).getTime() : 0;
+              const resActive = !!(resEnds && resEnds > now);
+              const pct = TEMPLE_RESURRECT_PCT[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
+              const endStr = resActive ? (() => {
+                const d = new Date(resEnds);
+                return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+              })() : '';
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Воскрешение защитников: {pct}%</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Находится в воскресителе: {templeFallen}</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {templeQueued > 0 ? templeQueued : 'ничего'}</div>
+                  {resActive && (
+                    <div style={{ color: '#d8c8a8', fontSize: 11 }}>Завершение: {endStr}</div>
+                  )}
+                </>
+              );
+            })() : isAlchemist ? (
+              <>
+                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  Изучается:
+                  <img src={icoMonk} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                  <span style={{ color: '#7dff8a', fontWeight: 700 }}>{Math.floor(alchSci / 3)}/час</span>
+                </div>
+                <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                  <span style={{ color: '#7dff8a', fontWeight: 700 }}>{alchSci}/{15 * buildingHover.bLevel}</span>
+                </div>
+              </>
+            ) : (
+              <div style={{ color: '#a89878', fontSize: 11 }}>{info.desc}</div>
+            )}
+          </div>,
+          document.body
+        );
+      })()}
+
+      {radialBuilding && (
+        <BuildingRadialMenu
+          type={radialBuilding.type}
+          level={radialBuilding.level}
+          x={radialBuilding.x}
+          y={radialBuilding.y}
+          onEnter={() => {
+            setEnterModalType(radialBuilding.type);
+            setEnterModalBuildingId(radialBuilding.buildingId);
+            setRadialBuilding(null);
+          }}
+                    onUpgrade={() => {
+            setUpgradeModal({ type: radialBuilding.type, buildingId: radialBuilding.buildingId, level: radialBuilding.level });
+            setRadialBuilding(null);
+          }}
+          onDemolish={() => {
+            handleDemolish(radialBuilding.type, radialBuilding.buildingId);
+            setRadialBuilding(null);
+          }}
+          onClose={() => setRadialBuilding(null)}
+        />
+      )}
+
+                 {modalHex && (() => {
+        const tabData = BUILD_TABS.find(t => t.key === buildModalTab) || BUILD_TABS[0];
+        const selectedInfo = buildSelected ? BUILDING_NAMES[buildSelected] : null;
+
+        const fmt = (sec: number) => {
+          const s = Math.max(0, Math.round(sec));
+          const h = Math.floor(s / 3600);
+          const m = Math.floor((s % 3600) / 60);
+          const ss = s % 60;
+          if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+          return `${m}:${String(ss).padStart(2, '0')}`;
+        };
+
+        const availPop = state?.city?.population ?? 0;
+        const needBuilders = selectedInfo?.builders ?? 0;
+        const buildersUsed = Math.min(buildBuilders, needBuilders);
+        const baseTime = selectedInfo?.buildTime ?? 0;
+        const actualTime = baseTime > 0 && buildersUsed > 0 ? Math.round(baseTime * needBuilders / buildersUsed) : baseTime;
+        const isCity = modalHex.area === 'city';
+        const blockedByLimit = !!selectedInfo && (
+          (selectedInfo.onlySettlement && isCity) ||
+          (selectedInfo.onlyCity && !isCity)
+        );
+        const canBuild = !!buildSelected && !blockedByLimit && buildersUsed > 0;
+
+        const hoveredInfo = buildHoverKey ? BUILDING_NAMES[buildHoverKey] : null;
+        const hoverLines = hoveredInfo ? hoveredInfo.hover.split('\n') : [];
+
+        return (
+          <div onClick={() => { setModalHex(null); setBuildHoverKey(null); }} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '14px 16px', width: 'min(780px, 95vw)', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3 style={{ color: '#ffe07a', fontSize: 18 }}>Построить здание</h3>
+                <button onClick={() => { setModalHex(null); setBuildHoverKey(null); }} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', fontFamily: 'Georgia, serif' }}>✕</button>
+              </div>
+
+              {error && <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>{error}</div>}
+
+              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+                {BUILD_TABS.map(t => (
+                  <button
+                    key={t.key}
+                    onClick={() => { setBuildModalTab(t.key); setBuildSelected(null); setBuildHoverKey(null); }}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: 8,
+                      border: buildModalTab === t.key ? '1px solid #e8c547' : '1px solid #4a3a26',
+                      background: buildModalTab === t.key ? 'linear-gradient(180deg, #e8d08a, #b8963b)' : '#2a1d10',
+                      color: buildModalTab === t.key ? '#1a1410' : '#e8d0a0',
+                      fontFamily: 'Georgia, serif',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 10, minHeight: 120 }}>
+                {tabData.items.map(itemKey => {
+                  const info = BUILDING_NAMES[itemKey];
+                  const active = buildSelected === itemKey;
+                  return (
+                    <button
+                      key={itemKey}
+                      onClick={() => setBuildSelected(itemKey)}
+                      onMouseEnter={(e) => {
+                        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                        const w = 260;
+                        const h = 130;
+                        let left = rect.left + rect.width / 2 - w / 2;
+                        left = Math.max(10, Math.min(window.innerWidth - w - 10, left));
+                        let top = rect.bottom + 8;
+                        if (top + h > window.innerHeight - 10) top = rect.top - h - 8;
+                        top = Math.max(10, top);
+                        setBuildHoverKey(itemKey);
+                        setBuildHoverPos({ left, top });
+                      }}
+                      onMouseLeave={() => { setBuildHoverKey(null); setBuildHoverPos(null); }}
+                      style={{
+                        position: 'relative',
+                        background: active ? 'rgba(143,209,143,0.2)' : 'rgba(14,26,20,0.7)',
+                        border: active ? '2px solid #e8c547' : '1px solid #6a5432',
+                        borderRadius: 10,
+                        padding: 8,
+                        cursor: 'pointer',
+                        color: '#e8f6ff',
+                        fontFamily: 'Georgia, serif',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <BuildingVisual type={itemKey} size={52} />
+                      <div style={{ fontSize: 11, fontWeight: 700, color: '#ffe07a', textAlign: 'center', lineHeight: 1.15 }}>{info.name}</div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {selectedInfo && buildSelected && (
+                <div style={{ borderTop: '1px solid #5c4522', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <div style={{ fontSize: 15, color: '#ffe07a', fontWeight: 700 }}>{selectedInfo.name}</div>
+                    {selectedInfo.limit && (
+                      <div style={{ fontSize: 12, color: '#ff5a4a', fontWeight: 700 }}>{selectedInfo.limit}</div>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 13 }}>
+                    <span style={{ color: '#e8c547' }}>Необходимо</span>
+                    {Object.entries(selectedInfo.cost).map(([res, val]) => (
+                      <span key={res} style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a' }}>
+                        {RESOURCE_ICONS[res] && (
+                          <img src={RESOURCE_ICONS[res]} alt={res} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                        )}
+                        <span>{val}</span>
+                      </span>
+                    ))}
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#7ec8e3' }}>
+                      <span style={{ fontSize: 15 }}>⏳</span>
+                      <span>{fmt(actualTime)}</span>
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ color: '#e8c547', fontSize: 13 }}>Строители</span>
+                      <span style={{ color: '#d8c8a8', fontSize: 13, fontWeight: 700 }}>{buildersUsed} / {needBuilders}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={Math.max(0, Math.min(availPop, needBuilders))}
+                      value={buildersUsed}
+                      onChange={(e) => setBuildBuilders(Number(e.target.value))}
+                      style={{ width: '100%', cursor: 'pointer' }}
+                    />
+                    <div style={{ fontSize: 11, color: '#a89878' }}>
+                      Свободно населения: {availPop}. Если взять меньше строителей — время увеличится.
+                    </div>
+                  </div>
+
+                  {blockedByLimit && (
+                    <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>
+                      {selectedInfo.limit}. Постройка здесь невозможна.
+                    </div>
+                  )}
+                                    {!blockedByLimit && buildersUsed === 0 && (
+                    <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>
+                      Нужно выделить хотя бы одного строителя.
+                    </div>
+                  )}
+
+                  {isAdmin && (
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', background: 'rgba(201,162,39,0.12)', border: '1px solid #6a5432', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>
+                      <input type="checkbox" checked={buildInstant} onChange={(e) => setBuildInstant(e.target.checked)} style={{ cursor: 'pointer', accentColor: '#c9a227', width: 16, height: 16 }} />
+                      ⚡ Построить мгновенно (админ)
+                    </label>
+                  )}
+
+                  <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 4 }}>
+                                        <button
+                      disabled={buildLoading || !canBuild}
+                      onClick={() => {
+                        if (!canBuild || !buildSelected) return;
+                        handleBuild(
+                          buildSelected,
+                          modalHex.cell?.id ?? 0,
+                          modalHex.cell?.local_x ?? 0,
+                          modalHex.cell?.local_y ?? 0,
+                          buildersUsed
+                        );
+                      }}
+                      style={{
+                        padding: '8px 22px',
+                        background: canBuild ? 'linear-gradient(180deg, #f5d76e, #b8860b)' : '#3a2a18',
+                        color: canBuild ? '#1a1410' : '#8a7a5a',
+                        border: '2px solid #c9a227',
+                        borderRadius: 8,
+                        fontFamily: 'Georgia, serif',
+                        fontWeight: 700,
+                        fontSize: 14,
+                        cursor: (buildLoading || !canBuild) ? 'not-allowed' : 'pointer',
+                        opacity: (buildLoading || !canBuild) ? 0.6 : 1,
+                      }}
+                    >
+                      {buildLoading ? 'Строим...' : 'Строить'}
+                    </button>
+                    <button
+                      onClick={() => { setModalHex(null); setBuildHoverKey(null); }}
+                      style={{
+                        padding: '8px 22px',
+                        background: '#3a2a18',
+                        color: '#ffe07a',
+                        border: '2px solid #c9a227',
+                        borderRadius: 8,
+                        fontFamily: 'Georgia, serif',
+                        fontWeight: 700,
+                        fontSize: 14,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Отмена
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {buildHoverKey && hoveredInfo && buildHoverPos && (
+              <div
+                style={{
+                  position: 'fixed',
+                  left: buildHoverPos.left,
+                  top: buildHoverPos.top,
+                  width: 260,
+                  zIndex: 2000,
+                  background: 'rgba(18,14,10,0.97)',
+                  border: '1px solid #9a8a6a',
+                  borderRadius: 8,
+                  padding: '8px 10px',
+                  textAlign: 'left',
+                  pointerEvents: 'none',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.8)',
+                }}
+              >
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#ffffff', marginBottom: 4 }}>{hoveredInfo.name}</div>
+                {hoverLines.map((line, i) => (
+                  <div key={i} style={{ fontSize: 11, color: '#d0e0e8', lineHeight: 1.35 }}>
+                    {buildHoverKey === 'alchemist' && line.includes('+5/час') ? (
+                      <>
+                        {line.split('+5/час')[0]}
+                        <svg width="13" height="13" viewBox="0 0 24 24" style={{ verticalAlign: 'middle', margin: '0 2px' }}>
+                          <path d="M9 3h6v2l-1 1v4l5 9a2 2 0 0 1-1.7 3H6.7A2 2 0 0 1 5 19l5-9V6L9 5V3z" fill="#4aa3ff" stroke="#a0d8ff" strokeWidth="1.4" strokeLinejoin="round" />
+                          <circle cx="12" cy="17" r="2" fill="#cfe8ff" opacity="0.85" />
+                        </svg>
+                        +5/час
+                      </>
+                    ) : line}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+            {upgradeModal && (
+        <UpgradeModal
+          type={upgradeModal.type}
+          level={upgradeModal.level}
+          city={city}
+          loading={loading}
+          error={error}
+          onClose={() => { setUpgradeModal(null); setError(''); }}
+          onConfirm={(buildersUsed) => {
+            const t = upgradeModal;
+            setUpgradeModal(null);
+            handleUpgrade(t.type, t.buildingId, buildersUsed);
+          }}
+        />
+      )}
+
+                       {enterModalType && (() => {
+            const info = BUILDING_NAMES[enterModalType];
+            const currentBuilding = enterModalBuildingId ? buildings.find(b => b.id === enterModalBuildingId) : undefined;
+            const lvl = currentBuilding?.level ?? 1;
+
+                                                if (enterModalType === 'merchant_school') {
+              const schools = buildings.filter(b => b.type === 'merchant_school');
+              const curIdx = schools.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <MerchantSchoolModal
+                  info={info}
+                  lvl={currentBuilding?.level ?? lvl}
+                  city={city}
+                  training={state?.training || []}
+                  now={now}
+                  buildingId={enterModalBuildingId ?? 0}
+                  trainedCount={currentBuilding?.trained_count ?? 0}
+                  cellNumber={cell?.cell_number ?? null}
+                  schoolCount={schools.length}
+                  onPrev={() => { if (schools.length > 0) setEnterModalBuildingId(schools[((curIdx < 0 ? 0 : curIdx) - 1 + schools.length) % schools.length].id); }}
+                  onNext={() => { if (schools.length > 0) setEnterModalBuildingId(schools[((curIdx < 0 ? 0 : curIdx) + 1) % schools.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onTrain={(c, b) => handleTrain('merchant', c, b, enterModalBuildingId ?? undefined)}
+                />
+              );
+            }
+
+                        if (enterModalType === 'house') {
+              const houses = buildings.filter(b => b.type === 'house');
+              const curIdx = houses.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <HouseEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  population={city.population}
+                  maxPopulation={city.max_population}
+                  cellNumber={cell?.cell_number ?? null}
+                  
+                  houseCount={houses.length}
+                                    onPrev={() => { setEnterModalBuildingId(houses[(curIdx - 1 + houses.length) % houses.length].id); }}
+                  onNext={() => { setEnterModalBuildingId(houses[(curIdx + 1) % houses.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onShop={() => alert('Магазин — скоро.')}
+                />
+              );
+            }
+
+            if (enterModalType === 'alchemist') {
+              const labs = buildings.filter(b => b.type === 'alchemist');
+              const curIdx = labs.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <AlchemistEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  scientists={currentBuilding?.scientists ?? 0}
+                  labCount={labs.length}
+                  onPrev={() => { if (labs.length > 0) setEnterModalBuildingId(labs[((curIdx < 0 ? 0 : curIdx) - 1 + labs.length) % labs.length].id); }}
+                  onNext={() => { if (labs.length > 0) setEnterModalBuildingId(labs[((curIdx < 0 ? 0 : curIdx) + 1) % labs.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onChangeScientists={(n) => { if (enterModalBuildingId) handleSetScientists(enterModalBuildingId, n); }}
+                />
+              );
+            }
+
+            if (enterModalType === 'warehouse') {
+              const whs = buildings.filter(b => b.type === 'warehouse');
+              const curIdx = whs.findIndex(b => b.id === enterModalBuildingId);
+              return (
+                <WarehouseEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  whCount={whs.length}
+                  onPrev={() => { if (whs.length > 0) setEnterModalBuildingId(whs[((curIdx < 0 ? 0 : curIdx) - 1 + whs.length) % whs.length].id); }}
+                  onNext={() => { if (whs.length > 0) setEnterModalBuildingId(whs[((curIdx < 0 ? 0 : curIdx) + 1) % whs.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                />
+              );
+            }
+
+            if (enterModalType === 'steelmine') {
+              const mines = buildings.filter(b => b.type === 'steelmine');
+              const curIdx = mines.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <SteelmineEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  workers={currentBuilding?.workers ?? 0}
+                  steelmineCount={mines.length}
+                  city={city}
+                  onPrev={() => { if (mines.length > 0) setEnterModalBuildingId(mines[((curIdx < 0 ? 0 : curIdx) - 1 + mines.length) % mines.length].id); }}
+                  onNext={() => { if (mines.length > 0) setEnterModalBuildingId(mines[((curIdx < 0 ? 0 : curIdx) + 1) % mines.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onChangeWorkers={(n) => { if (enterModalBuildingId) handleSetWorkers(enterModalBuildingId, n); }}
+                />
+              );
+            }
+
+            if (enterModalType === 'farm') {
+              const farms = buildings.filter(b => b.type === 'farm');
+              const curIdx = farms.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <FarmEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  workers={currentBuilding?.workers ?? 0}
+                  farmCount={farms.length}
+                  city={city}
+                  onPrev={() => { if (farms.length > 0) setEnterModalBuildingId(farms[((curIdx < 0 ? 0 : curIdx) - 1 + farms.length) % farms.length].id); }}
+                  onNext={() => { if (farms.length > 0) setEnterModalBuildingId(farms[((curIdx < 0 ? 0 : curIdx) + 1) % farms.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onChangeWorkers={(n) => { if (enterModalBuildingId) handleSetWorkers(enterModalBuildingId, n); }}
+                />
+              );
+            }
+
+            if (enterModalType === 'goldmine') {
+              const mines = buildings.filter(b => b.type === 'goldmine');
+              const curIdx = mines.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <GoldmineEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  workers={currentBuilding?.workers ?? 0}
+                  goldmineCount={mines.length}
+                  city={city}
+                  onPrev={() => { if (mines.length > 0) setEnterModalBuildingId(mines[((curIdx < 0 ? 0 : curIdx) - 1 + mines.length) % mines.length].id); }}
+                  onNext={() => { if (mines.length > 0) setEnterModalBuildingId(mines[((curIdx < 0 ? 0 : curIdx) + 1) % mines.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onChangeWorkers={(n) => { if (enterModalBuildingId) handleSetWorkers(enterModalBuildingId, n); }}
+                />
+              );
+            }
+
+            if (enterModalType === 'quarry') {
+              const quarries = buildings.filter(b => b.type === 'quarry');
+              const curIdx = quarries.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <QuarryEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  workers={currentBuilding?.workers ?? 0}
+                  quarryCount={quarries.length}
+                  city={city}
+                  onPrev={() => { if (quarries.length > 0) setEnterModalBuildingId(quarries[((curIdx < 0 ? 0 : curIdx) - 1 + quarries.length) % quarries.length].id); }}
+                  onNext={() => { if (quarries.length > 0) setEnterModalBuildingId(quarries[((curIdx < 0 ? 0 : curIdx) + 1) % quarries.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onChangeWorkers={(n) => { if (enterModalBuildingId) handleSetWorkers(enterModalBuildingId, n); }}
+                />
+              );
+            }
+
+            if (enterModalType === 'sawmill') {
+              const sawmills = buildings.filter(b => b.type === 'sawmill');
+              const curIdx = sawmills.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <SawmillEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  workers={currentBuilding?.workers ?? 0}
+                  sawmillCount={sawmills.length}
+                  city={city}
+                  onPrev={() => { if (sawmills.length > 0) setEnterModalBuildingId(sawmills[((curIdx < 0 ? 0 : curIdx) - 1 + sawmills.length) % sawmills.length].id); }}
+                  onNext={() => { if (sawmills.length > 0) setEnterModalBuildingId(sawmills[((curIdx < 0 ? 0 : curIdx) + 1) % sawmills.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onChangeWorkers={(n) => { if (enterModalBuildingId) handleSetWorkers(enterModalBuildingId, n); }}
+                />
+              );
+            }
+
+            if (enterModalType === 'temple') {
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <TempleEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  army={army}
+                  building={currentBuilding}
+                  now={now}
+                  onClose={() => setEnterModalType(null)}
+                  onResurrect={async () => {
+                    if (!token || !enterModalBuildingId) return;
+                    await api('/api/temple/resurrect', 'POST', { buildingId: enterModalBuildingId }, token);
+                    await refreshAll();
+                  }}
+                />
+              );
+            }
+
+            if (enterModalType === 'townhall') {
+              const raceMult = (res: string) => {
+                if (player.race === 'human' && res === 'gold') return 1.2;
+                if (player.race === 'dwarf' && res === 'wood') return 1.2;
+                if (player.race === 'barbarian' && res === 'stone') return 1.2;
+                if (player.race === 'orc' && res === 'steel') return 1.2;
+                return 1;
+              };
+              let incGold = 0, incWood = 0, incStone = 0, incFood = 0, incSteel = 0, incScience = 0;
+              for (const b of buildings) {
+                if (b.level <= 0) continue;
+                if (b.type === 'sawmill') {
+                  const sw = (b as any).workers || 0;
+                  const maxSW = 10 * b.level;
+                  const baseSW = 15 + 3 * (b.level - 1);
+                  if (maxSW > 0 && sw > 0) incWood += Math.floor(baseSW * (sw / maxSW));
+                }
+                if (b.type === 'quarry') {
+                  const sw = (b as any).workers || 0;
+                  const maxSW = 10 * b.level;
+                  const baseSW = 15 + 3 * (b.level - 1);
+                  if (maxSW > 0 && sw > 0) incStone += Math.floor(baseSW * (sw / maxSW));
+                }
+                if (b.type === 'farm') {
+                  const sw = (b as any).workers || 0;
+                  const maxSW = 10 * b.level;
+                  const baseSW = 15 + 5 * (b.level - 1);
+                  if (maxSW > 0 && sw > 0) incFood += Math.floor(baseSW * (sw / maxSW));
+                }
+                if (b.type === 'goldmine') {
+                  const sw = (b as any).workers || 0;
+                  const maxSW = 10 * b.level;
+                  const baseSW = 45 + 9 * (b.level - 1);
+                  if (maxSW > 0 && sw > 0) incGold += Math.floor(baseSW * (sw / maxSW));
+                }
+                if (b.type === 'steelmine') {
+                  const sw = (b as any).workers || 0;
+                  const maxSW = 10 * b.level;
+                  const baseSW = 6 + 5 * (b.level - 1);
+                  if (maxSW > 0 && sw > 0) incSteel += Math.floor(baseSW * (sw / maxSW));
+                }
+                if (b.type === 'alchemist') incScience += Math.floor((b.scientists || 0) / 3);
+              }
+              incGold = Math.floor(incGold * raceMult('gold'));
+              incWood = Math.floor(incWood * raceMult('wood'));
+              incStone = Math.floor(incStone * raceMult('stone'));
+              incFood = Math.floor(incFood * raceMult('food'));
+              incSteel = Math.floor(incSteel * raceMult('steel'));
+              incScience = Math.floor(incScience * raceMult('science'));
+
+              const storageLimit = city.storage_limit || 0;
+              const foodLimit = Math.floor(storageLimit * 0.3);
+              const steelLimit = Math.floor(storageLimit * 0.3);
+              const scienceLimit = storageLimit;
+
+              const calcRow = (current: number, limit: number, prod: number) => {
+                const over = limit > 0 && current >= limit;
+                const decay = over ? Math.ceil((current - limit) * 0.02) : 0;
+                const net = over ? -decay : prod;
+                return { current, limit, prod: over ? 0 : prod, decay, net, over };
+              };
+
+              const rows = [
+                { key: 'gold', name: 'Золото', icon: iconGold, ...calcRow(city.gold, storageLimit, incGold) },
+                { key: 'wood', name: 'Дерево', icon: iconWood, ...calcRow(city.wood, storageLimit, incWood) },
+                { key: 'stone', name: 'Камень', icon: iconStone, ...calcRow(city.stone, storageLimit, incStone) },
+                { key: 'food', name: 'Еда', icon: iconFood, ...calcRow(city.food, foodLimit, incFood) },
+                { key: 'steel', name: 'Сталь', icon: iconSteel, ...calcRow(city.steel || 0, steelLimit, incSteel) },
+                { key: 'science', name: 'Наука', icon: iconCrystal, ...calcRow(city.science, scienceLimit, incScience) },
+              ];
+
+              const totalArmy = army.reduce((s, a) => s + a.count, 0);
+              const popOver = city.max_population > 0 && city.population >= city.max_population;
+              const popDecay = popOver ? Math.ceil((city.population - city.max_population) * 0.05) : 0;
+              const popNet = popOver ? -popDecay : (city.population < city.max_population ? 1 : 0);
+
+              return (
+                <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 16, padding: '18px 22px', width: 'min(760px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 14, color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+                      <div style={{ width: 28 }} />
+                      <h3 style={{ color: '#ffe07a', fontSize: 20, textAlign: 'center', margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
+                        Городская Ратуша · ур. {lvl}
+                      </h3>
+                      <button onClick={() => setEnterModalType(null)} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
+                      <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: 120, height: 120, objectFit: 'contain', filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.7))' }} />
+                      <div style={{ textAlign: 'left' }}>
+                        <div style={{ fontSize: 16, color: '#ffe07a', fontWeight: 700 }}>{city.name}</div>
+                        <div style={{ fontSize: 13, color: '#a8d8b8', marginTop: 4 }}>Уровень города: {city.level}</div>
+                        <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Построек в городе: {buildings.length}</div>
+                        <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Войск всего: {totalArmy}</div>
+                        <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Лимит склада: {storageLimit}</div>
+                      </div>
+                    </div>
+
+                    {/* Отдельный блок населения */}
+                    <div style={{ background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <img src={iconPopulation} alt="Население" style={{ width: 22, height: 22, objectFit: 'contain' }} />
+                        <span style={{ color: '#e8c547', fontWeight: 700, fontSize: 15 }}>Население</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 14 }}>
+                        <span style={{ color: popOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
+                          {city.population} / {city.max_population}
+                        </span>
+                        <span style={{ color: popNet >= 0 ? '#7dff8a' : '#ff5a4a', fontWeight: 700 }}>
+                          {popNet >= 0 ? `+${popNet}` : popNet} / час
+                        </span>
+                        {popOver && (
+                          <span style={{ color: '#ffb0a0', fontSize: 12 }}>
+                            (переполнено, расхищение −{popDecay}/час)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Таблица ресурсов */}
+                    <div style={{ background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '10px 14px', overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                        <thead>
+                          <tr style={{ color: '#e8c547', borderBottom: '1px solid #5c4522' }}>
+                            <th style={{ textAlign: 'left', padding: '6px 4px' }}>Ресурс</th>
+                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Запас / Лимит</th>
+                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Добыча</th>
+                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Расхищение</th>
+                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Итого в час</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rows.map(r => (
+                            <tr key={r.key} style={{ borderBottom: '1px solid #2a2018' }}>
+                              <td style={{ padding: '6px 4px', display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <img src={r.icon} alt={r.name} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                                <span style={{ color: '#f0e6d2' }}>{r.name}</span>
+                              </td>
+                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.over ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
+                                {Math.floor(r.current)} / {r.limit}
+                              </td>
+                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.prod > 0 ? '#7dff8a' : '#a89878' }}>
+                                {r.prod > 0 ? `+${r.prod}` : '0'}
+                              </td>
+                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.decay > 0 ? '#ff5a4a' : '#a89878' }}>
+                                {r.decay > 0 ? `−${r.decay}` : '0'}
+                              </td>
+                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.net >= 0 ? '#7dff8a' : '#ff5a4a', fontWeight: 700 }}>
+                                {r.net >= 0 ? `+${r.net}` : r.net}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+                      <button onClick={() => setEnterModalType(null)} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+                        ОК
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+                        return (
+              <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(420px, 90vw)', textAlign: 'center', boxShadow: '0 12px 40px rgba(0,0,0,0.85)' }}>
+                  <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 6 }}>{info.name} · ур. {lvl}</h3>
+                  <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 8 }}>{info.desc}</p>
+                  <p style={{ color: '#7ec8e3', fontSize: 12, marginBottom: 14 }}>Эффект: {getBuildingOutputText(enterModalType, lvl)}</p>
+
+                  {error && (
+                    <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center', marginBottom: 10 }}>
+                      {error}
+                    </div>
+                  )}
+
+                  {(() => {
+                    const recruitable = RECRUIT_MAP[enterModalType] || [];
+                    if (recruitable.length === 0) return null;
+                    return (
+                      <div style={{ marginTop: 4, marginBottom: 12, borderTop: '1px solid #4a3a26', paddingTop: 10 }}>
+                        <div style={{ fontSize: 14, color: '#e8c547', fontWeight: 700, marginBottom: 8 }}>Найм войск</div>
+                        {recruitable.map((ut) => {
+                          const u = UNIT_NAMES[ut];
+                          const cost = UNIT_COSTS[ut];
+                          const cnt = army.find(a => a.unit_type === ut)?.count ?? 0;
+                          return (
+                            <div key={ut} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6, background: 'rgba(14,20,16,0.7)', border: '1px solid #4a3a26', borderRadius: 8, padding: '6px 8px' }}>
+                              <div style={{ textAlign: 'left', fontSize: 12, color: '#d8c8a8' }}>
+                                <span style={{ color: '#ffe07a', fontWeight: 700 }}>{u.name}</span> (сейчас: {cnt})
+                                <div style={{ fontSize: 11, color: '#a89878' }}>
+                                  {cost.gold ? `${cost.gold} зол. ` : ''}
+                                  {cost.wood ? `${cost.wood} дер. ` : ''}
+                                  {cost.stone ? `${cost.stone} кам. ` : ''}
+                                  {cost.food ? `${cost.food} еды ` : ''}
+                                  {cost.steel ? `${cost.steel} стали ` : ''}
+                                  {cost.population ? `${cost.population} нас.` : ''}
+                                </div>
+                              </div>
+                              <button
+                                onClick={() => handleRecruit(ut)}
+                                disabled={loading}
+                                style={{ padding: '6px 12px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 12, cursor: loading ? 'not-allowed' : 'pointer' }}
+                              >
+                                Нанять
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+
+                  <button onClick={() => setEnterModalType(null)} style={{ padding: '8px 18px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', cursor: 'pointer' }}>Закрыть</button>
+                </div>
+              </div>
+            );
+          })()}
+            {tileMode && (
+        <div style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 600, background: 'rgba(20,14,8,0.95)', border: '2px solid #c9a227', borderRadius: 10, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'Georgia, serif', color: '#ffe07a', boxShadow: '0 0 20px rgba(255,224,122,0.4)', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 12, fontWeight: 700 }}>Стена: {Math.round(wallZoom * 100)}%</span>
+          <button onClick={() => setWallZoom(z => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Уменьшить стену">−</button>
+          <button onClick={() => setWallZoom(z => Math.min(2.0, Math.round((z + 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Увеличить стену">+</button>
+
+          <span style={{ width: 1, height: 24, background: '#5c4522', margin: '0 4px' }} />
+
+          <span style={{ fontSize: 12, fontWeight: 700 }}>Фон: {Math.round(bgZoom * 100)}%</span>
+          <button onClick={() => setBgZoom(z => Math.max(0.4, Math.round((z - 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Уменьшить фон">−</button>
+          <button onClick={() => setBgZoom(z => Math.min(2.0, Math.round((z + 0.1) * 10) / 10))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 16 }} title="Увеличить фон">+</button>
+
+          <span style={{ width: 1, height: 24, background: '#5c4522', margin: '0 4px' }} />
+
+          <span style={{ fontSize: 12, fontWeight: 700 }}>Двигать стену:</span>
+          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, x: o.x - 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>←</button>
+          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, x: o.x + 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>→</button>
+          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, y: o.y - 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↑</button>
+          <button onClick={() => setWallObjects(prev => prev.map(o => ({ ...o, y: o.y + 10 })))} style={{ width: 34, height: 28, background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}>↓</button>
+
+          <button onClick={() => setTileMode(false)} style={{ marginLeft: 6, padding: '6px 14px', background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)', color: '#0a1a10', border: '2px solid #7ec8e3', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>Готово</button>
+        </div>
+      )}
+    </div>
+  );
+}
+// redeploy
