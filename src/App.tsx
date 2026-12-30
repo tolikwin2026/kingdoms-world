@@ -19,7 +19,7 @@ import unitArcherImg from './assets/unit-archer.png';
 import unitMonkImg from './assets/unit-monk.png';
 import frameClockImg from './assets/frame-clock.png';
 import frameAdminImg from './assets/frame-admin.png';
-import iconAlchemistPremium from './assets/icon-alchemist-premium.png';
+
 
 // === СТЕНЫ ===
 import wallH from './assets/wall-h.png';
