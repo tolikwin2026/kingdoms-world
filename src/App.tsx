@@ -107,6 +107,9 @@ import iconBtnAdmin from './assets/icon-btn-admin.png';
 import frameFullscreenImg from './assets/frame-fullscreen.png';
 import iconFullscreenImg from './assets/icon-fullscreen.png';
 
+// Reuse the existing alchemist artwork until a separate premium icon is supplied.
+const iconAlchemistPremium = iconAlchemist;
+
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
 type BuildingKey =
@@ -123,7 +126,7 @@ type GateState = 'open' | 'closing' | 'closed' | 'opening';
 
 type Player = { id: number; username: string; email?: string; role: string; race?: string | null; crystals: number };
 type City = { id: number; name: string; level: number; gold: number; wood: number; stone: number; food: number; science: number; steel?: number; population: number; max_population: number; storage_limit: number; x: number; y: number };
-type Building = { id: number; city_id: number; type: BuildingKey; level: number; grid_x: number | null; grid_y: number | null; trained_count?: number };
+type Building = { id: number; city_id: number; type: BuildingKey; level: number; grid_x: number | null; grid_y: number | null; trained_count?: number; scientists?: number };
 type Army = { id: number; city_id: number; unit_type: UnitKey; count: number; shelter_count?: number };
 type LogEntry = { id: number; message: string; created_at: string };
 type TrainingRow = {
@@ -181,7 +184,7 @@ const BUILDING_NAMES: Record<BuildingKey, BuildingInfo> = {
   steelmine: { name: 'Стальная шахта', desc: '+5 стали/час (+5 за уровень)', hover: 'Добывает сталь: +6/час', cost: { gold: 150, wood: 1500, stone: 1500 }, buildTime: 3600, builders: 85, limit: 'Строится только в посёлке', onlySettlement: true },
   barracks:  { name: 'Казарма', desc: 'Позволяет нанимать войска', hover: 'Позволяет нанимать войска', cost: { wood: 120, stone: 100, gold: 80 }, buildTime: 21600, builders: 200 },
   warehouse: { name: 'Склад', desc: 'Лимит хранения всех ресурсов: +100% на 1 ур., +50% за уровень', hover: 'Увеличивает количество хранимых ресурсов на 10000 (+10000 за ур.)', cost: { gold: 1000, wood: 2000, stone: 1000, steel: 100 }, buildTime: 90, builders: 50 },
-  alchemist: { name: 'Лаборатория', desc: '+5 науки/час (+15 за уровень)', hover: 'Позволяет Вашим ученым изучать науки: +5/час', cost: { wood: 100, stone: 300 }, buildTime: 80, builders: 75 },
+  alchemist: { name: 'Лаборатория алхимика', desc: '+5 науки/час за 15 учёных', hover: 'Позволяет Вашим ученым изучать науки: +5/час за 15 учёных', cost: { wood: 100, stone: 300 }, buildTime: 80, builders: 75 },
   market:    { name: 'Рынок', desc: 'Торговля: обмен ресурсами, доход с торговли', hover: 'Позволяет продавать ресурсы\nВместимость рынка: 3000\nПозволяет мгновенно обменивать ресурсы\nДает доступ к аукциону кристаллов', cost: { gold: 200, wood: 200, stone: 200 }, buildTime: 90, builders: 50, maxPerCity: 1 },
   tower:     { name: 'Башня', desc: 'Защита города: увеличивает оборону', hover: 'В бою атакует вражеские войска при осаде Вашего владения: 600 - 700', cost: { gold: 2000, wood: 8000, stone: 3000, steel: 200 }, buildTime: 21600, builders: 500 },
   spy:       { name: 'Разведка', desc: 'Шпионаж: разведка и тайные операции', hover: 'Шпионаж: разведка и тайные операции', cost: { wood: 90, stone: 60, gold: 120 }, buildTime: 21600, builders: 200 },
@@ -3288,6 +3291,108 @@ function MerchantSchoolModal({
   );
 }
 
+function AlchemistEnterModal({
+  level, cellNumber, scientists, labCount, onPrev, onNext, onClose, onChangeScientists,
+}: {
+  level: number;
+  cellNumber: number | null;
+  scientists: number;
+  labCount: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onChangeScientists: (n: number) => void;
+}) {
+  const maxSci = 15 * level;
+  const [localSci, setLocalSci] = useState(scientists);
+  const sciPerHour = Math.floor(localSci / 3);
+
+  useEffect(() => { setLocalSci(scientists); }, [scientists]);
+
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, cursor: 'pointer',
+    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  const applySci = () => { if (localSci !== scientists) onChangeScientists(localSci); };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(520px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>
+            Лаборатория алхимика · ур. {level}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+          {labCount > 1 && (
+            <button onClick={onPrev} title="Предыдущая лаборатория" style={arrowBtnStyle}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+          <BuildingVisual type="alchemist" size={100} />
+          {labCount > 1 && (
+            <button onClick={onNext} title="Следующая лаборатория" style={arrowBtnStyle}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, fontSize: 13, marginTop: 4 }}>
+          <span style={{ color: '#c8b898' }}>Изучается:</span>
+          <img src={iconBtnScience} alt="" draggable={false} style={{ width: 24, height: 24, objectFit: 'contain' }} />
+          <span style={{ color: '#7dff8a', fontWeight: 700 }}>{sciPerHour}/час</span>
+          <button title="Настройки (доступно с премиумом)" style={{ width: 44, height: 44, background: 'linear-gradient(180deg, #3a2a18, #1f1408)', border: '2px solid #8fd18f', borderRadius: 6, cursor: 'help', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, boxShadow: '0 0 12px rgba(143,209,143,0.6), inset 0 1px 0 rgba(255,255,255,0.15)' }}>
+            <img src={iconAlchemistPremium} alt="" draggable={false} style={{ width: 32, height: 32, objectFit: 'contain' }} />
+          </button>
+        </div>
+
+        <div style={{ textAlign: 'center', fontSize: 13, color: '#c8b898', marginTop: 4 }}>Состояние науки</div>
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <div style={{ width: 96, height: 96, background: 'radial-gradient(circle at 50% 45%, #2a4a1a, #0a1408 80%)', border: '2px solid #5c4522', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <img src={iconBtnScience} alt="" draggable={false} style={{ width: 72, height: 72, objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.8))' }} />
+          </div>
+        </div>
+
+        <div style={{ marginTop: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#e8c547', fontWeight: 700 }}>Учёные</span>
+            <span style={{ color: '#d8c8a8', fontWeight: 700 }}>{localSci} / {maxSci}</span>
+          </div>
+          <input type="range" min={0} max={maxSci} value={localSci} onChange={(e) => setLocalSci(Number(e.target.value))} onMouseUp={applySci} onTouchEnd={applySci} onKeyUp={applySci} style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }} />
+        </div>
+
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={() => { applySci(); onClose(); }} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function WarehouseEnterModal({
   level, whCount, onPrev, onNext, onClose,
 }: {
@@ -3561,7 +3666,32 @@ function UpgradeModal({
     crystals = crystalCosts[idx];
     baseTime = timeHours[idx] * 3600;
     need = builderNums[idx];
-    } else if (type === 'warehouse') {
+  } else if (type === 'alchemist') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Лаборатория уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const woodCosts = [500, 1000, 2500, 6000, 15000, 35000];
+    const stoneCosts = [800, 1600, 4000, 10000, 25000, 60000];
+    const crystalCosts = [0, 0, 0, 0, 40, 60];
+    const timeHours = [1, 2, 5, 12, 28, 64];
+    const builderNums = [200, 250, 300, 350, 400, 500];
+
+    cost = { wood: woodCosts[idx], stone: stoneCosts[idx] };
+    crystals = crystalCosts[idx];
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else if (type === 'warehouse') {
+
     maxLevel = 7;
     if (newLevel > 7) {
       return (
@@ -3596,8 +3726,9 @@ function UpgradeModal({
     need = info.builders;
   }
 
-  const maxBuilders = Math.max(1, need);
-  const used = need > 0 ? Math.max(0, Math.min(builders, city.population, need)) : 0;
+  const populationForBuilders = Math.max(0, city.population - (type === 'alchemist' ? 15 : 0));
+  const maxBuilders = Math.max(1, Math.min(need || 1, populationForBuilders || 1));
+  const used = need > 0 ? Math.max(0, Math.min(builders, populationForBuilders, need)) : 0;
   const timeSec = baseTime > 0 && used > 0 ? Math.max(1, Math.round(baseTime * need / used)) : baseTime;
     const timeStr = `${String(Math.floor(timeSec / 3600)).padStart(2, '0')}:${String(Math.floor((timeSec % 3600) / 60)).padStart(2, '0')}:${String(timeSec % 60).padStart(2, '0')}`;
   const missing: string[] = [];
@@ -3673,7 +3804,32 @@ function UpgradeModal({
               </div>
             </div>
           </div>
-                ) : type === 'warehouse' ? (() => {
+        ) : type === 'alchemist' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                <BuildingVisual type="alchemist" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                <img src={iconBtnScience} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                <span style={{ color: '#7dff8a', fontWeight: 700 }}>{5 * level}/час</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                <BuildingVisual type="alchemist" size={56} />
+              </div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                <img src={iconBtnScience} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                <span style={{ color: '#7dff8a', fontWeight: 700 }}>{5 * newLevel}/час</span>
+              </div>
+            </div>
+          </div>
+        ) : type === 'warehouse' ? (() => {
+
           const caps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
           const capCur = caps[Math.max(0, Math.min(6, level - 1))];
           const capNxt = caps[Math.max(0, Math.min(6, newLevel - 1))];
@@ -3735,7 +3891,7 @@ function UpgradeModal({
             min={1}
             max={maxBuilders}
             value={Math.max(1, used)}
-            onChange={(e) => setBuilders(Math.max(1, Math.min(Number(e.target.value), city.population || 1)))}
+            onChange={(e) => setBuilders(Math.max(1, Math.min(Number(e.target.value), populationForBuilders || 1)))}
             style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }}
           />
           
@@ -4444,6 +4600,15 @@ useEffect(() => {
       await refreshAll();
     } catch (err: any) { setError(err.message); }
     setLoading(false);
+  };
+
+      const handleSetScientists = async (buildingId: number, scientists: number) => {
+    if (!token) return;
+    setError('');
+    try {
+      await api('/api/alchemist/scientists', 'POST', { buildingId, scientists }, token);
+      await refreshAll();
+    } catch (err: any) { setError(err.message); }
   };
 
       const handleTrain = async (unitType: UnitKey, count: number, builders: number, buildingId?: number) => {
@@ -5421,6 +5586,8 @@ useEffect(() => {
         
                       const isMerchant = buildingHover.bType === 'merchant_school';
         const isHouse = buildingHover.bType === 'house';
+        const isAlchemist = buildingHover.bType === 'alchemist';
+        const alchSci = bld?.scientists || 0;
         const isWarehouse = buildingHover.bType === 'warehouse';
         const whCaps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
         const whCap = whCaps[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
@@ -5455,6 +5622,18 @@ useEffect(() => {
               </>
                         ) : isWarehouse ? (
               <div style={{ color: '#d8c8a8', fontSize: 11 }}>Вмещает ресурсы: {whCap}</div>
+            ) : isAlchemist ? (
+              <>
+                <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  Изучается:
+                  <img src={iconBtnScience} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                  <span style={{ color: '#7dff8a', fontWeight: 700 }}>{Math.floor(alchSci / 3)}/час</span>
+                </div>
+                <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                  <span style={{ color: '#7dff8a', fontWeight: 700 }}>{alchSci}/{15 * buildingHover.bLevel}</span>
+                </div>
+              </>
             ) : (
               <div style={{ color: '#a89878', fontSize: 11 }}>{info.desc}</div>
             )}
@@ -5802,6 +5981,24 @@ useEffect(() => {
               );
             }
 
+            if (enterModalType === 'alchemist') {
+              const labs = buildings.filter(b => b.type === 'alchemist');
+              const curIdx = labs.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <AlchemistEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  scientists={currentBuilding?.scientists ?? 0}
+                  labCount={labs.length}
+                  onPrev={() => { if (labs.length > 0) setEnterModalBuildingId(labs[((curIdx < 0 ? 0 : curIdx) - 1 + labs.length) % labs.length].id); }}
+                  onNext={() => { if (labs.length > 0) setEnterModalBuildingId(labs[((curIdx < 0 ? 0 : curIdx) + 1) % labs.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onChangeScientists={(n) => { if (enterModalBuildingId) handleSetScientists(enterModalBuildingId, n); }}
+                />
+              );
+            }
+
             if (enterModalType === 'warehouse') {
               const whs = buildings.filter(b => b.type === 'warehouse');
               const curIdx = whs.findIndex(b => b.id === enterModalBuildingId);
@@ -5832,7 +6029,7 @@ useEffect(() => {
                 if (b.type === 'farm') incFood += 15 * b.level;
                 if (b.type === 'goldmine') incGold += 50 * b.level;
                 if (b.type === 'steelmine') incSteel += 5 * b.level;
-                if (b.type === 'alchemist') incScience += 5 + 15 * (b.level - 1);
+                if (b.type === 'alchemist') incScience += Math.floor((b.scientists || 0) / 3);
               }
               incGold = Math.floor(incGold * raceMult('gold'));
               incWood = Math.floor(incWood * raceMult('wood'));
