@@ -5089,7 +5089,8 @@ function UpgradeModal({
                     <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto' }}>
                       <img src={unitScoutImg} alt="Разведчик" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
                     </div>
-                    <div style={{ fontSize: 11, color: '#ffe07a', marginTop: 4 }}>Лимит: {limits[Math.max(0, Math.min(6, level - 1))]}</div>
+                   const limits = [10, 15, 20, 25, 30, 40, 50];
+         <div style={{ fontSize: 11, color: '#ffe07a', marginTop: 4 }}>Лимит: {limits[Math.max(0, Math.min(6, level - 1))]}</div>
                     <div style={{ fontSize: 12, color: '#7ec8e3', fontWeight: 700, marginTop: 6 }}>⏳ {fmtT(cur)}</div>
                   </div>
                   <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
