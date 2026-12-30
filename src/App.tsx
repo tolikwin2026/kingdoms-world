@@ -108,7 +108,7 @@ import frameFullscreenImg from './assets/frame-fullscreen.png';
 import iconFullscreenImg from './assets/icon-fullscreen.png';
 
 // Reuse the existing alchemist artwork until a separate premium icon is supplied.
-const iconAlchemistPremium = iconAlchemist;
+import iconAlchemistPremium from './assets/icon-alchemist-premium.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
