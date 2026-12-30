@@ -6290,9 +6290,8 @@ useEffect(() => {
                 <TempleEnterModal
                   level={currentBuilding?.level ?? 1}
                   cellNumber={cell?.cell_number ?? null}
-                  army={army}
+                                    army={army}
                   building={currentBuilding}
-                  city={city}
                   now={now}
                   onClose={() => setEnterModalType(null)}
                   onResurrect={async () => {
