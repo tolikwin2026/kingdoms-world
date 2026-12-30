@@ -180,7 +180,7 @@ const BUILDING_NAMES: Record<BuildingKey, BuildingInfo> = {
   sawmill:   { name: 'Лесопилка', desc: '+30 дерева/час (+30 за уровень)', hover: 'Добавляет дерево: +15/час', cost: { gold: 500 }, buildTime: 80, builders: 50 },
   quarry:    { name: 'Карьер', desc: '+15 камня/час (+3 за уровень, с учётом рабочих)', hover: 'Добывает камень с учётом рабочих', cost: { wood: 600 }, buildTime: 80, builders: 50 },
   farm:      { name: 'Ферма', desc: '+15 еды/час (+15 за уровень)', hover: 'Добавляет еду: +14/час', cost: { wood: 2000, stone: 1000 }, buildTime: 3600, builders: 50, limit: 'Строится только в посёлке', onlySettlement: true },
-  goldmine:  { name: 'Золотая шахта', desc: '+50 золота/час (+50 за уровень)', hover: 'Приносит золото: +45/час', cost: { wood: 300, stone: 50 }, buildTime: 100, builders: 25 },
+  goldmine:  { name: 'Золотая шахта', desc: '+45 золота/час (+9 за уровень, с учётом рабочих)', hover: 'Добывает золото с учётом рабочих', cost: { wood: 300, stone: 50 }, buildTime: 100, builders: 25 },
   steelmine: { name: 'Стальная шахта', desc: '+5 стали/час (+5 за уровень)', hover: 'Добывает сталь: +6/час', cost: { gold: 150, wood: 1500, stone: 1500 }, buildTime: 3600, builders: 85, limit: 'Строится только в посёлке', onlySettlement: true },
   barracks:  { name: 'Казарма', desc: 'Позволяет нанимать войска', hover: 'Позволяет нанимать войска', cost: { wood: 120, stone: 100, gold: 80 }, buildTime: 21600, builders: 200 },
   warehouse: { name: 'Склад', desc: 'Лимит хранения всех ресурсов: +100% на 1 ур., +50% за уровень', hover: 'Увеличивает количество хранимых ресурсов на 10000 (+10000 за ур.)', cost: { gold: 1000, wood: 2000, stone: 1000, steel: 100 }, buildTime: 90, builders: 50 },
@@ -315,7 +315,7 @@ function getBuildingOutputText(type: BuildingKey, level: number): string {
     case 'sawmill':   return `${15 + 3 * (lvl - 1)}/час`;
     case 'quarry':    return `${15 + 3 * (lvl - 1)}/час`;
     case 'farm':      return `${15 * lvl}/час`;
-    case 'goldmine':  return `${50 * lvl}/час`;
+    case 'goldmine':  return `${45 + 9 * (lvl - 1)}/час`;
     case 'steelmine': return `${5 * lvl}/час`;
     case 'alchemist': return `${5 * lvl}/час`;
     case 'warehouse': return `${Math.floor(10000 * (2 + 0.5 * (lvl - 1)))}`;
@@ -3916,6 +3916,73 @@ function QuarryEnterModal({
   );
 }
 
+function GoldmineEnterModal({
+  level, cellNumber, workers, goldmineCount, city, onPrev, onNext, onClose, onChangeWorkers,
+}: {
+  level: number;
+  cellNumber: number | null;
+  workers: number;
+  goldmineCount: number;
+  city: City;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onChangeWorkers: (n: number) => void;
+}) {
+  const maxWorkers = 10 * level;
+  const baseIncome = 45 + 9 * (level - 1);
+  const [localWorkers, setLocalWorkers] = useState(workers);
+
+  useEffect(() => { setLocalWorkers(workers); }, [workers]);
+
+  const storageLimit = city?.storage_limit || 0;
+  const goldOver = storageLimit > 0 && city.gold >= storageLimit;
+
+  const income = goldOver
+    ? 0
+    : (maxWorkers > 0 && localWorkers > 0
+        ? Math.floor(baseIncome * (localWorkers / maxWorkers))
+        : 0);
+
+  const arrowBtnStyle: React.CSSProperties = {
+    width: 40, height: 40, background: 'transparent', border: 'none',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 0, cursor: 'pointer',
+    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))',
+  };
+
+  const applyWorkers = () => { if (localWorkers !== workers) onChangeWorkers(localWorkers); };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(520px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>Золотая шахта · ур. {level}</h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+          {goldmineCount > 1 && <button onClick={onPrev} title="Предыдущая золотая шахта" style={arrowBtnStyle}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+          <BuildingVisual type="goldmine" size={100} />
+          {goldmineCount > 1 && <button onClick={onNext} title="Следующая золотая шахта" style={arrowBtnStyle}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+        </div>
+        {cellNumber !== null && <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 13, marginTop: 4 }}>
+          <span style={{ color: '#c8b898' }}>Добывает</span><img src={iconGold} alt="Золото" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
+          <span title={goldOver ? 'Склады переполнены' : undefined} style={{ color: goldOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{income}/час</span>
+        </div>
+        {goldOver && <div style={{ textAlign: 'center', fontSize: 12, color: '#ffb0a0', fontWeight: 700 }}>Склады переполнены</div>}
+        <div style={{ marginTop: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ color: '#e8c547', fontWeight: 700 }}>Рабочие</span><span style={{ color: '#d8c8a8', fontWeight: 700 }}>{localWorkers} / {maxWorkers}</span></div>
+          <input type="range" min={0} max={maxWorkers} value={localWorkers} onChange={(e) => setLocalWorkers(Number(e.target.value))} onMouseUp={applyWorkers} onTouchEnd={applyWorkers} onKeyUp={applyWorkers} style={{ width: '100%', accentColor: '#c9a227', cursor: 'pointer' }} />
+        </div>
+        <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ color: '#7a6a4a' }}>Строители</span><span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span></div><input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} /></div>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}><button onClick={() => { applyWorkers(); onClose(); }} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>ОК</button></div>
+      </div>
+    </div>
+  );
+}
+
 function UpgradeModal({
   type, level, city, loading, error, onClose, onConfirm,
 }: {
@@ -3961,6 +4028,12 @@ function UpgradeModal({
       return Math.max(1, Math.min(city.population, n));
     }
         if (type === 'quarry') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [100, 150, 200, 250, 300, 400][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
+    }
+        if (type === 'goldmine') {
       const nl = level + 1;
       if (nl > 7) return 1;
       const n = [100, 150, 200, 250, 300, 400][nl - 2];
@@ -4116,6 +4189,27 @@ function UpgradeModal({
     cost = { wood: woodCosts[idx], gold: goldCosts[idx] };
     baseTime = timeHours[idx] * 3600;
     need = builderNums[idx];
+  } else if (type === 'goldmine') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Золотая шахта уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const woodCosts = [700, 1400, 2800, 5600, 11200, 22400];
+    const stoneCosts = [300, 600, 1200, 2400, 4800, 9600];
+    const timeHours = [1, 2, 4, 8, 16, 32];
+    const builderNums = [100, 150, 200, 250, 300, 400];
+    cost = { wood: woodCosts[idx], stone: stoneCosts[idx] };
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
   } else if (type === 'warehouse') {
 
     maxLevel = 7;
@@ -4152,7 +4246,7 @@ function UpgradeModal({
     need = info.builders;
   }
 
-  const populationForBuilders = Math.max(0, city.population - (type === 'alchemist' ? 15 : (type === 'sawmill' || type === 'quarry') ? 10 : 0));
+  const populationForBuilders = Math.max(0, city.population - (type === 'alchemist' ? 15 : (type === 'sawmill' || type === 'quarry' || type === 'goldmine') ? 10 : 0));
   const maxBuilders = Math.max(1, Math.min(need || 1, populationForBuilders || 1));
   const used = need > 0 ? Math.max(0, Math.min(builders, populationForBuilders, need)) : 0;
   const timeSec = baseTime > 0 && used > 0 ? Math.max(1, Math.round(baseTime * need / used)) : baseTime;
@@ -4304,6 +4398,20 @@ function UpgradeModal({
               <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><img src={iconStone} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{15 + 3 * (newLevel - 1)}/час</span></div>
             </div>
           </div>
+        ) : type === 'goldmine' ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}><BuildingVisual type="goldmine" size={56} /></div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><img src={iconGold} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{45 + 9 * (level - 1)}/час</span></div>
+            </div>
+            <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+              <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}><BuildingVisual type="goldmine" size={56} /></div>
+              <div style={{ fontSize: 12, color: '#d8c8a8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}><img src={iconGold} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{45 + 9 * (newLevel - 1)}/час</span></div>
+            </div>
+          </div>
         ) : type === 'warehouse' ? (() => {
 
           const caps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
@@ -4357,7 +4465,7 @@ function UpgradeModal({
           
         </div>
 
-        {(type === 'sawmill' || type === 'quarry') && (
+        {(type === 'sawmill' || type === 'quarry' || type === 'goldmine') && (
           <div style={{ marginBottom: 6 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
               <span style={{ color: '#e8c547' }}>Рабочие</span>
@@ -6088,6 +6196,7 @@ useEffect(() => {
         const isTemple = buildingHover.bType === 'temple';
         const isSawmill = buildingHover.bType === 'sawmill';
         const isQuarry = buildingHover.bType === 'quarry';
+        const isGoldmine = buildingHover.bType === 'goldmine';
         const whCaps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
         const whCap = whCaps[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
         const houseSlots = 50 * buildingHover.bLevel + 50;
@@ -6137,7 +6246,29 @@ useEffect(() => {
                   <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}><img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} /><span style={{ color: '#7dff8a', fontWeight: 700 }}>{sw}/{maxSW}</span></div>
                 </>
               );
+            })() : isGoldmine ? (() => {
+              const sw = (bld as any)?.workers || 0;
+              const maxSW = 10 * buildingHover.bLevel;
+              const baseSW = 45 + 9 * (buildingHover.bLevel - 1);
+              const storageLimit = city.storage_limit || 0;
+              const goldOver = storageLimit > 0 && city.gold >= storageLimit;
+              const incSW = goldOver ? 0 : (maxSW > 0 && sw > 0 ? Math.floor(baseSW * (sw / maxSW)) : 0);
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    Добывает:
+                    <img src={iconGold} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                    <span title={goldOver ? 'Склады переполнены' : undefined} style={{ color: goldOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{incSW}/час</span>
+                  </div>
+                  {goldOver && <div style={{ color: '#ffb0a0', fontSize: 10, marginBottom: 2 }}>Склады переполнены</div>}
+                  <div style={{ color: '#d8c8a8', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <img src={iconPopulation} alt="" draggable={false} style={{ width: 14, height: 14, objectFit: 'contain' }} />
+                    <span style={{ color: '#7dff8a', fontWeight: 700 }}>{sw}/{maxSW}</span>
+                  </div>
+                </>
+              );
             })() : isQuarry ? (() => {
+
               const sw = (bld as any)?.workers || 0;
               const maxSW = 10 * buildingHover.bLevel;
               const baseSW = 15 + 3 * (buildingHover.bLevel - 1);
@@ -6572,6 +6703,25 @@ useEffect(() => {
               );
             }
 
+            if (enterModalType === 'goldmine') {
+              const mines = buildings.filter(b => b.type === 'goldmine');
+              const curIdx = mines.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <GoldmineEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  workers={currentBuilding?.workers ?? 0}
+                  goldmineCount={mines.length}
+                  city={city}
+                  onPrev={() => { if (mines.length > 0) setEnterModalBuildingId(mines[((curIdx < 0 ? 0 : curIdx) - 1 + mines.length) % mines.length].id); }}
+                  onNext={() => { if (mines.length > 0) setEnterModalBuildingId(mines[((curIdx < 0 ? 0 : curIdx) + 1) % mines.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onChangeWorkers={(n) => { if (enterModalBuildingId) handleSetWorkers(enterModalBuildingId, n); }}
+                />
+              );
+            }
+
             if (enterModalType === 'quarry') {
               const quarries = buildings.filter(b => b.type === 'quarry');
               const curIdx = quarries.findIndex(b => b.id === enterModalBuildingId);
@@ -6653,7 +6803,12 @@ useEffect(() => {
                   if (maxSW > 0 && sw > 0) incStone += Math.floor(baseSW * (sw / maxSW));
                 }
                 if (b.type === 'farm') incFood += 15 * b.level;
-                if (b.type === 'goldmine') incGold += 50 * b.level;
+                if (b.type === 'goldmine') {
+                  const sw = (b as any).workers || 0;
+                  const maxSW = 10 * b.level;
+                  const baseSW = 45 + 9 * (b.level - 1);
+                  if (maxSW > 0 && sw > 0) incGold += Math.floor(baseSW * (sw / maxSW));
+                }
                 if (b.type === 'steelmine') incSteel += 5 * b.level;
                 if (b.type === 'alchemist') incScience += Math.floor((b.scientists || 0) / 3);
               }
