@@ -3577,14 +3577,13 @@ function WarehouseEnterModal({
 }
 
 function TempleEnterModal({
-  level, cellNumber, army, building, city, now,
+  level, cellNumber, army, building, now,
   onClose, onResurrect,
 }: {
   level: number;
   cellNumber: number | null;
   army: Army[];
   building: Building | undefined;
-  city: City;
   now: number;
   onClose: () => void;
   onResurrect: () => Promise<void>;
