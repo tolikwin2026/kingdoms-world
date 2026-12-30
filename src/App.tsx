@@ -275,7 +275,6 @@ const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number
 };
 
 const TEMPLE_RESURRECT_PCT = [30, 33, 37, 40, 43, 47, 50];
-const TEMPLE_RESURRECT_SEC_PER_UNIT = 6;
 
 const RECRUIT_MAP: Record<string, UnitKey[]> = {
   barracks: ['warrior', 'archer', 'cavalry'],
