@@ -9698,8 +9698,7 @@ useEffect(() => {
               const academies = buildings.filter(b => b.type === 'sky_academy');
               const curIdx = academies.findIndex(b => b.id === enterModalBuildingId);
               const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
-              const skyQueue = (state?.training || []).filter((q: any) => q.building_id === enterModalBuildingId && q.unit_type === 'sky');
-              const inQueue = skyQueue.reduce((s: number, q: any) => s + (q.count || 0), 0);
+              
               return (
                 <SkyAcademyEnterModal
                   info={info}
