@@ -5844,12 +5844,12 @@ function UpgradeModal({
     const idx = newLevel - 2;
     const woodCosts = [100000, 110000, 120000, 130000, 140000, 160000];
     const stoneCosts = [50000, 60000, 70000, 80000, 90000, 110000];
-    const steelCosts = [0, 0, 50, 50, 100, 200];
+    const crystalCosts = [0, 0, 0, 0, 100, 150];
     const timeHours = [96, 120, 144, 168, 192, 240];
     const builderNums = [2500, 3000, 4000, 5000, 6000, 8000];
 
     cost = { wood: woodCosts[idx], stone: stoneCosts[idx] };
-    if (steelCosts[idx] > 0) cost.steel = steelCosts[idx];
+    crystals = crystalCosts[idx];
     baseTime = timeHours[idx] * 3600;
     need = builderNums[idx];
   } else if (type === 'warehouse') {
