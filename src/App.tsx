@@ -362,7 +362,7 @@ function getBuildingOutputText(type: BuildingKey, level: number): string {
     case 'temple':    return `Воскрешение: ${TEMPLE_RESURRECT_PCT[Math.max(0, Math.min(6, lvl - 1))]}%`;
     case 'clan':      return 'Клан';
     case 'vault':     return 'Хранилище';
-    case 'tavern':    return 'Трактир';
+    case 'tavern':    return 'Найм героев';
     case 'dungeon':   return `Вместимость: ${lvl} / x${DUNGEON_CAPTURE_MULT[Math.max(0, Math.min(6, lvl - 1))]}`;
     case 'servants':             return 'Служители';
     case 'sword_academy':        return 'Воины';
@@ -1076,7 +1076,7 @@ function BuildingRadialMenu({
   const uid = rawId.replace(/[^a-zA-Z0-9]/g, '');
   const gradId = `radialGold-${uid}`;
   const isTownhall = type === 'townhall';
-  const hideUpgrade = type === 'construction_academy';
+  const hideUpgrade = type === 'construction_academy' || type === 'tavern';
 
   const roundBtn = (
     iconSrc: string,
@@ -5348,6 +5348,103 @@ function DungeonEnterModal({
   );
 }
 
+function TavernEnterModal({
+  info, lvl, cellNumber, onClose,
+}: {
+  info: BuildingInfo;
+  lvl: number;
+  cellNumber: number | null;
+  onClose: () => void;
+}) {
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(720px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 19, margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)', textAlign: 'center' }}>
+            {info.name} · ур. {lvl}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+          <BuildingVisual type="tavern" size={80} />
+          <button
+            title="Глобальные новости"
+            onClick={() => alert('Глобальные новости — в разработке.')}
+            style={{ width: 44, height: 44, background: 'linear-gradient(180deg, #3a2a18, #1f1408)', border: '2px solid #c9a227', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.7)' }}
+          >
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffe07a" strokeWidth="2" strokeLinejoin="round">
+              <path d="M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+              <path d="M8 8h8M8 12h8M8 16h5" />
+            </svg>
+          </button>
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>
+        )}
+
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 20, flexWrap: 'wrap', marginTop: 4 }}>
+          {[0, 1].map((i) => (
+            <div key={i} style={{ width: 150, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+              <div style={{ width: 100, height: 120, borderRadius: 8, border: '2px solid #c9a227', background: 'radial-gradient(circle at 50% 35%, #3a3a3a, #1a1a1a 85%)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 42, color: '#6a6a6a' }}>
+                👤
+              </div>
+              <div style={{ fontSize: 12, color: '#c8b898' }}>Стоимость найма</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconGold} alt="Золото" draggable={false} style={{ width: 16, height: 16, objectFit: 'contain' }} />
+                50000
+              </div>
+              <button
+                disabled
+                title="Достигнут лимит нанятых героев согласно науке"
+                style={{ padding: '6px 16px', background: '#2a2018', color: '#6a5a3a', border: '2px solid #4a3a26', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 13, cursor: 'not-allowed', opacity: 0.7 }}
+              >
+                Нанять
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+          <button
+            onClick={() => alert('Скоро.')}
+            style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
+          >
+            Пригласить других
+          </button>
+          <span style={{ fontSize: 13, color: '#c8b898' }}>за</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+            <img src={iconCrystal} alt="Кристаллы" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+            10
+          </span>
+          <button
+            onClick={() => alert('Магазин — скоро.')}
+            style={{ padding: '8px 18px', background: 'rgba(60,40,20,0.8)', color: '#e8c547', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
+          >
+            Купить кристаллы
+          </button>
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function UpgradeModal({
   type, level, city, army, loading, error, onClose, onConfirm,
 }: {
@@ -8109,6 +8206,7 @@ useEffect(() => {
         const isDiscoveryAcademy = buildingHover.bType === 'discovery_academy';
         const isConstructionAcademy = buildingHover.bType === 'construction_academy';
         const isDungeon = buildingHover.bType === 'dungeon';
+        const isTavern = buildingHover.bType === 'tavern';
         const isHouse = buildingHover.bType === 'house';
         const isAlchemist = buildingHover.bType === 'alchemist';
         const alchSci = bld?.scientists || 0;
@@ -8139,7 +8237,11 @@ useEffect(() => {
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{limit}</div>
                 <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {prepared}/{limit}</div>
               </>
-            ) : isDungeon ? (() => {
+            ) : isTavern ? (() => {
+              return (
+                <div style={{ color: '#d8c8a8', fontSize: 11 }}>Позволяет нанимать героев</div>
+              );
+            })() : isDungeon ? (() => {
               const dlvl = buildingHover.bLevel;
               const mult = DUNGEON_CAPTURE_MULT[Math.max(0, Math.min(6, dlvl - 1))] || 1;
               const prisoners = (bld as any)?.dungeon_prisoners || [];
@@ -8719,6 +8821,18 @@ useEffect(() => {
                   onNext={() => { if (schools.length > 0) setEnterModalBuildingId(schools[((curIdx < 0 ? 0 : curIdx) + 1) % schools.length].id); }}
                   onClose={() => setEnterModalType(null)}
                   onTrain={(c, b) => handleTrain('merchant', c, b, enterModalBuildingId ?? undefined)}
+                />
+              );
+            }
+
+            if (enterModalType === 'tavern') {
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <TavernEnterModal
+                  info={info}
+                  lvl={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  onClose={() => setEnterModalType(null)}
                 />
               );
             }
