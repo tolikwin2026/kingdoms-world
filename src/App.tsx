@@ -6534,7 +6534,7 @@ function UpgradeModal({
     if (type === 'sword_academy') {
       const nl = level + 1;
       if (nl > 7) return 1;
-      const n = [200, 300, 400, 600, 800, 1000][nl - 2];
+      const n = [300, 400, 600, 800, 1000, 1200][nl - 2];
       return Math.max(1, Math.min(city.population, n));
     }
     if (type === 'cavalry_barracks') {
@@ -7098,8 +7098,8 @@ function UpgradeModal({
     const woodCosts = [3000, 7000, 15000, 25000, 40000, 60000];
     const stoneCosts = [2000, 5000, 10000, 18000, 30000, 50000];
     const steelCosts = [500, 1000, 2000, 4000, 7000, 12000];
-    const timeHours = [4, 8, 16, 32, 48, 72];
-    const builderNums = [200, 300, 400, 600, 800, 1000];
+    const timeHours = [12, 24, 48, 96, 192, 384];
+    const builderNums = [300, 400, 600, 800, 1000, 1200];
     cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx], steel: steelCosts[idx] };
     baseTime = timeHours[idx] * 3600;
     need = builderNums[idx];
