@@ -5532,7 +5532,7 @@ function MonasteryEnterModal({
               </svg>
             </button>
           )}
-          <BuildingVisual type="monastery" size={130} />
+                    <BuildingVisual type="monastery" size={200} />
           {monasteryCount > 1 && (
             <button onClick={onNext} title="Следующий монастырь" style={{ width: 40, height: 40, background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))' }}>
               <svg width="26" height="26" viewBox="0 0 24 24">
