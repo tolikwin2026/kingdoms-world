@@ -20,6 +20,7 @@ import unitMonkImg from './assets/unit-monk.png';
 import unitScoutImg from './assets/unit-scout.png';
 import unitWatchmanImg from './assets/unit-watchman.png';
 import unitResearcherImg from './assets/unit-researcher.png';
+import unitBuilderImg from './assets/unit-builder.png';
 import iconResearchDuration from './assets/icon-research-duration.png';
 import iconResearchChest from './assets/icon-research-chest.png';
 import frameClockImg from './assets/frame-clock.png';
@@ -124,7 +125,7 @@ type BuildingKey =
   | 'construction_academy' | 'merchant_school' | 'scout_house' | 'watch_yard' | 'discovery_academy'
   | 'vision_sanctuary' | 'reflection_chamber' | 'fortification' | 'magic_bastion';
 
-type UnitKey = 'warrior' | 'archer' | 'cavalry' | 'servants' | 'sky' | 'monk' | 'merchant' | 'scout' | 'watchman' | 'researcher';
+type UnitKey = 'warrior' | 'archer' | 'cavalry' | 'servants' | 'sky' | 'monk' | 'merchant' | 'scout' | 'watchman' | 'researcher' | 'builder';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
 type NavTab = 'city' | 'map' | 'army' | 'ratings' | 'messages' | 'missions' | 'shop' | 'science' | 'settings' | 'fullscreen';
 type GateState = 'open' | 'closing' | 'closed' | 'opening';
@@ -213,7 +214,7 @@ const BUILDING_NAMES: Record<BuildingKey, BuildingInfo> = {
   scout_house:          { name: 'Дом разведчиков',     desc: 'Подготовка разведчиков', hover: 'Позволяет тренировать разведчиков\nСтоимость тренировки: 50 золота, 5 населения\nВремя: 7:00\nПодготавливает: 10', cost: { gold: 500, stone: 400 }, buildTime: 3600, builders: 200 },
   watch_yard:           { name: 'Двор дозорных',       desc: 'Подготовка дозорных', hover: 'Позволяет тренировать дозорных\nСтоимость тренировки: 300 золота, 20 населения\nВремя: 3:00:00\nПодготавливает: 10', cost: { gold: 2000, stone: 2000 }, buildTime: 3600, builders: 250 },
   discovery_academy:    { name: 'Академия открытий',   desc: 'Исследования и открытия', hover: 'Позволяет тренировать исследователей\nСтоимость тренировки: 10 золота, 250 еды, 50 населения\nВремя: 1:30:00\nПодготавливает: 1', cost: { gold: 4000, stone: 1000 }, buildTime: 21600, builders: 200 },
-  construction_academy: { name: 'Строительная академия', desc: 'Обучение строителей', hover: 'Позволяет тренировать застройщиков\nСтоимость тренировки: 1000 золота, 1000 дерева, 1000 камня, 200 населения\nВремя: 72:00:00\nПодготавливает: 1', cost: { gold: 2000, wood: 4000, stone: 2000, steel: 250 }, buildTime: 21600, builders: 200, limit: 'Строится только в столице', onlyCity: true },
+  construction_academy: { name: 'Строительная академия', desc: 'Обучение строителей', hover: 'Позволяет тренировать застройщиков\nСтоимость тренировки: 1000 золота, 1000 дерева, 1000 камня, 200 населения\nВремя: 72:00:00\nПодготавливает: 1', cost: { gold: 2000, wood: 4000, stone: 2000, steel: 250 }, buildTime: 21600, builders: 200, limit: 'Строится только в столице', maxPerCity: 1, onlyCity: true },
   vision_sanctuary:     { name: 'Святилище видений',   desc: 'Святилище видений и предсказаний', hover: 'Позволяет тренировать провидцев\nСтоимость тренировки: 10 золота, 10 еды, 20 населения\nВремя: 8:20\nПодготавливает: 4', cost: { stone: 400 }, buildTime: 21600, builders: 200, limit: 'Строится только в посёлке, подземном владении, гарнизоне', onlySettlement: true },
   reflection_chamber:   { name: 'Палата отражений',    desc: 'Палата отражений и тайных знаний', hover: 'Позволяет тренировать отражателей\nСтоимость тренировки: 50 золота, 50 еды, 50 населения\nВремя: 4:00:00\nПодготавливает: 4', cost: { stone: 800 }, buildTime: 21600, builders: 200, limit: 'Строится только в клановой крепости, посёлке, подземном владении, гарнизоне', onlySettlement: true },
 
@@ -240,6 +241,7 @@ const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
   scout:    { name: 'Разведчик', icon: '🔍' },
   watchman: { name: 'Дозорный',  icon: '👁' },
   researcher: { name: 'Исследователь', icon: '🔬' },
+  builder:    { name: 'Застройщик', icon: '🧱' },
 };
 
 const UNIT_STATS: Record<UnitKey, { attack: number; defense: number; health: number }> = {
@@ -253,6 +255,7 @@ const UNIT_STATS: Record<UnitKey, { attack: number; defense: number; health: num
   scout:     { attack: 0,  defense: 0, health: 10 },
   watchman: { attack: 0,  defense: 0, health: 10 },
   researcher: { attack: 0,  defense: 0, health: 10 },
+  builder:    { attack: 0,  defense: 0, health: 10 },
 };
 
 const UNIT_ICONS: Record<UnitKey, string> = {
@@ -266,6 +269,7 @@ const UNIT_ICONS: Record<UnitKey, string> = {
   scout: unitScoutImg,
   watchman: unitWatchmanImg,
   researcher: unitResearcherImg,
+  builder: unitBuilderImg,
 };
 
 const UNIT_TARGETS: Record<UnitKey, { beats: UnitKey[]; beatenBy: UnitKey[]; note?: string }> = {
@@ -279,6 +283,7 @@ const UNIT_TARGETS: Record<UnitKey, { beats: UnitKey[]; beatenBy: UnitKey[]; not
   scout: { beats: [], beatenBy: [], note: 'Разведчик' },
   watchman: { beats: [], beatenBy: [], note: 'Дозорный' },
   researcher: { beats: [], beatenBy: [], note: 'Исследователь' },
+  builder:    { beats: [], beatenBy: [], note: 'Застройщик' },
 };
 
 const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number; food?: number; steel?: number; population: number }> = {
@@ -292,6 +297,7 @@ const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number
   scout: { gold: 50, population: 5 },
   watchman: { gold: 300, population: 20 },
   researcher: { gold: 10, food: 250, population: 50 },
+  builder:    { gold: 1000, wood: 1000, stone: 1000, population: 200 },
 };
 
 const TEMPLE_RESURRECT_PCT = [30, 33, 37, 40, 43, 47, 50];
@@ -1069,6 +1075,7 @@ function BuildingRadialMenu({
   const uid = rawId.replace(/[^a-zA-Z0-9]/g, '');
   const gradId = `radialGold-${uid}`;
   const isTownhall = type === 'townhall';
+  const hideUpgrade = type === 'construction_academy';
 
   const roundBtn = (
     iconSrc: string,
@@ -1184,9 +1191,11 @@ function BuildingRadialMenu({
         {roundBtn(iconEnter, 'Войти', onEnter, { size: 52, title: 'Войти в здание' })}
       </div>
 
-      <div style={{ position: 'absolute', left: '50%', top: 4, transform: 'translateX(-50%)', zIndex: 3 }}>
-        {roundBtn(iconUpgrade, 'Улучшить', onUpgrade, { size: 40, title: 'Улучшить здание' })}
-      </div>
+      {!hideUpgrade && (
+        <div style={{ position: 'absolute', left: '50%', top: 4, transform: 'translateX(-50%)', zIndex: 3 }}>
+          {roundBtn(iconUpgrade, 'Улучшить', onUpgrade, { size: 40, title: 'Улучшить здание' })}
+        </div>
+      )}
 
       {!isTownhall && (
         <div style={{ position: 'absolute', left: 6, bottom: 10, zIndex: 3 }}>
@@ -5076,6 +5085,190 @@ function DiscoveryAcademyEnterModal({
   );
 }
 
+function ConstructionAcademyEnterModal({
+  info, lvl, city, training, now, buildingId, trainedCount,
+  cellNumber, onClose, onTrain,
+}: {
+  info: BuildingInfo;
+  lvl: number;
+  city: City;
+  training: TrainingRow[];
+  now: number;
+  buildingId: number;
+  trainedCount: number;
+  cellNumber: number | null;
+  onClose: () => void;
+  onTrain: (count: number, builders: number) => Promise<void>;
+}) {
+  const rule = { gold: 1000, wood: 1000, stone: 1000, population: 200, baseTime: 259200 };
+  const [count, setCount] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const limit = 1;
+  const prepared = trainedCount;
+  const myQueue = training.filter(q => q.unit_type === 'builder' && (q.building_id ?? 0) === buildingId);
+  const inQueue = myQueue.reduce((s, q) => s + q.count, 0);
+  const queueEnd = myQueue.length > 0 ? Math.max(...myQueue.map(q => new Date(q.ends_at).getTime())) : 0;
+  const totalRemainMs = Math.max(0, queueEnd - now);
+  const nextMs = Math.min(totalRemainMs, rule.baseTime * 1000);
+  const free = Math.max(0, limit - prepared - inQueue);
+
+  const safeCount = Math.max(1, Math.min(count, Math.max(1, free)));
+  useEffect(() => {
+    setCount(Math.max(1, free));
+  }, [free]);
+
+  const totalGold = rule.gold * safeCount;
+  const totalWood = rule.wood * safeCount;
+  const totalStone = rule.stone * safeCount;
+  const totalPop = rule.population * safeCount;
+  const totalTime = rule.baseTime;
+
+  const fmt = (sec: number) => {
+    const s = Math.max(0, Math.round(sec));
+    return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  };
+
+  const order = async () => {
+    if (busy) return;
+    setErr('');
+    if (free <= 0) { setErr('Лимит застройщиков исчерпан'); return; }
+    if (city.gold < totalGold) { setErr('Не хватает золота'); return; }
+    if (city.wood < totalWood) { setErr('Не хватает дерева'); return; }
+    if (city.stone < totalStone) { setErr('Не хватает камня'); return; }
+    if (city.population < totalPop) { setErr('Не хватает населения'); return; }
+    setBusy(true);
+    try { await onTrain(safeCount, 0); setCount(1); }
+    catch (e: any) { setErr(e?.message || 'Ошибка'); }
+    setBusy(false);
+  };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(720px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 19, margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)', textAlign: 'center' }}>
+            {info.name} · ур. {lvl}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        {err && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>{err}</div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <BuildingVisual type="construction_academy" size={80} />
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>
+        )}
+
+        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div style={{ width: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+            <img src={unitBuilderImg} alt="Застройщик" draggable={false} style={{ width: 64, height: 64, objectFit: 'contain' }} />
+            <div style={{ fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>{UNIT_NAMES.builder.name}</div>
+            <div style={{ fontSize: 11, color: '#a89878' }}>{prepared}/{limit}</div>
+          </div>
+
+          <div style={{ flex: 1, minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 13, color: '#c8b898', minWidth: 84 }}>Количество</span>
+              <input
+                type="number"
+                min={1}
+                max={Math.max(1, free)}
+                value={safeCount}
+                onChange={(e) => setCount(Math.max(1, Math.min(free || 1, Number(e.target.value) || 1)))}
+                disabled={free <= 0}
+                style={{ width: 70, padding: '6px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 13 }}
+              />
+              <button
+                onClick={order}
+                disabled={busy}
+                style={{
+                  padding: '6px 16px',
+                  background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+                  color: '#1a1410',
+                  border: '2px solid #c9a227',
+                  borderRadius: 8,
+                  fontFamily: 'Georgia, serif',
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: busy ? 'wait' : 'pointer',
+                  opacity: busy ? 0.7 : 1,
+                }}
+              >
+                {busy ? '...' : 'Заказать'}
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13 }}>
+              <span style={{ color: '#c8b898' }}>за</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconGold} alt="Золото" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalGold}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconWood} alt="Дерево" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalWood}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconStone} alt="Камень" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalStone}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconPopulation} alt="Население" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalPop}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+              <span style={{ color: '#c8b898' }}>Время</span>
+              <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(totalTime)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 13, flexWrap: 'wrap' }}>
+            <span style={{ color: '#e8c547', fontWeight: 700 }}>Тренируются</span>
+            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(nextMs / 1000)}</span>
+            <span style={{ color: '#c8b898' }}>следующий</span>
+            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(totalRemainMs / 1000)}</span>
+            <span style={{ color: '#c8b898' }}>все</span>
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{inQueue}</span>
+            <button
+              title="Завершить сейчас"
+              onClick={() => alert('Магазин — скоро.')}
+              style={{ width: 34, height: 34, background: 'linear-gradient(180deg, #3a2a18, #1f1408)', border: '2px solid #c9a227', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.7)' }}
+            >
+              <img src={iconResearchChest} alt="" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
+            </button>
+          </div>
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function UpgradeModal({
   type, level, city, army, loading, error, onClose, onConfirm,
 }: {
@@ -7772,6 +7965,7 @@ useEffect(() => {
         const isScoutHouse = buildingHover.bType === 'scout_house';
         const isWatchYard = buildingHover.bType === 'watch_yard';
         const isDiscoveryAcademy = buildingHover.bType === 'discovery_academy';
+        const isConstructionAcademy = buildingHover.bType === 'construction_academy';
         const isHouse = buildingHover.bType === 'house';
         const isAlchemist = buildingHover.bType === 'alchemist';
         const alchSci = bld?.scientists || 0;
@@ -7802,7 +7996,18 @@ useEffect(() => {
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{limit}</div>
                 <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {prepared}/{limit}</div>
               </>
-            ) : isDiscoveryAcademy ? (() => {
+            ) : isConstructionAcademy ? (() => {
+              const prepared = bld?.trained_count || 0;
+              const builderQueue = tr.filter(q => q.building_id === buildingHover.buildingId && q.unit_type === 'builder').reduce((s, q) => s + q.count, 0);
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Тренирует: Застройщик</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {builderQueue > 0 ? builderQueue : 'ничего'}</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/1</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {prepared}/1</div>
+                </>
+              );
+            })() : isDiscoveryAcademy ? (() => {
               const lim = buildingHover.bLevel;
               const prepared = bld?.trained_count || 0;
               const resQueue = tr.filter(q => q.building_id === buildingHover.buildingId && q.unit_type === 'researcher').reduce((s, q) => s + q.count, 0);
@@ -8356,6 +8561,24 @@ useEffect(() => {
                   onNext={() => { if (schools.length > 0) setEnterModalBuildingId(schools[((curIdx < 0 ? 0 : curIdx) + 1) % schools.length].id); }}
                   onClose={() => setEnterModalType(null)}
                   onTrain={(c, b) => handleTrain('merchant', c, b, enterModalBuildingId ?? undefined)}
+                />
+              );
+            }
+
+            if (enterModalType === 'construction_academy') {
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <ConstructionAcademyEnterModal
+                  info={info}
+                  lvl={currentBuilding?.level ?? 1}
+                  city={city}
+                  training={state?.training || []}
+                  now={now}
+                  buildingId={enterModalBuildingId ?? 0}
+                  trainedCount={currentBuilding?.trained_count ?? 0}
+                  cellNumber={cell?.cell_number ?? null}
+                  onClose={() => setEnterModalType(null)}
+                  onTrain={(c, b) => handleTrain('builder', c, b, enterModalBuildingId ?? undefined)}
                 />
               );
             }
