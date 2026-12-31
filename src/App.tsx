@@ -201,7 +201,7 @@ const BUILDING_NAMES: Record<BuildingKey, BuildingInfo> = {
   clan:      { name: 'Владения клана', desc: 'Клановые владения', hover: 'Позволяет распределять захваченные кланом ресурсы между членами клана\nХранит клановые ресурсы: 100000', cost: { stone: 30000, steel: 5000 }, buildTime: 21600, builders: 200, limit: 'Строится только главой зарегистрированного клана' },
   vault:     { name: 'Хранилище ценностей', desc: 'Хранилище ценностей', hover: 'Хранит артефакты\nВместимость: 10', cost: { wood: 100 }, buildTime: 80, builders: 200, limit: 'Строится только в столице', maxPerCity: 1, onlyCity: true },
   tavern:    { name: 'Трактир', desc: 'Отдых и слухи', hover: 'Позволяет нанимать героев', cost: { gold: 10000, wood: 20000, stone: 20000, steel: 3000 }, buildTime: 86400, builders: 2000, limit: 'Строится только в столице', maxPerCity: 1, onlyCity: true },
-  dungeon:   { name: 'Казематы', desc: 'Темница для пленников', hover: 'Позволяет захватывать в плен вражеских героев\nШанс захвата зависит от доли потерь атакующего и уровня Казематов\nВместимость: 1', cost: { wood: 100000, stone: 5000 }, buildTime: 216000, builders: 2000, maxPerCity: 1 },
+  dungeon:   { name: 'Казематы', desc: 'Темница для пленников', hover: 'Позволяет захватывать в плен вражеских героев\nШанс захвата зависит от доли потерь атакующего и уровня Казематов\nВместимость: 1', cost: { wood: 100000, stone: 50000 }, buildTime: 259200, builders: 2000, maxPerCity: 1 },
 
   servants:             { name: 'Училище служителей',  desc: 'Обучение служителей', hover: 'Позволяет тренировать служителей\nСтоимость тренировки: 10 золота, 8 дерева, 1 еда, 4 населения\nЖалование: 0.1/час\nВремя: 20:00\nОчередь заказа: 30', cost: { gold: 500, wood: 1000 }, buildTime: 21600, builders: 200 },
   sword_academy:        { name: 'Академия меча',       desc: 'Обучение воинов', hover: 'Позволяет тренировать воинов\nСтоимость тренировки: 15 золота, 15 дерева, 20 еды, 25 населения\nЖалование: 0.4/час\nВремя: 30:00\nОчередь заказа: 20', cost: { gold: 500, wood: 3000 }, buildTime: 21600, builders: 200 },
@@ -302,6 +302,7 @@ const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number
 
 const TEMPLE_RESURRECT_PCT = [30, 33, 37, 40, 43, 47, 50];
 const MAGIC_BASTION_PCT = [100, 105, 110, 120, 130, 140, 150];
+const DUNGEON_CAPTURE_MULT = [1, 2, 3, 4, 5, 7, 10];
 
 const RECRUIT_MAP: Record<string, UnitKey[]> = {
   barracks: ['warrior', 'archer', 'cavalry'],
@@ -362,7 +363,7 @@ function getBuildingOutputText(type: BuildingKey, level: number): string {
     case 'clan':      return 'Клан';
     case 'vault':     return 'Хранилище';
     case 'tavern':    return 'Трактир';
-    case 'dungeon':   return 'Казематы';
+    case 'dungeon':   return `Вместимость: ${lvl} / x${DUNGEON_CAPTURE_MULT[Math.max(0, Math.min(6, lvl - 1))]}`;
     case 'servants':             return 'Служители';
     case 'sword_academy':        return 'Воины';
     case 'cavalry_barracks':     return 'Кавалерия';
@@ -5269,6 +5270,84 @@ function ConstructionAcademyEnterModal({
   );
 }
 
+function DungeonEnterModal({
+  level, cellNumber, prisoners, onClose,
+}: {
+  level: number;
+  cellNumber: number | null;
+  prisoners: any[];
+  onClose: () => void;
+}) {
+  const mult = DUNGEON_CAPTURE_MULT[Math.max(0, Math.min(6, level - 1))] || 1;
+  const list = Array.isArray(prisoners) ? prisoners : [];
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(520px, 94vw)', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 18, margin: 0, textAlign: 'center' }}>
+            Казематы · ур. {level}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <BuildingVisual type="dungeon" size={100} />
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>
+        )}
+
+        <div style={{ textAlign: 'center', fontSize: 13, color: '#e8e0c8' }}>
+          Шанс захвата героя: % от потерь противника x{mult}
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8, minHeight: 120, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {list.length === 0 ? (
+            <div style={{ textAlign: 'center', fontSize: 14, color: '#d8c8a8', fontWeight: 700, padding: '16px 0' }}>
+              Нет пленных героев
+            </div>
+          ) : (
+            list.map((p: any, idx: number) => (
+              <div key={idx} style={{ display: 'flex', gap: 12, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10 }}>
+                <div style={{ width: 64, height: 64, borderRadius: 6, border: '2px solid #c9a227', background: 'radial-gradient(circle at 50% 35%, #3a3a3a, #1a1a1a 85%)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32 }}>👤</div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: '#ffe07a' }}>{p.name || 'Пленный герой'}</div>
+                  <div style={{ fontSize: 12, color: '#c8b898' }}>{p.title || 'Герой'}</div>
+                  <div style={{ fontSize: 12, color: '#d8c8a8', marginTop: 4 }}>
+                    Владелец героя: <span style={{ color: '#7ec8e3', fontWeight: 700 }}>{p.owner || 'Неизвестно'}</span>
+                  </div>
+                  <div style={{ fontSize: 12, color: '#d8c8a8', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    Выкуп:
+                    <img src={iconWood} alt="" style={{ width: 14, height: 14, objectFit: 'contain' }} /> <span style={{ color: '#7dff8a', fontWeight: 700 }}>{p.ransomWood || 450000}</span>
+                    <img src={iconStone} alt="" style={{ width: 14, height: 14, objectFit: 'contain' }} /> <span style={{ color: '#7dff8a', fontWeight: 700 }}>{p.ransomStone || 450000}</span>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function UpgradeModal({
   type, level, city, army, loading, error, onClose, onConfirm,
 }: {
@@ -5298,6 +5377,13 @@ function UpgradeModal({
       const nl = level + 1;
       if (nl > 7) return 1;
       const n = [400, 800, 1200, 1500, 2000, 3000][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
+    }
+
+    if (type === 'dungeon') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [2500, 3000, 4000, 5000, 6000, 8000][nl - 2];
       return Math.max(1, Math.min(city.population, n));
     }
     if (type === 'merchant_school') {
@@ -5742,6 +5828,30 @@ function UpgradeModal({
     crystals = crystalCosts[idx];
     baseTime = timeHours[idx] * 3600;
     need = builderNums[idx];
+  } else if (type === 'dungeon') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Казематы уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const woodCosts = [100000, 110000, 120000, 130000, 140000, 160000];
+    const stoneCosts = [50000, 60000, 70000, 80000, 90000, 110000];
+    const steelCosts = [0, 0, 50, 50, 100, 200];
+    const timeHours = [96, 120, 144, 168, 192, 240];
+    const builderNums = [2500, 3000, 4000, 5000, 6000, 8000];
+
+    cost = { wood: woodCosts[idx], stone: stoneCosts[idx] };
+    if (steelCosts[idx] > 0) cost.steel = steelCosts[idx];
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
   } else if (type === 'warehouse') {
 
     maxLevel = 7;
@@ -6155,6 +6265,38 @@ function UpgradeModal({
                   <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 11, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000', lineHeight: 1 }}>0/{nxtLim}</span>
                 </div>
                 <div style={{ fontSize: 12, color: '#7dff8a', fontWeight: 700, marginTop: 6 }}>⏳ {fmtT(nxtTime)}</div>
+              </div>
+            </div>
+          );
+        })() : type === 'dungeon' ? (() => {
+          const curMult = DUNGEON_CAPTURE_MULT[Math.max(0, Math.min(6, level - 1))] || 1;
+          const nxtMult = DUNGEON_CAPTURE_MULT[Math.max(0, Math.min(6, newLevel - 1))] || 1;
+          return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 6 }}>Уровень {level}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                  <BuildingVisual type="dungeon" size={56} />
+                </div>
+                <div style={{ fontSize: 12, color: '#d8c8a8', marginBottom: 2 }}>
+                  Шанс захвата героя: % от потерь противника <span style={{ color: '#ffe07a', fontWeight: 700 }}>x{curMult}</span>
+                </div>
+                <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                  Вместимость: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{level}</span>
+                </div>
+              </div>
+              <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 6 }}>Уровень {newLevel}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                  <BuildingVisual type="dungeon" size={56} />
+                </div>
+                <div style={{ fontSize: 12, color: '#d8c8a8', marginBottom: 2 }}>
+                  Шанс захвата героя: % от потерь противника <span style={{ color: '#7dff8a', fontWeight: 700 }}>x{nxtMult}</span>
+                </div>
+                <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                  Вместимость: <span style={{ color: '#7dff8a', fontWeight: 700 }}>{newLevel}</span>
+                </div>
               </div>
             </div>
           );
@@ -7966,6 +8108,7 @@ useEffect(() => {
         const isWatchYard = buildingHover.bType === 'watch_yard';
         const isDiscoveryAcademy = buildingHover.bType === 'discovery_academy';
         const isConstructionAcademy = buildingHover.bType === 'construction_academy';
+        const isDungeon = buildingHover.bType === 'dungeon';
         const isHouse = buildingHover.bType === 'house';
         const isAlchemist = buildingHover.bType === 'alchemist';
         const alchSci = bld?.scientists || 0;
@@ -7996,7 +8139,22 @@ useEffect(() => {
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{limit}</div>
                 <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {prepared}/{limit}</div>
               </>
-            ) : isConstructionAcademy ? (() => {
+            ) : isDungeon ? (() => {
+              const dlvl = buildingHover.bLevel;
+              const mult = DUNGEON_CAPTURE_MULT[Math.max(0, Math.min(6, dlvl - 1))] || 1;
+              const prisoners = (bld as any)?.dungeon_prisoners || [];
+              const pCount = Array.isArray(prisoners) ? prisoners.length : 0;
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>
+                    Вмещает героев: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{pCount}/{dlvl}</span>
+                  </div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11 }}>
+                    Шанс захвата героя: % от потерь противника <span style={{ color: '#ffe07a', fontWeight: 700 }}>x{mult}</span>
+                  </div>
+                </>
+              );
+            })() : isConstructionAcademy ? (() => {
               const prepared = bld?.trained_count || 0;
               const builderQueue = tr.filter(q => q.building_id === buildingHover.buildingId && q.unit_type === 'builder').reduce((s, q) => s + q.count, 0);
               return (
@@ -8561,6 +8719,19 @@ useEffect(() => {
                   onNext={() => { if (schools.length > 0) setEnterModalBuildingId(schools[((curIdx < 0 ? 0 : curIdx) + 1) % schools.length].id); }}
                   onClose={() => setEnterModalType(null)}
                   onTrain={(c, b) => handleTrain('merchant', c, b, enterModalBuildingId ?? undefined)}
+                />
+              );
+            }
+
+            if (enterModalType === 'dungeon') {
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              const prisoners = (currentBuilding as any)?.dungeon_prisoners || [];
+              return (
+                <DungeonEnterModal
+                  level={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  prisoners={prisoners}
+                  onClose={() => setEnterModalType(null)}
                 />
               );
             }
