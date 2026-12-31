@@ -206,7 +206,7 @@ const BUILDING_NAMES: Record<BuildingKey, BuildingInfo> = {
   servants:             { name: 'Училище служителей',  desc: 'Обучение служителей', hover: 'Позволяет тренировать служителей\nСтоимость тренировки: 10 золота, 8 дерева, 1 еда, 4 населения\nЖалование: 0.1/час\nВремя: 20:00\nОчередь заказа: 30', cost: { gold: 500, wood: 1000 }, buildTime: 21600, builders: 200 },
   sword_academy:        { name: 'Академия меча',       desc: 'Обучение воинов', hover: 'Позволяет тренировать воинов\nСтоимость тренировки: 15 золота, 15 дерева, 20 еды, 25 населения\nЖалование: 0.4/час\nВремя: 30:00\nОчередь заказа: 20', cost: { gold: 500, wood: 3000 }, buildTime: 21600, builders: 200 },
   cavalry_barracks:     { name: 'Кавалерийские казармы', desc: 'Обучение кавалерии', hover: 'Позволяет тренировать всадников\nСтоимость тренировки: 35 золота, 45 дерева, 3 стали, 35 населения\nЖалование: 0.6/час\nВремя: 1:00:00\nОчередь заказа: 10', cost: { gold: 5000, wood: 5000, stone: 2500 }, buildTime: 21600, builders: 800 },
-  sky_academy:          { name: 'Академия небес',      desc: 'Элитное обучение', hover: 'Позволяет тренировать летающих\nСтоимость тренировки: 40 золота, 40 еды, 10 стали, 40 населения\nЖалование: 0.7/час\nВремя: 2:00:00\nОчередь заказа: 5', cost: { gold: 5000, wood: 10000, stone: 10000 }, buildTime: 21600, builders: 1200 },
+  sky_academy:          { name: 'Академия небес',      desc: 'Элитное обучение', hover: 'Позволяет тренировать летающих\nСтоимость тренировки: 32 золота, 32 еды, 8 стали, 32 населения\nЖалование: 0.7/час\nВремя: 2:00:00\nОчередь заказа: 5', cost: { gold: 5000, wood: 10000, stone: 10000 }, buildTime: 21600, builders: 1200 },
   archer_barracks:      { name: 'Казарма стрелков',    desc: 'Обучение стрелков', hover: 'Позволяет тренировать стрелков\nСтоимость тренировки: 28 золота, 20 еды, 28 стали, 12 населения\nЖалование: 0.9/час\nВремя: 3:00:00\nОчередь заказа: 4', cost: { gold: 10000, wood: 15000, stone: 15000 }, buildTime: 21600, builders: 1400 },
   monastery:            { name: 'Монастырь',           desc: 'Духовная и боевая подготовка', hover: 'Позволяет тренировать монахов\nСтоимость тренировки: 48 золота, 360 еды, 56 стали, 16 населения\nЖалование: 6.1/час\nВремя: 7:30:00\nОчередь заказа: 3', cost: { gold: 5000, stone: 20000, steel: 2000 }, buildTime: 43200, builders: 2000 },
 
@@ -367,7 +367,7 @@ function getBuildingOutputText(type: BuildingKey, level: number): string {
     case 'servants':             return 'Служители';
     case 'sword_academy':        return 'Воины';
     case 'cavalry_barracks':     return 'Кавалерия';
-    case 'sky_academy':          return 'Элита';
+    case 'sky_academy':          return 'Обучение летающих';
     case 'archer_barracks':      return 'Обучение стрелков';
     case 'monastery':            return 'Обучение монахов';
     case 'merchant_school':      return 'Купцы';
@@ -5857,6 +5857,212 @@ function ArcherBarracksEnterModal({
   );
 }
 
+function SkyAcademyEnterModal({
+  info, lvl, city, training, now, buildingId,
+  cellNumber, skyAcademyCount, onPrev, onNext,
+  onClose, onTrain,
+}: {
+  info: BuildingInfo;
+  lvl: number;
+  city: City;
+  training: TrainingRow[];
+  now: number;
+  buildingId: number;
+  cellNumber: number | null;
+  skyAcademyCount: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onTrain: (count: number, builders: number) => Promise<void>;
+}) {
+  const rule = { gold: 32, food: 32, steel: 8, population: 32, baseTime: 7200, levelTimes: [7200, 6300, 5400, 4500, 3600, 2700, 2100] };
+  const queueLimits = [5, 10, 15, 20, 25, 30, 35];
+  const [count, setCount] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const limit = queueLimits[Math.max(0, Math.min(6, lvl - 1))];
+  const myQueue = training.filter(q => q.unit_type === 'sky' && (q.building_id ?? 0) === buildingId);
+  const inQueue = myQueue.reduce((s, q) => s + q.count, 0);
+  const queueEnd = myQueue.length > 0 ? Math.max(...myQueue.map(q => new Date(q.ends_at).getTime())) : 0;
+  const totalRemainMs = Math.max(0, queueEnd - now);
+  const stepMs = (rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime) * 1000;
+  const nextMs = Math.min(totalRemainMs, stepMs);
+  const free = Math.max(0, limit - inQueue);
+
+  const safeCount = Math.max(1, Math.min(count, Math.max(1, free)));
+  useEffect(() => {
+    setCount(Math.max(1, free));
+  }, [free]);
+
+  const baseTime = rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime;
+  const totalGold = rule.gold * safeCount;
+  const totalFood = rule.food * safeCount;
+  const totalSteel = rule.steel * safeCount;
+  const totalPop = rule.population * safeCount;
+  const totalTime = baseTime;
+
+  const fmt = (sec: number) => {
+    const s = Math.max(0, Math.round(sec));
+    return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  };
+
+  const order = async () => {
+    if (busy) return;
+    setErr('');
+    if (free <= 0) { setErr(`Нельзя тренировать более ${limit} Летающих`); return; }
+    if (city.gold < totalGold) { setErr('Не хватает золота'); return; }
+    if (city.food < totalFood) { setErr('Не хватает еды'); return; }
+    if ((city.steel || 0) < totalSteel) { setErr('Не хватает стали'); return; }
+    if (city.population < totalPop) { setErr('Не хватает населения'); return; }
+    setBusy(true);
+    try { await onTrain(safeCount, 0); setCount(1); }
+    catch (e: any) { setErr(e?.message || 'Ошибка'); }
+    setBusy(false);
+  };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(760px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 19, margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)', textAlign: 'center' }}>
+            {info.name} · ур. {lvl}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        {err && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>{err}</div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 }}>
+          {skyAcademyCount > 1 && (
+            <button onClick={onPrev} title="Предыдущая академия небес" style={{ width: 40, height: 40, background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))' }}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+          <BuildingVisual type="sky_academy" size={130} />
+          {skyAcademyCount > 1 && (
+            <button onClick={onNext} title="Следующая академия небес" style={{ width: 40, height: 40, background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))' }}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>
+        )}
+
+        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div style={{ width: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+            <img src={unitSkyImg} alt="Летающий" draggable={false} style={{ width: 64, height: 64, objectFit: 'contain' }} />
+            <div style={{ fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>{UNIT_NAMES.sky.name}</div>
+          </div>
+
+          <div style={{ flex: 1, minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 13, color: '#c8b898', minWidth: 84 }}>Количество</span>
+              <input
+                type="number"
+                min={1}
+                max={Math.max(1, free)}
+                value={safeCount}
+                onChange={(e) => setCount(Math.max(1, Math.min(free || 1, Number(e.target.value) || 1)))}
+                disabled={free <= 0}
+                style={{ width: 70, padding: '6px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 13 }}
+              />
+              <button
+                onClick={order}
+                disabled={busy || free <= 0}
+                style={{
+                  padding: '6px 16px',
+                  background: (busy || free <= 0) ? '#3a2a18' : 'linear-gradient(180deg, #f5d76e, #b8860b)',
+                  color: (busy || free <= 0) ? '#8a7a5a' : '#1a1410',
+                  border: '2px solid #c9a227',
+                  borderRadius: 8,
+                  fontFamily: 'Georgia, serif',
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: (busy || free <= 0) ? 'not-allowed' : 'pointer',
+                  opacity: (busy || free <= 0) ? 0.6 : 1,
+                }}
+              >
+                {busy ? '...' : 'Заказать'}
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13 }}>
+              <span style={{ color: '#c8b898' }}>за</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconGold} alt="Золото" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalGold}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconFood} alt="Еда" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalFood}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconSteel} alt="Сталь" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalSteel}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconPopulation} alt="Население" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalPop}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+              <span style={{ color: '#c8b898' }}>Время</span>
+              <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(totalTime)}</span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+              <span style={{ color: '#c8b898' }}>Жалование</span>
+              <span style={{ color: '#ffe07a', fontWeight: 700 }}>0.7/час</span>
+            </div>
+
+            {free <= 0 && (
+              <div style={{ color: '#ff5a4a', fontSize: 13, fontWeight: 700 }}>
+                Нельзя тренировать более {limit} Летающих
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 13, flexWrap: 'wrap' }}>
+            <span style={{ color: '#e8c547', fontWeight: 700 }}>Тренируются</span>
+            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(nextMs / 1000)}</span>
+            <span style={{ color: '#c8b898' }}>следующий</span>
+            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(totalRemainMs / 1000)}</span>
+            <span style={{ color: '#c8b898' }}>все</span>
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{inQueue}</span>
+          </div>
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function UpgradeModal({
   type, level, city, army, loading, error, onClose, onConfirm,
 }: {
@@ -5905,6 +6111,12 @@ function UpgradeModal({
       const nl = level + 1;
       if (nl > 7) return 1;
       const n = [1600, 1800, 2000, 2200, 2500, 2800][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
+    }
+    if (type === 'sky_academy') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [1300, 1400, 1600, 1800, 2000, 2200][nl - 2];
       return Math.max(1, Math.min(city.population, n));
     }
     if (type === 'merchant_school') {
@@ -6420,6 +6632,30 @@ function UpgradeModal({
     cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx], steel: steelCosts[idx] };
     baseTime = timeHours[idx] * 3600;
     need = builderNums[idx];
+  } else if (type === 'sky_academy') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Академия небес уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const goldCosts = [15000, 40000, 80000, 130000, 200000, 260000];
+    const woodCosts = [25000, 60000, 120000, 200000, 300000, 400000];
+    const stoneCosts = [25000, 60000, 120000, 200000, 300000, 400000];
+    const steelCosts = [8000, 20000, 40000, 70000, 110000, 150000];
+    const timeHours = [24, 48, 96, 144, 240, 300];
+    const builderNums = [1300, 1400, 1600, 1800, 2000, 2200];
+
+    cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx], steel: steelCosts[idx] };
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
   } else if (type === 'warehouse') {
 
     maxLevel = 7;
@@ -6918,6 +7154,33 @@ function UpgradeModal({
                 <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 6 }}>Уровень {newLevel}</div>
                 <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
                   <img src={unitArcherImg} alt="Стрелок" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                </div>
+                <div style={{ fontSize: 12, color: '#7dff8a', fontWeight: 700 }}>⏳ {fmtT(nxtTime)}</div>
+                <div style={{ fontSize: 12, color: '#d8c8a8', marginTop: 4 }}>Лимит заказа: {nxtLim}</div>
+              </div>
+            </div>
+          );
+        })() : type === 'sky_academy' ? (() => {
+          const curTime = [7200, 6300, 5400, 4500, 3600, 2700, 2100][Math.max(0, Math.min(6, level - 1))];
+          const nxtTime = [7200, 6300, 5400, 4500, 3600, 2700, 2100][Math.max(0, Math.min(6, newLevel - 1))];
+          const curLim = [5, 10, 15, 20, 25, 30, 35][Math.max(0, Math.min(6, level - 1))];
+          const nxtLim = [5, 10, 15, 20, 25, 30, 35][Math.max(0, Math.min(6, newLevel - 1))];
+          const fmtT = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+          return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 6 }}>Уровень {level}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                  <img src={unitSkyImg} alt="Летающий" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                </div>
+                <div style={{ fontSize: 12, color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmtT(curTime)}</div>
+                <div style={{ fontSize: 12, color: '#d8c8a8', marginTop: 4 }}>Лимит заказа: {curLim}</div>
+              </div>
+              <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 6 }}>Уровень {newLevel}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                  <img src={unitSkyImg} alt="Летающий" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
                 </div>
                 <div style={{ fontSize: 12, color: '#7dff8a', fontWeight: 700 }}>⏳ {fmtT(nxtTime)}</div>
                 <div style={{ fontSize: 12, color: '#d8c8a8', marginTop: 4 }}>Лимит заказа: {nxtLim}</div>
@@ -8736,6 +8999,7 @@ useEffect(() => {
         const isTavern = buildingHover.bType === 'tavern';
         const isMonastery = buildingHover.bType === 'monastery';
         const isArcherBarracks = buildingHover.bType === 'archer_barracks';
+        const isSkyAcademy = buildingHover.bType === 'sky_academy';
         const isHouse = buildingHover.bType === 'house';
         const isAlchemist = buildingHover.bType === 'alchemist';
         const alchSci = bld?.scientists || 0;
@@ -8766,7 +9030,31 @@ useEffect(() => {
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{limit}</div>
                 <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {prepared}/{limit}</div>
               </>
-            ) : isArcherBarracks ? (() => {
+            ) : isSkyAcademy ? (() => {
+              const skyQueue = tr.filter(q => q.building_id === buildingHover.buildingId && q.unit_type === 'sky');
+              const inQ = skyQueue.reduce((s, q) => s + q.count, 0);
+              const endMs = skyQueue.length > 0 ? Math.max(...skyQueue.map(q => new Date(q.ends_at).getTime())) : 0;
+              const months = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+              let endStr = '';
+              if (endMs > 0) {
+                const d = new Date(endMs);
+                const day = String(d.getDate()).padStart(2, '0');
+                const mon = months[d.getMonth()];
+                const yr = d.getFullYear();
+                const hrs = String(d.getHours()).padStart(2, '0');
+                const min = String(d.getMinutes()).padStart(2, '0');
+                endStr = `${day} ${mon} ${yr} ${hrs}:${min}`;
+              }
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Тренирует: Летающий</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {inQ > 0 ? inQ : 'ничего'}</div>
+                  {endMs > 0 && (
+                    <div style={{ color: '#d8c8a8', fontSize: 11 }}>Завершение: {endStr}</div>
+                  )}
+                </>
+              );
+            })() : isArcherBarracks ? (() => {
               const archerQueue = tr.filter(q => q.building_id === buildingHover.buildingId && q.unit_type === 'archer');
               const inQ = archerQueue.reduce((s, q) => s + q.count, 0);
               const archerEndMs = archerQueue.length > 0 ? Math.max(...archerQueue.map(q => new Date(q.ends_at).getTime())) : 0;
@@ -9402,6 +9690,30 @@ useEffect(() => {
                   lvl={currentBuilding?.level ?? 1}
                   cellNumber={cell?.cell_number ?? null}
                   onClose={() => setEnterModalType(null)}
+                />
+              );
+            }
+
+            if (enterModalType === 'sky_academy') {
+              const academies = buildings.filter(b => b.type === 'sky_academy');
+              const curIdx = academies.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              const skyQueue = (state?.training || []).filter((q: any) => q.building_id === enterModalBuildingId && q.unit_type === 'sky');
+              const inQueue = skyQueue.reduce((s: number, q: any) => s + (q.count || 0), 0);
+              return (
+                <SkyAcademyEnterModal
+                  info={info}
+                  lvl={currentBuilding?.level ?? 1}
+                  city={city}
+                  training={state?.training || []}
+                  now={now}
+                  buildingId={enterModalBuildingId ?? 0}
+                  cellNumber={cell?.cell_number ?? null}
+                  skyAcademyCount={academies.length}
+                  onPrev={() => { if (academies.length > 0) setEnterModalBuildingId(academies[((curIdx < 0 ? 0 : curIdx) - 1 + academies.length) % academies.length].id); }}
+                  onNext={() => { if (academies.length > 0) setEnterModalBuildingId(academies[((curIdx < 0 ? 0 : curIdx) + 1) % academies.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onTrain={(c, b) => handleTrain('sky', c, b, enterModalBuildingId ?? undefined)}
                 />
               );
             }
