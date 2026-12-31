@@ -19,6 +19,9 @@ import unitArcherImg from './assets/unit-archer.png';
 import unitMonkImg from './assets/unit-monk.png';
 import unitScoutImg from './assets/unit-scout.png';
 import unitWatchmanImg from './assets/unit-watchman.png';
+import unitResearcherImg from './assets/unit-researcher.png';
+import iconResearchDuration from './assets/icon-research-duration.png';
+import iconResearchChest from './assets/icon-research-chest.png';
 import frameClockImg from './assets/frame-clock.png';
 import frameAdminImg from './assets/frame-admin.png';
 
@@ -121,7 +124,7 @@ type BuildingKey =
   | 'construction_academy' | 'merchant_school' | 'scout_house' | 'watch_yard' | 'discovery_academy'
   | 'vision_sanctuary' | 'reflection_chamber' | 'fortification' | 'magic_bastion';
 
-type UnitKey = 'warrior' | 'archer' | 'cavalry' | 'servants' | 'sky' | 'monk' | 'merchant' | 'scout' | 'watchman';
+type UnitKey = 'warrior' | 'archer' | 'cavalry' | 'servants' | 'sky' | 'monk' | 'merchant' | 'scout' | 'watchman' | 'researcher';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
 type NavTab = 'city' | 'map' | 'army' | 'ratings' | 'messages' | 'missions' | 'shop' | 'science' | 'settings' | 'fullscreen';
 type GateState = 'open' | 'closing' | 'closed' | 'opening';
@@ -236,6 +239,7 @@ const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
   merchant: { name: 'Купец',     icon: '🛒' },
   scout:    { name: 'Разведчик', icon: '🔍' },
   watchman: { name: 'Дозорный',  icon: '👁' },
+  researcher: { name: 'Исследователь', icon: '🔬' },
 };
 
 const UNIT_STATS: Record<UnitKey, { attack: number; defense: number; health: number }> = {
@@ -248,6 +252,7 @@ const UNIT_STATS: Record<UnitKey, { attack: number; defense: number; health: num
   merchant: { attack: 0,  defense: 0, health: 10 },
   scout:     { attack: 0,  defense: 0, health: 10 },
   watchman: { attack: 0,  defense: 0, health: 10 },
+  researcher: { attack: 0,  defense: 0, health: 10 },
 };
 
 const UNIT_ICONS: Record<UnitKey, string> = {
@@ -260,6 +265,7 @@ const UNIT_ICONS: Record<UnitKey, string> = {
   merchant: icoMerchant,
   scout: unitScoutImg,
   watchman: unitWatchmanImg,
+  researcher: unitResearcherImg,
 };
 
 const UNIT_TARGETS: Record<UnitKey, { beats: UnitKey[]; beatenBy: UnitKey[]; note?: string }> = {
@@ -272,6 +278,7 @@ const UNIT_TARGETS: Record<UnitKey, { beats: UnitKey[]; beatenBy: UnitKey[]; not
   merchant: { beats: [], beatenBy: [], note: 'Торговец' },
   scout: { beats: [], beatenBy: [], note: 'Разведчик' },
   watchman: { beats: [], beatenBy: [], note: 'Дозорный' },
+  researcher: { beats: [], beatenBy: [], note: 'Исследователь' },
 };
 
 const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number; food?: number; steel?: number; population: number }> = {
@@ -284,6 +291,7 @@ const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number
   merchant: { gold: 1000, population: 100 },
   scout: { gold: 50, population: 5 },
   watchman: { gold: 300, population: 20 },
+  researcher: { gold: 10, food: 250, population: 50 },
 };
 
 const TEMPLE_RESURRECT_PCT = [30, 33, 37, 40, 43, 47, 50];
@@ -4803,6 +4811,271 @@ function WatchYardEnterModal({
   );
 }
 
+function DiscoveryAcademyEnterModal({
+  info, lvl, city, training, now, buildingId, trainedCount,
+  cellNumber, academyCount, researchActive, researchSpeed, researchUnderground,
+  onPrev, onNext, onClose, onTrain, onToggleResearch, onChangeSpeed, onChangeUnderground,
+}: {
+  info: BuildingInfo;
+  lvl: number;
+  city: City;
+  training: TrainingRow[];
+  now: number;
+  buildingId: number;
+  trainedCount: number;
+  cellNumber: number | null;
+  academyCount: number;
+  researchActive: boolean;
+  researchSpeed: string;
+  researchUnderground: boolean;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onTrain: (count: number, builders: number) => Promise<void>;
+  onToggleResearch: () => void;
+  onChangeSpeed: (speed: string) => void;
+  onChangeUnderground: (underground: boolean) => void;
+}) {
+  const rule = { gold: 10, food: 250, population: 50, needed: 0, baseTime: 5400, levelTimes: [5400, 4800, 4200, 3600, 3000, 2400, 1800] };
+  const [count, setCount] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const limit = lvl;
+  const prepared = trainedCount;
+  const myQueue = training.filter(q => q.unit_type === 'researcher' && (q.building_id ?? 0) === buildingId);
+  const inQueue = myQueue.reduce((s, q) => s + q.count, 0);
+  const queueEnd = myQueue.length > 0 ? Math.max(...myQueue.map(q => new Date(q.ends_at).getTime())) : 0;
+  const totalRemainMs = Math.max(0, queueEnd - now);
+  const stepMs = (rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime) * 1000;
+  const nextMs = Math.min(totalRemainMs, stepMs);
+  const free = Math.max(0, limit - prepared - inQueue);
+
+  const safeCount = Math.max(1, Math.min(count, Math.max(1, free)));
+  useEffect(() => {
+    setCount(Math.max(1, free));
+  }, [free]);
+
+  const baseTime = rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime;
+  const totalGold = rule.gold * safeCount;
+  const totalFood = rule.food * safeCount;
+  const totalPop = rule.population * safeCount;
+  const totalTime = baseTime;
+
+  const fmt = (sec: number) => {
+    const s = Math.max(0, Math.round(sec));
+    return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  };
+
+  const order = async () => {
+    if (busy) return;
+    setErr('');
+    if (free <= 0) { setErr('Лимит исследователей исчерпан'); return; }
+    if (city.gold < totalGold) { setErr('Не хватает золота'); return; }
+    if (city.food < totalFood) { setErr('Не хватает еды'); return; }
+    if (city.population < totalPop) { setErr('Не хватает населения'); return; }
+    setBusy(true);
+    try { await onTrain(safeCount, 0); setCount(1); }
+    catch (e: any) { setErr(e?.message || 'Ошибка'); }
+    setBusy(false);
+  };
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(760px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 19, margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)', textAlign: 'center' }}>
+            {info.name} · ур. {lvl}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        {err && (
+          <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>{err}</div>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 }}>
+          {academyCount > 1 && (
+            <button onClick={onPrev} title="Предыдущая академия" style={{ width: 40, height: 40, background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))' }}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+          <BuildingVisual type="discovery_academy" size={80} />
+          {academyCount > 1 && (
+            <button onClick={onNext} title="Следующая академия" style={{ width: 40, height: 40, background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))' }}>
+              <svg width="26" height="26" viewBox="0 0 24 24">
+                <polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
+
+        {cellNumber !== null && (
+          <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>
+        )}
+
+        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div style={{ width: 130, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+            <img src={unitResearcherImg} alt="Исследователь" draggable={false} style={{ width: 64, height: 64, objectFit: 'contain' }} />
+            <div style={{ fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>{UNIT_NAMES.researcher.name}</div>
+            <div style={{ fontSize: 11, color: '#a89878' }}>{prepared}/{limit}</div>
+            <button
+              onClick={() => alert('Длительность миссии — в разработке.')}
+              title="Длительность миссии (скоро)"
+              style={{ width: 44, height: 44, background: 'linear-gradient(180deg, #3a2a18, #1f1408)', border: '2px solid #c9a227', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.7)' }}
+            >
+              <img src={iconResearchDuration} alt="" draggable={false} style={{ width: 32, height: 32, objectFit: 'contain' }} />
+            </button>
+          </div>
+
+          <div style={{ flex: 1, minWidth: 280, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 13, color: '#c8b898', minWidth: 84 }}>Количество</span>
+              <input
+                type="number"
+                min={1}
+                max={Math.max(1, free)}
+                value={safeCount}
+                onChange={(e) => setCount(Math.max(1, Math.min(free || 1, Number(e.target.value) || 1)))}
+                disabled={free <= 0}
+                style={{ width: 70, padding: '6px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 13 }}
+              />
+              <button
+                onClick={order}
+                disabled={busy}
+                style={{
+                  padding: '6px 16px',
+                  background: 'linear-gradient(180deg, #f5d76e, #b8860b)',
+                  color: '#1a1410',
+                  border: '2px solid #c9a227',
+                  borderRadius: 8,
+                  fontFamily: 'Georgia, serif',
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: busy ? 'wait' : 'pointer',
+                  opacity: busy ? 0.7 : 1,
+                }}
+              >
+                {busy ? '...' : 'Заказать'}
+              </button>
+              <button
+                onClick={() => alert('Автоисследование — в разработке.')}
+                title="Настройки автоисследования (скоро)"
+                style={{ width: 32, height: 32, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))', marginLeft: 'auto' }}
+              >
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffe07a" strokeWidth="2" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13 }}>
+              <span style={{ color: '#c8b898' }}>за</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconGold} alt="Золото" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalGold}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconFood} alt="Еда" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalFood}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconPopulation} alt="Население" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalPop}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+              <span style={{ color: '#c8b898' }}>Время</span>
+              <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(totalTime)}</span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 13 }}>
+              <button
+                title="Сундучок (скоро)"
+                onClick={() => alert('Скоро.')}
+                style={{ width: 40, height: 40, background: 'linear-gradient(180deg, #3a2a18, #1f1408)', border: '2px solid #c9a227', borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.7)' }}
+              >
+                <img src={iconResearchChest} alt="" draggable={false} style={{ width: 26, height: 26, objectFit: 'contain' }} />
+              </button>
+
+              <span style={{ color: '#c8b898' }}>— / —</span>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: researchActive ? '#8a7a5a' : '#d8c8a8', cursor: researchActive ? 'not-allowed' : 'pointer', opacity: researchActive ? 0.6 : 1 }}>
+                <input
+                  type="checkbox"
+                  checked={researchUnderground}
+                  disabled={researchActive}
+                  onChange={(e) => onChangeUnderground(e.target.checked)}
+                  style={{ cursor: researchActive ? 'not-allowed' : 'pointer', accentColor: '#c9a227', width: 16, height: 16 }}
+                />
+                Подземелье
+              </label>
+
+              <select
+                value={researchSpeed}
+                onChange={(e) => onChangeSpeed(e.target.value)}
+                style={{ padding: '4px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 13 }}
+              >
+                <option value="slow">Медленно</option>
+                <option value="normal">Нормально</option>
+                <option value="fast">Быстро</option>
+              </select>
+
+              <button
+                onClick={onToggleResearch}
+                title={researchActive ? 'Остановить исследования' : 'Начать исследования'}
+                style={{
+                  padding: '6px 16px',
+                  background: researchActive ? 'linear-gradient(180deg, #e06a5a, #7a2a20)' : 'linear-gradient(180deg, #8fd18f, #4a7fb8)',
+                  color: researchActive ? '#fff' : '#0a1a10',
+                  border: '2px solid ' + (researchActive ? '#ffb0a0' : '#7ec8e3'),
+                  borderRadius: 8,
+                  fontFamily: 'Georgia, serif',
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                }}
+              >
+                {researchActive ? 'Остановить' : 'Начать'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 13, flexWrap: 'wrap' }}>
+            <span style={{ color: '#e8c547', fontWeight: 700 }}>Тренируются</span>
+            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(nextMs / 1000)}</span>
+            <span style={{ color: '#c8b898' }}>следующий</span>
+            <span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(totalRemainMs / 1000)}</span>
+            <span style={{ color: '#c8b898' }}>все</span>
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{inQueue}</span>
+          </div>
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+            ОК
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function UpgradeModal({
   type, level, city, army, loading, error, onClose, onConfirm,
 }: {
@@ -4826,6 +5099,12 @@ function UpgradeModal({
       const nl = level + 1;
       if (nl > 7) return 1;
       const n = [500, 1000, 1500, 2000, 3000, 4000][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
+    }
+    if (type === 'discovery_academy') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [400, 800, 1200, 1500, 2000, 3000][nl - 2];
       return Math.max(1, Math.min(city.population, n));
     }
     if (type === 'merchant_school') {
@@ -5244,7 +5523,33 @@ function UpgradeModal({
     crystals = crystalCosts[idx];
     baseTime = timeHours[idx] * 3600;
     need = builderNums[idx];
-    } else if (type === 'warehouse') {
+    } else if (type === 'discovery_academy') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Академия открытий уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const goldCosts = [3000, 6000, 12000, 20000, 30000, 50000];
+    const stoneCosts = [5000, 10000, 20000, 35000, 50000, 80000];
+    const steelCosts = [0, 1000, 1500, 2000, 3000, 5000];
+    const crystalCosts = [0, 0, 0, 25, 50, 80];
+    const timeHours = [4, 8, 16, 24, 48, 72];
+    const builderNums = [400, 800, 1200, 1500, 2000, 3000];
+
+    cost = { gold: goldCosts[idx], stone: stoneCosts[idx] };
+    if (steelCosts[idx] > 0) cost.steel = steelCosts[idx];
+    crystals = crystalCosts[idx];
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else if (type === 'warehouse') {
 
     maxLevel = 7;
     if (newLevel > 7) {
@@ -5627,6 +5932,34 @@ function UpgradeModal({
                 <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto', position: 'relative', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
                   <img src={unitWatchmanImg} alt="Дозорный" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
                   <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 11, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000', lineHeight: 1 }}>{nxtLim}/{nxtLim}</span>
+                </div>
+                <div style={{ fontSize: 12, color: '#7dff8a', fontWeight: 700, marginTop: 6 }}>⏳ {fmtT(nxtTime)}</div>
+              </div>
+            </div>
+          );
+        })() : type === 'discovery_academy' ? (() => {
+          const times = [5400, 4800, 4200, 3600, 3000, 2400, 1800];
+          const curTime = times[Math.max(0, Math.min(6, level - 1))];
+          const nxtTime = times[Math.max(0, Math.min(6, newLevel - 1))];
+          const curLim = level;
+          const nxtLim = newLevel;
+          const fmtT = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+          return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 12, color: '#c8b898', marginBottom: 6 }}>Уровень {level}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto', position: 'relative' }}>
+                  <img src={unitResearcherImg} alt="Исследователь" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 11, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000', lineHeight: 1 }}>0/{curLim}</span>
+                </div>
+                <div style={{ fontSize: 12, color: '#7ec8e3', fontWeight: 700, marginTop: 6 }}>⏳ {fmtT(curTime)}</div>
+              </div>
+              <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 12, color: '#c8b898', marginBottom: 6 }}>Уровень {newLevel}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto', position: 'relative', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                  <img src={unitResearcherImg} alt="Исследователь" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 11, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000', lineHeight: 1 }}>0/{nxtLim}</span>
                 </div>
                 <div style={{ fontSize: 12, color: '#7dff8a', fontWeight: 700, marginTop: 6 }}>⏳ {fmtT(nxtTime)}</div>
               </div>
@@ -6430,6 +6763,33 @@ useEffect(() => {
     setError('');
     try {
       await api('/api/sawmill/workers', 'POST', { buildingId, workers }, token);
+      await refreshAll();
+    } catch (err: any) { setError(err.message); }
+  };
+
+  const handleResearchToggle = async (buildingId: number) => {
+    if (!token) return;
+    setError('');
+    try {
+      await api('/api/discovery/toggle', 'POST', { buildingId }, token);
+      await refreshAll();
+    } catch (err: any) { setError(err.message); }
+  };
+
+  const handleResearchSpeed = async (buildingId: number, speed: string) => {
+    if (!token) return;
+    setError('');
+    try {
+      await api('/api/discovery/speed', 'POST', { buildingId, speed }, token);
+      await refreshAll();
+    } catch (err: any) { setError(err.message); }
+  };
+
+  const handleResearchUnderground = async (buildingId: number, underground: boolean) => {
+    if (!token) return;
+    setError('');
+    try {
+      await api('/api/discovery/underground', 'POST', { buildingId, underground }, token);
       await refreshAll();
     } catch (err: any) { setError(err.message); }
   };
@@ -7411,6 +7771,7 @@ useEffect(() => {
                       const isMerchant = buildingHover.bType === 'merchant_school';
         const isScoutHouse = buildingHover.bType === 'scout_house';
         const isWatchYard = buildingHover.bType === 'watch_yard';
+        const isDiscoveryAcademy = buildingHover.bType === 'discovery_academy';
         const isHouse = buildingHover.bType === 'house';
         const isAlchemist = buildingHover.bType === 'alchemist';
         const alchSci = bld?.scientists || 0;
@@ -7441,7 +7802,21 @@ useEffect(() => {
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{limit}</div>
                 <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {prepared}/{limit}</div>
               </>
-            ) : isWatchYard ? (() => {
+            ) : isDiscoveryAcademy ? (() => {
+              const lim = buildingHover.bLevel;
+              const prepared = bld?.trained_count || 0;
+              const resQueue = tr.filter(q => q.building_id === buildingHover.buildingId && q.unit_type === 'researcher').reduce((s, q) => s + q.count, 0);
+              const active = !!(bld as any)?.research_active;
+              const free = active ? 0 : prepared;
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Тренирует: Исследователь</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {resQueue > 0 ? resQueue : 'ничего'}</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{lim}</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {free}/{prepared}</div>
+                </>
+              );
+            })() : isWatchYard ? (() => {
               const limits = [10, 15, 20, 25, 30, 40, 50];
               const lim = limits[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
               const prepared = bld?.trained_count || 0;
@@ -7981,6 +8356,35 @@ useEffect(() => {
                   onNext={() => { if (schools.length > 0) setEnterModalBuildingId(schools[((curIdx < 0 ? 0 : curIdx) + 1) % schools.length].id); }}
                   onClose={() => setEnterModalType(null)}
                   onTrain={(c, b) => handleTrain('merchant', c, b, enterModalBuildingId ?? undefined)}
+                />
+              );
+            }
+
+            if (enterModalType === 'discovery_academy') {
+              const academies = buildings.filter(b => b.type === 'discovery_academy');
+              const curIdx = academies.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <DiscoveryAcademyEnterModal
+                  info={info}
+                  lvl={currentBuilding?.level ?? 1}
+                  city={city}
+                  training={state?.training || []}
+                  now={now}
+                  buildingId={enterModalBuildingId ?? 0}
+                  trainedCount={currentBuilding?.trained_count ?? 0}
+                  cellNumber={cell?.cell_number ?? null}
+                  academyCount={academies.length}
+                  researchActive={!!(currentBuilding as any)?.research_active}
+                  researchSpeed={(currentBuilding as any)?.research_speed || 'normal'}
+                  researchUnderground={!!(currentBuilding as any)?.research_underground}
+                  onPrev={() => { if (academies.length > 0) setEnterModalBuildingId(academies[((curIdx < 0 ? 0 : curIdx) - 1 + academies.length) % academies.length].id); }}
+                  onNext={() => { if (academies.length > 0) setEnterModalBuildingId(academies[((curIdx < 0 ? 0 : curIdx) + 1) % academies.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onTrain={(c, b) => handleTrain('researcher', c, b, enterModalBuildingId ?? undefined)}
+                  onToggleResearch={() => { if (enterModalBuildingId) handleResearchToggle(enterModalBuildingId); }}
+                  onChangeSpeed={(sp) => { if (enterModalBuildingId) handleResearchSpeed(enterModalBuildingId, sp); }}
+                  onChangeUnderground={(ug) => { if (enterModalBuildingId) handleResearchUnderground(enterModalBuildingId, ug); }}
                 />
               );
             }
