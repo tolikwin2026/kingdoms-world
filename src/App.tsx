@@ -5476,8 +5476,8 @@ function MonasteryEnterModal({
   const totalRemainMs = Math.max(0, queueEnd - now);
   const stepMs = (rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime) * 1000;
   const nextMs = Math.min(totalRemainMs, stepMs);
+    const inQueue = myQueue.reduce((s, q) => s + q.count, 0);
   const free = Math.max(0, limit - inQueue);
-
   const safeCount = Math.max(1, Math.min(count, Math.max(1, free)));
   useEffect(() => {
     setCount(Math.max(1, free));
