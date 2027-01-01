@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useId } from 'react';ownhallEnterModal
+import { useState, useEffect, useRef, useId } from 'react';TownhallEnterModal
 import { createPortal } from 'react-dom';
 import WorldMap from './components/WorldMap';
 import castleVideo from './assets/castle.mp4';
