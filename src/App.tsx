@@ -18,7 +18,7 @@ import unitSkyImg from './assets/unit-sky.png';
 import unitArcherImg from './assets/unit-archer.png';
 import unitMonkImg from './assets/unit-monk.png';
 import unitScoutImg from './assets/unit-scout.png';
-const unitSeerImg = '/assets/unit-seer.png';
+import unitSeerImg from './assets/unit-seer.png';
 import unitWatchmanImg from './assets/unit-watchman.png';
 import unitResearcherImg from './assets/unit-researcher.png';
 import unitBuilderImg from './assets/unit-builder.png';
@@ -3445,19 +3445,6 @@ function ScoutHouseEnterModal({
             <img src={unitScoutImg} alt="Разведчик" draggable={false} style={{ width: 64, height: 64, objectFit: 'contain' }} />
             <div style={{ fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>{UNIT_NAMES.scout.name}</div>
             <div style={{ fontSize: 11, color: '#a89878' }}>{limit}/{limit}</div>
-            <button
-              title="Длительность исходящих миссий (доступно с премиумом)"
-              style={{ width: 36, height: 36, background: 'linear-gradient(180deg, #3a2a18, #1f1408)', border: '2px solid #c9a227', borderRadius: 6, cursor: 'help', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.7)' }}
-            >
-              <svg width="24" height="24" viewBox="0 0 32 32">
-                <rect x="6" y="4" width="20" height="24" fill="#e8d8a8" stroke="#8a6d1a" strokeWidth="1.5" />
-                <ellipse cx="16" cy="4" rx="10" ry="2.5" fill="#c9a227" stroke="#8a6d1a" strokeWidth="1" />
-                <ellipse cx="16" cy="28" rx="10" ry="2.5" fill="#c9a227" stroke="#8a6d1a" strokeWidth="1" />
-                <path d="M12 9 H20 L16 16 Z" fill="#8a6d1a" />
-                <path d="M12 23 H20 L16 16 Z" fill="#c9a227" />
-                <line x1="16" y1="9" x2="16" y2="23" stroke="#8a6d1a" strokeWidth="1" />
-              </svg>
-            </button>
           </div>
 
           <div style={{ flex: 1, minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -3666,19 +3653,6 @@ function VisionSanctuaryEnterModal({
             <img src={unitSeerImg} alt="Провидец" draggable={false} style={{ width: 64, height: 64, objectFit: 'contain' }} />
             <div style={{ fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>{UNIT_NAMES.seer.name}</div>
             <div style={{ fontSize: 11, color: '#a89878' }}>{limit}/{limit}</div>
-            <button
-              title="Длительность исходящих миссий (доступно с премиумом)"
-              style={{ width: 36, height: 36, background: 'linear-gradient(180deg, #3a2a18, #1f1408)', border: '2px solid #c9a227', borderRadius: 6, cursor: 'help', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 6px rgba(0,0,0,0.7)' }}
-            >
-              <svg width="24" height="24" viewBox="0 0 32 32">
-                <rect x="6" y="4" width="20" height="24" fill="#e8d8a8" stroke="#8a6d1a" strokeWidth="1.5" />
-                <ellipse cx="16" cy="4" rx="10" ry="2.5" fill="#c9a227" stroke="#8a6d1a" strokeWidth="1" />
-                <ellipse cx="16" cy="28" rx="10" ry="2.5" fill="#c9a227" stroke="#8a6d1a" strokeWidth="1" />
-                <path d="M12 9 H20 L16 16 Z" fill="#8a6d1a" />
-                <path d="M12 23 H20 L16 16 Z" fill="#c9a227" />
-                <line x1="16" y1="9" x2="16" y2="23" stroke="#8a6d1a" strokeWidth="1" />
-              </svg>
-            </button>
           </div>
 
           <div style={{ flex: 1, minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -3701,6 +3675,10 @@ function VisionSanctuaryEnterModal({
               <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
                 <img src={iconGold} alt="Золото" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
                 {totalGold}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
+                <img src={iconFood} alt="Еда" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                {totalFood}
               </span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}>
                 <img src={iconPopulation} alt="Население" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />
@@ -8247,6 +8225,35 @@ function UpgradeModal({
               </div>
             </div>
           );
+        })() : type === 'vision_sanctuary' ? (() => {
+          const times = [500, 300, 180, 50, 15, 10, 5];
+          const limits = [4, 6, 8, 10, 12, 14, 16];
+          const fmtT = (sec: number) => `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+          const cur = times[Math.max(0, Math.min(6, level - 1))];
+          const nxt = times[Math.max(0, Math.min(6, newLevel - 1))];
+          const curLim = limits[Math.max(0, Math.min(6, level - 1))];
+          const nxtLim = limits[Math.max(0, Math.min(6, newLevel - 1))];
+          return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 6 }}>Уровень {level}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', position: 'relative' }}>
+                  <img src={unitSeerImg} alt="Провидец" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 11, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000', lineHeight: 1 }}>{curLim}/{curLim}</span>
+                </div>
+                <div style={{ fontSize: 12, color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmtT(cur)}</div>
+              </div>
+              <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 6 }}>Уровень {newLevel}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', position: 'relative', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                  <img src={unitSeerImg} alt="Провидец" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 11, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000', lineHeight: 1 }}>{curLim}/{nxtLim}</span>
+                </div>
+                <div style={{ fontSize: 12, color: '#7dff8a', fontWeight: 700 }}>⏳ {fmtT(nxt)}</div>
+              </div>
+            </div>
+          );
         })() : (
           <div style={{ textAlign: 'center', fontSize: 14, color: '#c8b898' }}>
             Уровень {level} → <span style={{ color: '#ffe07a', fontWeight: 700 }}>{newLevel}</span>
@@ -10244,16 +10251,15 @@ useEffect(() => {
                 </>
               );
             })() : isVisionSanctuary ? (() => {
-              const seerLimits = [4, 6, 8, 10, 12, 14, 16];
-              const seerLimit = seerLimits[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
-              const seerQueue = tr.filter(q => q.building_id === buildingHover.buildingId && q.unit_type === 'seer');
-              const seerInQueue = seerQueue.reduce((sum, q) => sum + q.count, 0);
+              const limits = [4, 6, 8, 10, 12, 14, 16];
+              const lim = limits[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
+              const prepared = bld?.trained_count || 0;
+              const seerQueue = tr.filter(q => q.building_id === buildingHover.buildingId && q.unit_type === 'seer').reduce((sum, q) => sum + q.count, 0);
               return (
                 <>
                   <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Тренирует: Провидец</div>
-                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>В очереди: {seerInQueue}</div>
-                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{seerLimit}</div>
-                  <div style={{ color: '#d8c8a8', fontSize: 11 }}>Свободно: {Math.max(0, seerLimit - prepared - seerInQueue)}</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {seerQueue > 0 ? seerQueue : 'ничего'}</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11 }}>Подготовлено: {prepared}/{lim}</div>
                 </>
               );
             })() : isScoutHouse ? (
