@@ -191,7 +191,7 @@ const BUILDING_NAMES: Record<BuildingKey, BuildingInfo> = {
   barracks:  { name: 'Казарма', desc: 'Позволяет нанимать войска', hover: 'Позволяет нанимать войска', cost: { wood: 120, stone: 100, gold: 80 }, buildTime: 21600, builders: 200 },
   warehouse: { name: 'Склад', desc: 'Лимит хранения всех ресурсов: +100% на 1 ур., +50% за уровень', hover: 'Увеличивает количество хранимых ресурсов на 10000 (+10000 за ур.)', cost: { gold: 1000, wood: 2000, stone: 1000, steel: 100 }, buildTime: 90, builders: 50 },
   alchemist: { name: 'Лаборатория алхимика', desc: '+5 науки/час за 15 учёных', hover: 'Позволяет Вашим ученым изучать науки: +5/час за 15 учёных', cost: { wood: 100, stone: 300 }, buildTime: 80, builders: 75 },
-  market:    { name: 'Рынок', desc: 'Торговля: обмен ресурсами, доход с торговли', hover: 'Позволяет продавать ресурсы\nВместимость рынка: 3000\nПозволяет мгновенно обменивать ресурсы\nДает доступ к аукциону кристаллов', cost: { gold: 200, wood: 200, stone: 200 }, buildTime: 90, builders: 50, maxPerCity: 1 },
+  market:    { name: 'Рынок', desc: 'Торговля: обмен ресурсами, доход с торговли', hover: 'Позволяет продавать ресурсы\nВместимость рынка: 3000\nПозволяет мгновенно обменивать ресурсы\nДает доступ к аукциону кристаллов', cost: { gold: 200, wood: 200, stone: 200 }, buildTime: 100, builders: 50, maxPerCity: 1 },
   tower:     { name: 'Башня', desc: 'Защита города: увеличивает оборону', hover: 'В бою атакует вражеские войска при осаде Вашего владения: 600 - 700', cost: { gold: 2000, wood: 8000, stone: 3000, steel: 200 }, buildTime: 21600, builders: 500 },
   spy:       { name: 'Разведка', desc: 'Шпионаж: разведка и тайные операции', hover: 'Шпионаж: разведка и тайные операции', cost: { wood: 90, stone: 60, gold: 120 }, buildTime: 21600, builders: 200 },
 
@@ -6388,6 +6388,70 @@ function SwordAcademyEnterModal({
   );
 }
 
+function MarketEnterModal({
+  info, lvl, city, cellNumber, onClose,
+}: {
+  info: BuildingInfo;
+  lvl: number;
+  city: City;
+  cellNumber: number | null;
+  onClose: () => void;
+}) {
+  const [tab, setTab] = useState<'buy' | 'sell' | 'exchange' | 'auction'>('buy');
+  const [sellResource, setSellResource] = useState('wood');
+  const caps = [3000, 6000, 12000, 24000, 48000, 72000, 144000];
+  const cap = caps[Math.max(0, Math.min(6, lvl - 1))];
+  const soon = () => alert('Скоро.');
+  const tabBtn = (key: 'buy' | 'sell' | 'exchange' | 'auction', label: string) => (
+    <button key={key} onClick={() => setTab(key)} style={{ padding: '6px 14px', background: tab === key ? 'linear-gradient(180deg, #e8d08a, #b8963b)' : '#2a1d10', color: tab === key ? '#1a1410' : '#e8d0a0', border: tab === key ? '1px solid #ffe07a' : '1px solid #4a3a26', borderRadius: '8px 8px 0 0', fontFamily: 'Georgia, serif', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>{label}</button>
+  );
+  const exchangeRates = [
+    { key: 'gold', icon: iconGold, rate: '1/1' },
+    { key: 'wood', icon: iconWood, rate: '15/1' },
+    { key: 'stone', icon: iconStone, rate: '33/1' },
+    { key: 'food', icon: iconFood, rate: '70/1' },
+    { key: 'steel', icon: iconSteel, rate: '105/1' },
+  ];
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(900px, 96vw)', maxHeight: '94vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 19, margin: 0, textAlign: 'center' }}>{info.name} · ур. {lvl}</h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer' }}>✕</button>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><BuildingVisual type="market" size={90} /></div>
+        {cellNumber !== null && <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878', marginTop: -6 }}>Ячейка {cellNumber}</div>}
+        <div style={{ display: 'flex', gap: 4, borderBottom: '1px solid #5c4522', flexWrap: 'wrap' }}>
+          {tabBtn('buy', 'Купить')}{tabBtn('sell', 'Продать')}{tabBtn('exchange', 'Обменять')}{tabBtn('auction', 'Аукцион')}
+        </div>
+        {tab === 'buy' && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <select defaultValue="all" style={{ padding: '4px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 12, alignSelf: 'flex-start' }}><option value="all">все</option></select>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid #3a2e1e' }}><thead><tr style={{ color: '#e8c547' }}><th /><th>Кол-во</th><th>Цена</th><th>Сумма</th><th>Время доставки</th></tr></thead><tbody><tr><td colSpan={5} style={{ height: 130 }} /></tr></tbody></table>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 12, fontSize: 12, color: '#e8c547' }}><span onClick={soon}>&lt;&lt;</span><span onClick={soon}>&lt;</span><span>1</span><span onClick={soon}>&gt;</span><span onClick={soon}>&gt;&gt;</span></div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center', fontSize: 12 }}><span>Количество</span><input type="number" defaultValue={0} disabled style={{ width: 60 }} /><button disabled>Купить</button><span>за</span><img src={iconGold} alt="" style={{ width: 14, height: 14 }} /><span>0</span><span>Продавец</span></div>
+        </div>}
+        {tab === 'sell' && <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+          <div style={{ width: 210, background: 'rgba(255,255,255,0.04)', border: '1px solid #3a2e1e', borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
+            <label>Ресурс <select value={sellResource} onChange={(e) => setSellResource(e.target.value)}><option value="wood">Дерево</option><option value="stone">Камень</option><option value="food">Еда</option><option value="steel">Сталь</option></select></label>
+            <label>Кол-во <input type="number" defaultValue={1} min={1} /></label><label>Цена <img src={iconGold} alt="" style={{ width: 14, height: 14 }} /><input type="number" defaultValue={1} min={1} max={5} /></label>
+            <div>Сумма <img src={iconGold} alt="" style={{ width: 14, height: 14 }} /> 1</div><div>Налог 10%</div><div style={{ fontSize: 11, color: '#a89878' }}>Цена от 1 до 5</div><button onClick={soon}>Продать</button>
+          </div>
+          <div style={{ flex: 1, minWidth: 280 }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid #3a2e1e' }}><thead><tr><th>Ресурс</th><th>Кол-во</th><th>Цена</th><th>Сумма</th></tr></thead><tbody><tr><td colSpan={4} style={{ height: 130 }} /></tr></tbody></table><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#a89878' }}><span>Лотов: 0 из 10</span><span>Ресурсов: 0 из {cap}</span></div></div>
+        </div>}
+        {tab === 'exchange' && <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+          <div style={{ width: 210, background: 'rgba(255,255,255,0.04)', border: '1px solid #3a2e1e', borderRadius: 8, padding: 10, fontSize: 12 }}><div>Ваши ресурсы</div>{[{ label: 'Золото', icon: iconGold, val: city.gold }, { label: 'Дерево', icon: iconWood, val: city.wood }, { label: 'Камень', icon: iconStone, val: city.stone }, { label: 'Еда', icon: iconFood, val: city.food }, { label: 'Сталь', icon: iconSteel, val: city.steel || 0 }].map(r => <div key={r.label} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 0' }}><img src={r.icon} alt="" style={{ width: 16, height: 16 }} /><span>{Math.floor(r.val)}</span></div>)}</div>
+          <div style={{ flex: 1, minWidth: 260, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 12 }}><div>Количество</div><input type="range" min={0} max={100} defaultValue={0} disabled style={{ width: '70%' }} /><div style={{ display: 'flex', gap: 14 }}><span><img src={iconGold} alt="" style={{ width: 14, height: 14 }} /> 0</span><span><img src={iconWood} alt="" style={{ width: 14, height: 14 }} /> 0</span></div><button disabled>Обменять</button></div>
+          <div style={{ width: 150, background: 'rgba(255,255,255,0.04)', border: '1px solid #3a2e1e', borderRadius: 8, padding: 10, fontSize: 12 }}><div>Курс:</div>{exchangeRates.map(r => <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 0' }}><img src={r.icon} alt="" style={{ width: 16, height: 16 }} /><span>{r.rate}</span></div>)}</div>
+        </div>}
+        {tab === 'auction' && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid #3a2e1e' }}><thead><tr><th>Лот</th><th>Цена</th><th>Сумма</th><th>Аукционер</th><th>Завершение</th></tr></thead><tbody><tr><td colSpan={5} style={{ height: 120 }} /></tr></tbody></table><div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', fontSize: 12 }}><span>Текущая ставка: 0</span><span>Лот: —</span><span>Осталось: —</span><span>Максимальная ставка: 0</span></div><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 12 }}><span>Ваша ставка:</span><img src={iconGold} alt="" style={{ width: 14, height: 14 }} /><input type="number" defaultValue={0} disabled style={{ width: 90 }} /><button disabled>Предложить</button></div></div>}
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ color: '#7a6a4a' }}>Строители</span><span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span></div><input type="range" min={1} max={1} value={1} disabled style={{ width: '100%' }} /></div>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}><button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>ОК</button></div>
+      </div>
+    </div>
+  );
+}
+
 function CavalryBarracksEnterModal({
   info, lvl, city, training, now, buildingId,
   cellNumber, cavalryBarracksCount, onPrev, onNext,
@@ -6609,6 +6673,12 @@ function UpgradeModal({
   const info = BUILDING_NAMES[type];
   const newLevel = level + 1;
     const [builders, setBuilders] = useState(() => {
+    if (type === 'market') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [200, 400, 700, 1000, 1500, 2000][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
+    }
     if (type === 'scout_house') {
       const vals = [250, 300, 350, 400, 500, 600];
       return vals[Math.max(0, Math.min(5, level - 1))];
@@ -6767,7 +6837,32 @@ function UpgradeModal({
     crystals = newLevel === 6 ? 20 : newLevel === 7 ? 40 : 0;
     baseTime = [6, 12, 18, 24, 30, 36][idx] * 3600;
     need = 200 + 20 * (newLevel - 1);
-    } else if (type === 'scout_house') {
+  } else if (type === 'market') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Рынок уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const goldCosts = [1000, 3000, 6000, 10000, 15000, 20000];
+    const woodCosts = [2000, 6000, 12000, 18000, 25000, 35000];
+    const stoneCosts = [2000, 6000, 12000, 18000, 25000, 35000];
+    const steelCosts = [100, 300, 600, 1200, 2000, 3000];
+    const crystalCosts = [0, 0, 0, 0, 15, 30];
+    const timeHours = [2, 4, 8, 16, 32, 64];
+    const builderNums = [200, 400, 700, 1000, 1500, 2000];
+    cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx], steel: steelCosts[idx] };
+    crystals = crystalCosts[idx];
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else if (type === 'scout_house') {
     maxLevel = 7;
     if (newLevel > 7) {
       return (
@@ -7838,6 +7933,33 @@ function UpgradeModal({
                 </div>
                 <div style={{ fontSize: 12, color: '#7dff8a', fontWeight: 700 }}>⏳ {fmtT(nxtTime)}</div>
                 <div style={{ fontSize: 12, color: '#d8c8a8' }}>Лимит заказа: {nxtLim}</div>
+              </div>
+            </div>
+          );
+        })() : type === 'market' ? (() => {
+          const caps = [3000, 6000, 12000, 24000, 48000, 72000, 144000];
+          const capCur = caps[Math.max(0, Math.min(6, level - 1))];
+          const capNxt = caps[Math.max(0, Math.min(6, newLevel - 1))];
+          return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                  <BuildingVisual type="market" size={56} />
+                </div>
+                <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                  Вмещает ресурсы: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{capCur}</span>
+                </div>
+              </div>
+              <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                  <BuildingVisual type="market" size={56} />
+                </div>
+                <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                  Вмещает ресурсы: <span style={{ color: '#7dff8a', fontWeight: 700 }}>{capNxt}</span>
+                </div>
               </div>
             </div>
           );
@@ -9644,6 +9766,7 @@ useEffect(() => {
         const prepared = bld?.trained_count || 0;
         const limit = buildingHover.bLevel;
         
+                      const isMarket = buildingHover.bType === 'market';
                       const isMerchant = buildingHover.bType === 'merchant_school';
         const isScoutHouse = buildingHover.bType === 'scout_house';
         const isWatchYard = buildingHover.bType === 'watch_yard';
@@ -9679,7 +9802,16 @@ useEffect(() => {
             <div style={{ fontWeight: 700, color: '#ffe07a', fontSize: 13, marginBottom: 4 }}>
               {info.name} · {buildingHover.bLevel} ур.
             </div>
-            {isMerchant ? (
+            {isMarket ? (() => {
+              const caps = [3000, 6000, 12000, 24000, 48000, 72000, 144000];
+              const cap = caps[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Выставлено на продажу: ничего</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11 }}>Вместимость: 0/{cap}</div>
+                </>
+              );
+            })() : isMerchant ? (
               <>
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Тренирует: Купец</div>
                 <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {inQueue > 0 ? inQueue : 'ничего'}</div>
@@ -10369,6 +10501,19 @@ useEffect(() => {
                 <DiplomacyEnterModal
                   info={info}
                   lvl={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  onClose={() => setEnterModalType(null)}
+                />
+              );
+            }
+
+            if (enterModalType === 'market') {
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <MarketEnterModal
+                  info={info}
+                  lvl={currentBuilding?.level ?? 1}
+                  city={city}
                   cellNumber={cell?.cell_number ?? null}
                   onClose={() => setEnterModalType(null)}
                 />
