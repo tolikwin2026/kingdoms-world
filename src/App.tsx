@@ -3666,7 +3666,7 @@ function ReflectionChamberEnterModal({
     </div>
   );
 }
-
+function TownhallEnterModal({
   info, lvl, city, buildings, army, race, onClose,
 }: {
   info: BuildingInfo;
