@@ -201,7 +201,7 @@ const BUILDING_NAMES: Record<BuildingKey, BuildingInfo> = {
   diplomacy: { name: 'Дипломатический корпус', desc: 'Дипломатические связи', hover: 'Позволяет заключать союзы', cost: { gold: 5000 }, buildTime: 3600, builders: 100, limit: 'Строится только в столице', maxPerCity: 1, onlyCity: true },
   temple:    { name: 'Храм', desc: 'Духовный центр города', hover: 'Позволяет воскрешать погибших защитников: 30%', cost: { stone: 800 }, buildTime: 3600, builders: 200, maxPerCity: 1 },
   clan:      { name: 'Владения клана', desc: 'Клановые владения', hover: 'Позволяет распределять захваченные кланом ресурсы между членами клана\nХранит клановые ресурсы: 100000', cost: { stone: 30000, steel: 5000 }, buildTime: 21600, builders: 200, limit: 'Строится только главой зарегистрированного клана' },
-  vault:     { name: 'Хранилище ценностей', desc: 'Хранилище ценностей', hover: 'Хранит артефакты\nВместимость: 10', cost: { wood: 100 }, buildTime: 80, builders: 200, limit: 'Строится только в столице', maxPerCity: 1, onlyCity: true },
+  vault:     { name: 'Хранилище ценностей', desc: 'Хранилище ценностей', hover: 'Хранит артефакты\nВместимость: 10', cost: { wood: 100 }, buildTime: 100, builders: 200, limit: 'Строится только в столице', maxPerCity: 1, onlyCity: true },
   tavern:    { name: 'Трактир', desc: 'Отдых и слухи', hover: 'Позволяет нанимать героев', cost: { gold: 10000, wood: 20000, stone: 20000, steel: 3000 }, buildTime: 86400, builders: 2000, limit: 'Строится только в столице', maxPerCity: 1, onlyCity: true },
   dungeon:   { name: 'Казематы', desc: 'Темница для пленников', hover: 'Позволяет захватывать в плен вражеских героев\nШанс захвата зависит от доли потерь атакующего и уровня Казематов\nВместимость: 1', cost: { wood: 100000, stone: 50000 }, buildTime: 259200, builders: 2000, maxPerCity: 1 },
 
@@ -4340,6 +4340,170 @@ function TempleEnterModal({
   );
 }
 
+function VaultEnterModal({
+  info, lvl, cellNumber, onClose,
+}: {
+  info: BuildingInfo;
+  lvl: number;
+  cellNumber: number | null;
+  onClose: () => void;
+}) {
+  const [tab, setTab] = useState<'artifacts' | 'sets' | 'upgrade'>('artifacts');
+  const [itemPage, setItemPage] = useState(1);
+  const soon = () => alert('Скоро.');
+
+  const tabBtn = (key: string, label: string) => {
+    const active = tab === key;
+    return (
+      <button
+        key={key}
+        onClick={() => setTab(key as any)}
+        style={{
+          padding: '5px 14px',
+          background: active ? 'linear-gradient(180deg, #e8d08a, #b8963b)' : '#2a1d10',
+          color: active ? '#1a1410' : '#e8d0a0',
+          border: active ? '1px solid #ffe07a' : '1px solid #4a3a26',
+          borderRadius: '8px 8px 0 0',
+          fontFamily: 'Georgia, serif',
+          fontSize: 12,
+          fontWeight: 700,
+          cursor: 'pointer',
+        }}
+      >
+        {label}
+      </button>
+    );
+  };
+
+  const emptySlot = (key: number | string, size = 36) => (
+    <div key={key} style={{ width: size, height: size, borderRadius: 6, border: '1px solid #6b4f14', background: 'linear-gradient(180deg, #3a2414, #1e1208)', boxShadow: 'inset 0 0 6px rgba(0,0,0,0.8)' }} />
+  );
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(860px, 96vw)', maxHeight: '94vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 19, margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)', textAlign: 'center' }}>
+            {info.name} · ур. {lvl}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 4 }}>
+          <BuildingVisual type="vault" size={72} />
+          {cellNumber !== null && (
+            <div style={{ fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', gap: 12, alignItems: 'stretch', flexWrap: 'wrap' }}>
+          {/* Левая часть: сетка предметов */}
+          <div style={{ flex: 1, minWidth: 300, background: 'rgba(14,20,16,0.6)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <select disabled style={{ flex: 1, padding: '4px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 12 }}>
+                <option>Все</option>
+              </select>
+              <select disabled style={{ flex: 1, padding: '4px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 12 }}>
+                <option>Любой уровень</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6, justifyItems: 'center' }}>
+              {Array.from({ length: 25 }).map((_, i) => emptySlot(i, 44))}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, fontSize: 12, color: '#e8c547' }}>
+              <span style={{ cursor: 'pointer' }} onClick={() => setItemPage(p => Math.max(1, p - 1))}>&lt;&lt;</span>
+              <span style={{ cursor: 'pointer' }} onClick={() => setItemPage(p => Math.max(1, p - 1))}>&lt;</span>
+              <span>{itemPage}</span>
+              <span style={{ cursor: 'pointer' }} onClick={() => setItemPage(p => p + 1)}>&gt;</span>
+              <span style={{ cursor: 'pointer' }} onClick={() => setItemPage(p => p + 1)}>&gt;&gt;</span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
+              <button onClick={soon} style={{ flex: 1, padding: '6px 8px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>Увеличить размер за 100</button>
+              <button onClick={soon} style={{ flex: 1, padding: '6px 8px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>Достать ЧЖ</button>
+            </div>
+          </div>
+
+          {/* Правая часть: вкладки */}
+          <div style={{ flex: 1, minWidth: 300, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {tabBtn('artifacts', 'Артефакты')}
+              {tabBtn('sets', 'Комплекты')}
+              {tabBtn('upgrade', 'Улучшение')}
+            </div>
+
+            <div style={{ flex: 1, background: 'rgba(14,20,16,0.6)', border: '1px solid #5c4522', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {tab === 'artifacts' && (
+                <>
+                  <div style={{ textAlign: 'center', fontSize: 13, color: '#c8b898' }}>Кредит: <span style={{ color: '#7ec8e3', fontWeight: 700 }}>0</span></div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6, justifyItems: 'center' }}>
+                    {Array.from({ length: 15 }).map((_, i) => emptySlot('a' + i, 44))}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 'auto' }}>
+                    <button onClick={soon} style={{ flex: 1, padding: '6px 8px', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>Обновить за 50</button>
+                    <button onClick={soon} style={{ flex: 1, padding: '6px 8px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>Достать ЧЖ</button>
+                  </div>
+                </>
+              )}
+
+              {tab === 'sets' && (
+                <>
+                  <div style={{ textAlign: 'center' }}>
+                    <select disabled style={{ padding: '4px 10px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 12 }}>
+                      <option>Мастер-исследователь [4 ур]</option>
+                    </select>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, justifyItems: 'center' }}>
+                    {Array.from({ length: 12 }).map((_, i) => emptySlot('s' + i, 44))}
+                  </div>
+                  <div style={{ textAlign: 'center', fontSize: 12, color: '#c8b898', marginTop: 'auto' }}>
+                    Стоимость комплекта: <span style={{ color: '#ffe07a', fontWeight: 700 }}>—</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center' }}>
+                    <button onClick={soon} style={{ padding: '6px 24px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Купить</button>
+                  </div>
+                </>
+              )}
+
+              {tab === 'upgrade' && (
+                <>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, justifyItems: 'center', padding: '6px 0' }}>
+                    {Array.from({ length: 9 }).map((_, i) => (
+                      <div key={'u' + i} style={{ width: 54, height: 54, borderRadius: 6, border: '2px solid #6b4f14', background: 'linear-gradient(180deg, #3a2414, #1e1208)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, color: '#a89878', boxShadow: 'inset 0 0 8px rgba(0,0,0,0.8)' }}>
+                        0/0
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 'auto' }}>
+                    <button onClick={soon} style={{ padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Усовершенствовать артефакт</button>
+                    <button onClick={soon} style={{ padding: '6px 0', background: '#3a2a18', color: '#ffe07a', border: '1px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Изменить улучшение</button>
+                    <button onClick={soon} style={{ padding: '6px 0', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Сделать артефакт древним за 0</button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>ОК</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SawmillEnterModal({
   level, cellNumber, workers, sawmillCount, city, onPrev, onNext, onClose, onChangeWorkers,
 }: {
@@ -7003,6 +7167,12 @@ function UpgradeModal({
       const vals = [400, 600, 800, 1000, 1200, 1500];
       return Math.max(1, Math.min(city.population, vals[Math.max(0, Math.min(5, level - 1))]));
     }
+    if (type === 'vault') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [3000, 4000, 5000, 6000, 7500, 9000][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
+    }
     if (type === 'scout_house') {
       const vals = [250, 300, 350, 400, 500, 600];
       return vals[Math.max(0, Math.min(5, level - 1))];
@@ -7231,6 +7401,31 @@ function UpgradeModal({
     const builderNums = [400, 600, 800, 1000, 1200, 1500];
     cost = { stone: stoneCosts[idx] };
     if (steelCosts[idx] > 0) cost.steel = steelCosts[idx];
+    crystals = crystalCosts[idx];
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else if (type === 'vault') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Хранилище ценностей уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const goldCosts = [30000, 45000, 60000, 75000, 90000, 100000];
+    const woodCosts = [40000, 90000, 160000, 250000, 360000, 500000];
+    const stoneCosts = [40000, 90000, 160000, 250000, 360000, 500000];
+    const steelCosts = [6000, 14000, 25000, 40000, 65000, 100000];
+    const crystalCosts = [0, 0, 0, 0, 250, 500];
+    const timeHours = [24, 48, 96, 144, 192, 240];
+    const builderNums = [3000, 4000, 5000, 6000, 7500, 9000];
+    cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx], steel: steelCosts[idx] };
     crystals = crystalCosts[idx];
     baseTime = timeHours[idx] * 3600;
     need = builderNums[idx];
@@ -8331,6 +8526,33 @@ function UpgradeModal({
                 </div>
                 <div style={{ fontSize: 12, color: '#d8c8a8' }}>
                   Вмещает ресурсы: <span style={{ color: '#7dff8a', fontWeight: 700 }}>{capNxt}</span>
+                </div>
+              </div>
+            </div>
+          );
+        })() : type === 'vault' ? (() => {
+          const caps = [10, 20, 35, 50, 70, 90, 150];
+          const capCur = caps[Math.max(0, Math.min(6, level - 1))];
+          const capNxt = caps[Math.max(0, Math.min(6, newLevel - 1))];
+          return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {level}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px' }}>
+                  <BuildingVisual type="vault" size={56} />
+                </div>
+                <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                  Вместимость: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{capCur}</span>
+                </div>
+              </div>
+              <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 8 }}>Уровень {newLevel}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                  <BuildingVisual type="vault" size={56} />
+                </div>
+                <div style={{ fontSize: 12, color: '#d8c8a8' }}>
+                  Вместимость: <span style={{ color: '#7dff8a', fontWeight: 700 }}>{capNxt}</span>
                 </div>
               </div>
             </div>
@@ -10215,6 +10437,7 @@ useEffect(() => {
         const isAlchemist = buildingHover.bType === 'alchemist';
         const alchSci = bld?.scientists || 0;
         const isWarehouse = buildingHover.bType === 'warehouse';
+        const isVault = buildingHover.bType === 'vault';
         const isTemple = buildingHover.bType === 'temple';
         const isSawmill = buildingHover.bType === 'sawmill';
         const isQuarry = buildingHover.bType === 'quarry';
@@ -10462,7 +10685,13 @@ useEffect(() => {
                   <div style={{ color: '#ffb0a0', fontSize: 10, marginTop: 2 }}>Жилища переполнены</div>
                 )}
               </>
-                        ) : isWarehouse ? (
+                        ) : isVault ? (() => {
+              const caps = [10, 20, 35, 50, 70, 90, 150];
+              const cap = caps[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
+              return (
+                <div style={{ color: '#d8c8a8', fontSize: 11 }}>Магических предметов: 0/{cap}</div>
+              );
+            })() : isWarehouse ? (
               <div style={{ color: '#d8c8a8', fontSize: 11 }}>Вмещает ресурсы: {whCap}</div>
             ) : isSawmill ? (() => {
               const sw = (bld as any)?.workers || 0;
@@ -11485,6 +11714,18 @@ if (enterModalType === 'house') {
                     await api('/api/temple/resurrect', 'POST', { buildingId: enterModalBuildingId }, token);
                     await refreshAll();
                   }}
+                />
+              );
+            }
+
+            if (enterModalType === 'vault') {
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <VaultEnterModal
+                  info={info}
+                  lvl={currentBuilding?.level ?? 1}
+                  cellNumber={cell?.cell_number ?? null}
+                  onClose={() => setEnterModalType(null)}
                 />
               );
             }
