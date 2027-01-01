@@ -3139,7 +3139,7 @@ function MerchantSchoolModal({
   const limit = lvl;
   const prepared = trainedCount;
   const myQueue = training.filter(q => q.unit_type === 'merchant' && (q.building_id ?? 0) === buildingId);
-     // inQueue не используется
+  const inQueue = myQueue.reduce((s, q) => s + q.count, 0);
   const queueEnd = myQueue.length > 0 ? Math.max(...myQueue.map(q => new Date(q.ends_at).getTime())) : 0;
   const totalRemainMs = Math.max(0, queueEnd - now);
   const stepMs = (rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime || 3600) * 1000;
@@ -10013,8 +10013,7 @@ useEffect(() => {
               const academies = buildings.filter(b => b.type === 'sky_academy');
               const curIdx = academies.findIndex(b => b.id === enterModalBuildingId);
               const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
-              const skyQueue = (state?.training || []).filter((q: any) => q.building_id === enterModalBuildingId && q.unit_type === 'sky');
-              const inQueue = skyQueue.reduce((s: number, q: any) => s + (q.count || 0), 0);
+             
               return (
                 <SkyAcademyEnterModal
                   info={info}
