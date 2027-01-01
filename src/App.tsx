@@ -512,6 +512,22 @@ function clampMenuPos(x: number, y: number) {
 
 const WALL_SIZE = 64;
 
+const RES_KEYS = ['gold', 'wood', 'stone', 'food', 'steel'] as const;
+
+function getStorageDist(): number[] {
+  const raw = localStorage.getItem('storageDist_v1');
+  if (raw) {
+    try {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length === RES_KEYS.length && arr.every((v) => typeof v === 'number' && isFinite(v) && v >= 0)) {
+        const sum = arr.reduce((a, b) => a + b, 0);
+        if (sum > 0) return arr.map((v) => v / sum);
+      }
+    } catch {}
+  }
+  return RES_KEYS.map(() => 0.2);
+}
+
 type WallObj = { id: number; type: 'straight' | 'corner' | 'gate'; x: number; y: number; angle: number; gateOpen?: boolean };
 
 function LoginScreen({ onLogin, onRegister }: { onLogin: (token: string) => void; onRegister: (token: string) => void }) {
@@ -1090,7 +1106,7 @@ function BuildingRadialMenu({
   const uid = rawId.replace(/[^a-zA-Z0-9]/g, '');
   const gradId = `radialGold-${uid}`;
   const isTownhall = type === 'townhall';
-  const hideUpgrade = type === 'construction_academy' || type === 'tavern';
+  const hideUpgrade = type === 'construction_academy' || type === 'tavern' || (type === 'townhall' && level >= 5);
 
   const roundBtn = (
     iconSrc: string,
@@ -7173,6 +7189,12 @@ function UpgradeModal({
       const n = [3000, 4000, 5000, 6000, 7500, 9000][nl - 2];
       return Math.max(1, Math.min(city.population, n));
     }
+    if (type === 'townhall') {
+      const nl = level + 1;
+      if (nl > 5) return 1;
+      const n = [50, 70, 100, 150][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
+    }
     if (type === 'scout_house') {
       const vals = [250, 300, 350, 400, 500, 600];
       return vals[Math.max(0, Math.min(5, level - 1))];
@@ -7935,6 +7957,25 @@ function UpgradeModal({
     crystals = crystalCosts[idx];
     baseTime = timeHours[idx] * 3600;
     need = builderNums[idx];
+  } else if (type === 'townhall') {
+    maxLevel = 5;
+    if (newLevel > 5) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Ратуша уже максимального 5 уровня</h3>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const costs = [1000, 2000, 4000, 8000];
+    cost = { gold: costs[idx], wood: costs[idx], stone: costs[idx] };
+    const builderNums = [50, 70, 100, 150];
+    need = builderNums[idx];
+    const timeSecs = [100, 720, 10800, 86400];
+    baseTime = timeSecs[idx];
   } else {
     const mult = level === 0 ? 1 : level * 0.8;
     for (const [res, val] of Object.entries(info.cost)) {
@@ -9494,8 +9535,12 @@ useEffect(() => {
    const ownRegion = myRegionIndex >= 0 ? myRegionIndex : 0;
 
   const storageLimit = city.storage_limit || 0;
-  const foodLimit = Math.floor(storageLimit * 0.3);
-  const steelLimit = Math.floor(storageLimit * 0.3);
+  const storageDist = getStorageDist();
+  const goldLimit = Math.floor(storageLimit * storageDist[0]);
+  const woodLimit = Math.floor(storageLimit * storageDist[1]);
+  const stoneLimit = Math.floor(storageLimit * storageDist[2]);
+  const foodLimit = Math.floor(storageLimit * storageDist[3]);
+  const steelLimit = Math.floor(storageLimit * storageDist[4]);
   const popLimit = city.max_population || 0;
   const resColor = (value: number, limit: number) => (limit > 0 && value >= limit) ? '#ff5a4a' : '#7dff8a';
 
@@ -9506,9 +9551,9 @@ useEffect(() => {
         <div style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2px 10px', gap: 6, background: 'linear-gradient(180deg, #1a2a4a 0%, #0e1a30 60%, #0a1424 100%)', borderBottom: '2px solid #c9a227', boxShadow: '0 4px 16px rgba(0,0,0,0.6)', height: 24, boxSizing: 'border-box', overflow: 'hidden' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', flex: 1 }}>
             {[
-              { img: iconGold, value: city.gold, limit: storageLimit, label: 'Золото' },
-              { img: iconWood, value: city.wood, limit: storageLimit, label: 'Дерево' },
-              { img: iconStone, value: city.stone, limit: storageLimit, label: 'Камень' },
+              { img: iconGold, value: city.gold, limit: goldLimit, label: 'Золото' },
+              { img: iconWood, value: city.wood, limit: woodLimit, label: 'Дерево' },
+              { img: iconStone, value: city.stone, limit: stoneLimit, label: 'Камень' },
               { img: iconFood, value: city.food, limit: foodLimit, label: 'Еда' },
               { img: iconSteel, value: city.steel || 0, limit: steelLimit, label: 'Сталь' },
             ].map(({ img, value, limit, label }) => (
