@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useId } from 'react';TownhallEnterModal
+import { useState, useEffect, useRef, useId } from 'react';
 import { createPortal } from 'react-dom';
 import WorldMap from './components/WorldMap';
 import castleVideo from './assets/castle.mp4';
@@ -9103,6 +9103,479 @@ function UpgradeModal({
     </div>
   );
 }
+function TownhallEnterModal({
+  info, lvl, city, buildings, army, race, onClose,
+}: {
+  info: BuildingInfo;
+  lvl: number;
+  city: City;
+  buildings: Building[];
+  army: Army[];
+  race: string;
+  onClose: () => void;
+}) {
+  const [dist, setDist] = useState<Record<string, number>>(() => {
+    try {
+      const raw = localStorage.getItem('storageDist_v1');
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          return { gold: p.gold ?? 0.2, wood: p.wood ?? 0.2, stone: p.stone ?? 0.2, food: p.food ?? 0.2, steel: p.steel ?? 0.2 };
+        }
+      }
+    } catch {}
+    return { gold: 0.2, wood: 0.2, stone: 0.2, food: 0.2, steel: 0.2 };
+  });
+  const [subTab, setSubTab] = useState<string | null>(null);
+  const [retreatPct, setRetreatPct] = useState<number>(() => {
+    try { const v = localStorage.getItem('retreatPct_v1'); return v ? Number(v) : 50; } catch { return 50; }
+  });
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [hint, setHint] = useState<{ x: number; y: number; content: React.ReactNode } | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+
+  const showHint = (e: React.MouseEvent, content: React.ReactNode) => {
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setHint({ x: rect.left + rect.width / 2, y: rect.top - 8, content });
+  };
+  const hideHint = () => setHint(null);
+
+  const applyDist = () => {
+    try { localStorage.setItem('storageDist_v1', JSON.stringify(dist)); } catch {}
+    alert('Распределение складов сохранено');
+  };
+  const applyRetreat = () => {
+    try { localStorage.setItem('retreatPct_v1', String(retreatPct)); } catch {}
+    alert('Настройка отступления сохранена');
+  };
+
+  useEffect(() => {
+    if (dragIdx === null) return;
+    const onMove = (e: PointerEvent) => {
+      const svg = svgRef.current;
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let ang = Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI + 90;
+      if (ang < 0) ang += 360;
+      const frac = ang / 360;
+      setDist(prev => {
+        const arr = RES_KEYS.map(k => prev[k]);
+        const h = dragIdx;
+        const prevIdx = (h + 4) % 5;
+        const nextIdx = h % 5;
+        let start = 0;
+        for (let k = 0; k < prevIdx; k++) start += arr[k];
+        if (h === 0) start = 0;
+        const S = arr[prevIdx] + arr[nextIdx];
+        if (S <= 0.04) return prev;
+        let newPrev = frac - start;
+        newPrev = Math.max(0.02, Math.min(S - 0.02, newPrev));
+        const newNext = S - newPrev;
+        arr[prevIdx] = newPrev;
+        arr[nextIdx] = newNext;
+        const sum = arr.reduce((s, v) => s + v, 0) || 1;
+        const norm: Record<string, number> = {};
+        RES_KEYS.forEach((k, i) => norm[k] = arr[i] / sum);
+        return norm;
+      });
+    };
+    const onUp = () => setDragIdx(null);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, [dragIdx]);
+
+  const raceMult = (res: string) => {
+    if (race === 'human' && res === 'gold') return 1.2;
+    if (race === 'dwarf' && res === 'wood') return 1.2;
+    if (race === 'barbarian' && res === 'stone') return 1.2;
+    if (race === 'orc' && res === 'steel') return 1.2;
+    return 1;
+  };
+
+  let incGold = 0, incWood = 0, incStone = 0, incFood = 0, incSteel = 0;
+  for (const b of buildings) {
+    if (b.level <= 0) continue;
+    if (b.type === 'sawmill') {
+      const sw = (b as any).workers || 0; const maxSW = 10 * b.level; const baseSW = 15 + 3 * (b.level - 1);
+      if (maxSW > 0 && sw > 0) incWood += Math.floor(baseSW * (sw / maxSW));
+    }
+    if (b.type === 'quarry') {
+      const sw = (b as any).workers || 0; const maxSW = 10 * b.level; const baseSW = 15 + 3 * (b.level - 1);
+      if (maxSW > 0 && sw > 0) incStone += Math.floor(baseSW * (sw / maxSW));
+    }
+    if (b.type === 'farm') {
+      const sw = (b as any).workers || 0; const maxSW = 10 * b.level; const baseSW = 15 + 5 * (b.level - 1);
+      if (maxSW > 0 && sw > 0) incFood += Math.floor(baseSW * (sw / maxSW));
+    }
+    if (b.type === 'goldmine') {
+      const sw = (b as any).workers || 0; const maxSW = 10 * b.level; const baseSW = 45 + 9 * (b.level - 1);
+      if (maxSW > 0 && sw > 0) incGold += Math.floor(baseSW * (sw / maxSW));
+    }
+    if (b.type === 'steelmine') {
+      const sw = (b as any).workers || 0; const maxSW = 10 * b.level; const baseSW = 6 + 5 * (b.level - 1);
+      if (maxSW > 0 && sw > 0) incSteel += Math.floor(baseSW * (sw / maxSW));
+    }
+  }
+  incGold = Math.floor(incGold * raceMult('gold'));
+  incWood = Math.floor(incWood * raceMult('wood'));
+  incStone = Math.floor(incStone * raceMult('stone'));
+  incFood = Math.floor(incFood * raceMult('food'));
+  incSteel = Math.floor(incSteel * raceMult('steel'));
+
+  const SALARY_RATES: Record<string, number> = { servants: 0.1, warrior: 0.4, cavalry: 0.6, sky: 0.7, archer: 0.9, monk: 6.1 };
+  let salaryGold = 0;
+  for (const a of army) {
+    const rate = SALARY_RATES[a.unit_type as string];
+    if (rate) salaryGold += (a.count || 0) * rate;
+  }
+  salaryGold = Math.round(salaryGold);
+
+  const storageLimit = city.storage_limit || 0;
+  const limGold = Math.floor(storageLimit * dist.gold);
+  const limWood = Math.floor(storageLimit * dist.wood);
+  const limStone = Math.floor(storageLimit * dist.stone);
+  const limFood = Math.floor(storageLimit * dist.food);
+  const limSteel = Math.floor(storageLimit * dist.steel);
+
+  const totalCurrent = Math.floor((city.gold || 0) + (city.wood || 0) + (city.stone || 0) + (city.food || 0) + (city.steel || 0));
+
+  const calc = (current: number, limit: number, inc: number, salary: number) => {
+    const over = limit > 0 && current >= limit;
+    const decay = over ? Math.ceil((current - limit) * 0.02) : 0;
+    const gain = over ? 0 : inc;
+    const net = gain - salary - decay;
+    return { current, limit, gain, decay, net, over };
+  };
+  const gCalc = calc(city.gold || 0, limGold, incGold, salaryGold);
+  const wCalc = calc(city.wood || 0, limWood, incWood, 0);
+  const sCalc = calc(city.stone || 0, limStone, incStone, 0);
+  const fCalc = calc(city.food || 0, limFood, incFood, 0);
+  const stCalc = calc(city.steel || 0, limSteel, incSteel, 0);
+
+  const totalDecay = gCalc.decay + wCalc.decay + sCalc.decay + fCalc.decay + stCalc.decay;
+  const totalGain = gCalc.gain + wCalc.gain + sCalc.gain + fCalc.gain + stCalc.gain;
+  const anyOver = gCalc.over || wCalc.over || sCalc.over || fCalc.over || stCalc.over;
+
+  const popOver = city.max_population > 0 && city.population >= city.max_population;
+  const popDecay = popOver ? Math.ceil((city.population - city.max_population) * 0.05) : 0;
+  const popNet = popOver ? -popDecay : (city.population < city.max_population ? 1 : 0);
+
+  const resRows = [
+    { key: 'gold', name: 'Золото', icon: iconGold, current: city.gold || 0, limit: limGold, net: gCalc.net },
+    { key: 'wood', name: 'Дерево', icon: iconWood, current: city.wood || 0, limit: limWood, net: wCalc.net },
+    { key: 'stone', name: 'Камень', icon: iconStone, current: city.stone || 0, limit: limStone, net: sCalc.net },
+    { key: 'food', name: 'Еда', icon: iconFood, current: city.food || 0, limit: limFood, net: fCalc.net },
+    { key: 'steel', name: 'Сталь', icon: iconSteel, current: city.steel || 0, limit: limSteel, net: stCalc.net },
+  ];
+
+  const colors: Record<string, string> = {
+    gold: '#d99b26', wood: '#4e8f3a', stone: '#5a5a5a', food: '#e8c547', steel: '#8a5aa8',
+  };
+  const resNames: Record<string, string> = { gold: 'Золото', wood: 'Дерево', stone: 'Камень', food: 'Еда', steel: 'Сталь' };
+
+  const cx = 110, cy = 110, R = 88;
+  let cum = 0;
+  const slices = RES_KEYS.map((k) => {
+    const start = cum;
+    const end = cum + dist[k];
+    cum = end;
+    const a0 = (-90 + start * 360) * Math.PI / 180;
+    const a1 = (-90 + end * 360) * Math.PI / 180;
+    const x0 = cx + R * Math.cos(a0), y0 = cy + R * Math.sin(a0);
+    const x1 = cx + R * Math.cos(a1), y1 = cy + R * Math.sin(a1);
+    const large = end - start > 0.5 ? 1 : 0;
+    const d = `M ${cx} ${cy} L ${x0} ${y0} A ${R} ${R} 0 ${large} 1 ${x1} ${y1} Z`;
+    return { key: k, d, color: colors[k] };
+  });
+
+  const handles = RES_KEYS.map((k, idx) => {
+    let angleFrac = 0;
+    if (idx === 0) angleFrac = 0;
+    else {
+      let s = 0;
+      for (let j = 0; j < idx; j++) s += dist[RES_KEYS[j]];
+      angleFrac = s;
+    }
+    const a = (-90 + angleFrac * 360) * Math.PI / 180;
+    return { idx, hx: cx + R * Math.cos(a), hy: cy + R * Math.sin(a) };
+  });
+
+  const warehouses = buildings.filter(b => b.type === 'warehouse');
+  const houses = buildings.filter(b => b.type === 'house');
+  const defenses = buildings.filter(b => b.type === 'tower' || b.type === 'fortification' || b.type === 'magic_bastion');
+
+  const smallBtn = (label: string, key: string, icon?: string) => (
+    <button
+      onClick={() => setSubTab(subTab === key ? null : key)}
+      title={label}
+      style={{
+        padding: '5px 10px',
+        background: subTab === key ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)',
+        color: subTab === key ? '#1a1410' : '#ffe07a',
+        border: '1px solid #c9a227', borderRadius: 6,
+        fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 12, cursor: 'pointer',
+      }}
+    >
+      {icon ? icon + ' ' : ''}{label}
+    </button>
+  );
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 16, padding: '18px 22px', width: 'min(860px, 95vw)', maxHeight: '92vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 12, color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 20, textAlign: 'center', margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
+            {info.name} · ур. {lvl}
+          </h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: 110, height: 110, objectFit: 'contain', filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.7))' }} />
+        </div>
+
+        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div style={{ flex: 1, minWidth: 320, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '10px 14px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <thead>
+                <tr style={{ color: '#e8c547', borderBottom: '1px solid #5c4522' }}>
+                  <th style={{ textAlign: 'left', padding: '4px 4px' }} />
+                  {resRows.map(r => (
+                    <th key={r.key} style={{ textAlign: 'center', padding: '4px 4px' }}>
+                      <img src={r.icon} alt={r.name} style={{ width: 20, height: 20, objectFit: 'contain' }} />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  style={{ borderBottom: '1px solid #2a2018', cursor: 'help' }}
+                  onMouseEnter={(e) => showHint(e,
+                    <div>
+                      <div style={{ color: '#ffe07a', fontWeight: 700, marginBottom: 6 }}>Добыча в час</div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 2 }}>
+                        <span style={{ color: '#d8c8a8' }}>Расхищение ресурсов</span>
+                        <span style={{ color: '#ff5a4a', fontWeight: 700 }}>−{totalDecay}/час</span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 2 }}>
+                        <span style={{ color: '#d8c8a8' }}>Жалование войск</span>
+                        <span style={{ color: '#ff5a4a', fontWeight: 700 }}>−{salaryGold}/час</span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                        <span style={{ color: '#d8c8a8' }}>Сбор</span>
+                        <span style={{ color: anyOver ? '#a89878' : '#7dff8a', fontWeight: 700 }}>{anyOver ? 0 : totalGain}/час</span>
+                      </div>
+                      {anyOver && <div style={{ color: '#ffb0a0', fontSize: 11, marginTop: 6 }}>Склады переполнены</div>}
+                    </div>
+                  )}
+                  onMouseLeave={hideHint}
+                >
+                  <td style={{ padding: '6px 4px', color: '#c8b898' }}>Добыча в час</td>
+                  {resRows.map(r => (
+                    <td key={r.key} style={{ padding: '6px 4px', textAlign: 'center', color: r.net < 0 ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{r.net}</td>
+                  ))}
+                </tr>
+                <tr
+                  style={{ cursor: 'help' }}
+                  onMouseEnter={(e) => showHint(e,
+                    <div>
+                      <div style={{ color: '#ffe07a', fontWeight: 700, marginBottom: 6 }}>Вместимость складов</div>
+                      {warehouses.length === 0 ? (
+                        <div style={{ color: '#a89878' }}>Нет складов</div>
+                      ) : warehouses.map(w => {
+                        const caps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
+                        const cap = caps[Math.max(0, Math.min(6, w.level - 1))] || 20000;
+                        return (
+                          <div key={w.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 2 }}>
+                            <span style={{ color: '#d8c8a8' }}>Склад ур.{w.level}</span>
+                            <span style={{ color: '#ffe07a', fontWeight: 700 }}>{cap}</span>
+                          </div>
+                        );
+                      })}
+                      <div style={{ borderTop: '1px solid #5c4522', marginTop: 4, paddingTop: 4, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                        <span style={{ color: '#e8c547', fontWeight: 700 }}>Итого</span>
+                        <span style={{ color: '#e8c547', fontWeight: 700 }}>{storageLimit}</span>
+                      </div>
+                    </div>
+                  )}
+                  onMouseLeave={hideHint}
+                >
+                  <td style={{ padding: '6px 4px', color: '#c8b898' }}>Вместимость складов</td>
+                  {resRows.map(r => (
+                    <td key={r.key} style={{ padding: '6px 4px', textAlign: 'center', color: r.current >= r.limit ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{r.limit}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+            <div
+              style={{ marginTop: 10, fontSize: 13, color: '#c8b898', cursor: 'help' }}
+              onMouseEnter={(e) => showHint(e,
+                <div>
+                  <div style={{ color: '#ffe07a', fontWeight: 700, marginBottom: 6 }}>Объем складов</div>
+                  {warehouses.map(w => {
+                    const caps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
+                    const cap = caps[Math.max(0, Math.min(6, w.level - 1))] || 20000;
+                    return (
+                      <div key={w.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 2 }}>
+                        <span style={{ color: '#d8c8a8' }}>Склад ур.{w.level}</span>
+                        <span style={{ color: '#ffe07a', fontWeight: 700 }}>{cap}</span>
+                      </div>
+                    );
+                  })}
+                  <div style={{ borderTop: '1px solid #5c4522', marginTop: 4, paddingTop: 4, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                    <span style={{ color: '#e8c547', fontWeight: 700 }}>Итого</span>
+                    <span style={{ color: '#e8c547', fontWeight: 700 }}>{storageLimit}</span>
+                  </div>
+                </div>
+              )}
+              onMouseLeave={hideHint}
+            >
+              Объем складов: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{totalCurrent}</span> / <span style={{ color: '#ffe07a', fontWeight: 700 }}>{storageLimit}</span>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+              {smallBtn('Город', 'city', '🏰')}
+              {smallBtn('Склады', 'wh', '📦')}
+              {smallBtn('Жилища', 'houses', '🏠')}
+              {smallBtn('Жилые места', 'pop', '👥')}
+              {smallBtn('Защита', 'def', '🛡')}
+            </div>
+            {subTab && (
+              <div style={{ marginTop: 8, background: 'rgba(0,0,0,0.35)', border: '1px solid #4a3a26', borderRadius: 8, padding: 8, maxHeight: 130, overflowY: 'auto', fontSize: 12 }}>
+                {subTab === 'city' && <div style={{ color: '#d8c8a8' }}>Город: {city.name}, уровень ратуши: {lvl}, построек: {buildings.length}</div>}
+                {subTab === 'wh' && (warehouses.length === 0 ? <div style={{ color: '#a89878' }}>Нет складов</div> : warehouses.map(w => {
+                  const caps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
+                  const cap = caps[Math.max(0, Math.min(6, w.level - 1))] || 20000;
+                  return <div key={w.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', color: '#d8c8a8' }}><span>Склад ур.{w.level}</span><span style={{ color: '#ffe07a' }}>{cap}</span></div>;
+                }))}
+                {subTab === 'houses' && (houses.length === 0 ? <div style={{ color: '#a89878' }}>Нет жилищ</div> : houses.map(h => (
+                  <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', color: '#d8c8a8' }}><span>Жилище ур.{h.level}</span><span style={{ color: '#ffe07a' }}>{50 * h.level + 50}</span></div>
+                )))}
+                {subTab === 'pop' && (
+                  <div style={{ color: '#d8c8a8' }}>
+                    Население: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{city.population}</span> / {city.max_population}
+                    {popOver && <span style={{ color: '#ff5a4a' }}> (переполнено, −{popDecay}/час)</span>}
+                  </div>
+                )}
+                {subTab === 'def' && (defenses.length === 0 ? <div style={{ color: '#a89878' }}>Нет защитных зданий</div> : defenses.map(d => (
+                  <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', color: '#d8c8a8' }}><span>{BUILDING_NAMES[d.type].name} ур.{d.level}</span></div>
+                )))}
+              </div>
+            )}
+          </div>
+
+          <div style={{ width: 250, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+            <svg ref={svgRef} width="220" height="220" viewBox="0 0 220 220" style={{ cursor: 'pointer', filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.8))' }}>
+              {slices.map(s => {
+                const row = resRows.find(r => r.key === s.key);
+                const cur = row?.current ?? 0;
+                const lim = row?.limit ?? 0;
+                return (
+                  <path
+                    key={s.key}
+                    d={s.d}
+                    fill={s.color}
+                    stroke="#1a1208"
+                    strokeWidth="1.5"
+                    onMouseEnter={(e) => showHint(e,
+                      <div>
+                        <div style={{ color: '#ffe07a', fontWeight: 700, marginBottom: 4 }}>{resNames[s.key]}</div>
+                        <div style={{ color: '#d8c8a8' }}>Есть: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{Math.floor(cur)}</span></div>
+                        <div style={{ color: '#d8c8a8' }}>Лимит: <span style={{ color: '#7dff8a', fontWeight: 700 }}>{lim}</span></div>
+                      </div>
+                    )}
+                    onMouseLeave={hideHint}
+                  />
+                );
+              })}
+              {handles.map(h => (
+                <circle
+                  key={h.idx}
+                  cx={h.hx} cy={h.hy} r={7}
+                  fill="#ffe07a"
+                  stroke="#5c4522"
+                  strokeWidth="2"
+                  onPointerDown={(e) => { e.preventDefault(); setDragIdx(h.idx); }}
+                />
+              ))}
+            </svg>
+            <button
+              onClick={applyDist}
+              style={{ padding: '6px 22px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
+            >
+              Применить
+            </button>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          <div
+            style={{ flex: 1, minWidth: 200, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: '8px 12px', fontSize: 13, cursor: 'help' }}
+            onMouseEnter={(e) => showHint(e,
+              <div>
+                <div style={{ color: '#ffe07a', fontWeight: 700, marginBottom: 6 }}>Прирост населения</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 2 }}>
+                  <span style={{ color: '#d8c8a8' }}>Ратуша ур.{lvl}</span>
+                  <span style={{ color: '#7dff8a', fontWeight: 700 }}>+{300 + (lvl - 1) * 100}</span>
+                </div>
+                {houses.map(h => (
+                  <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 2 }}>
+                    <span style={{ color: '#d8c8a8' }}>Жилище ур.{h.level}</span>
+                    <span style={{ color: '#7dff8a', fontWeight: 700 }}>{popOver ? 0 : h.level + 1}/час</span>
+                  </div>
+                ))}
+                {popOver && (
+                  <div style={{ color: '#ff5a4a', fontWeight: 700, marginTop: 4 }}>Нехватка жилищ −{popDecay}/час</div>
+                )}
+              </div>
+            )}
+            onMouseLeave={hideHint}
+          >
+            <div>Прирост в час: <span style={{ color: popNet < 0 ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{popNet}</span></div>
+            <div style={{ marginTop: 4 }}>Жилых мест: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{city.population}</span> / {city.max_population}</div>
+          </div>
+          <div style={{ flex: 1, minWidth: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: '8px 12px', fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <img src={icoAttack} alt="" style={{ width: 18, height: 18, objectFit: 'contain' }} />
+            <span style={{ color: '#ffe07a', fontWeight: 700 }}>0 / 0</span>
+          </div>
+          <div style={{ flex: 1, minWidth: 200, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: '8px 12px', fontSize: 13 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <span>Отступать при потерях</span>
+              <input type="number" min={0} max={100} value={retreatPct} onChange={(e) => setRetreatPct(Number(e.target.value) || 0)} style={{ width: 54, padding: '3px 6px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 12 }} />
+              <span>%</span>
+            </div>
+            <button onClick={applyRetreat} style={{ marginTop: 6, padding: '5px 14px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Применить</button>
+          </div>
+        </div>
+
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+            <span style={{ color: '#7a6a4a' }}>Строители</span>
+            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+          </div>
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>ОК</button>
+        </div>
+      </div>
+
+      {hint && createPortal(
+        <div style={{ position: 'fixed', left: hint.x, top: hint.y, transform: 'translate(-50%, -100%)', zIndex: 999999, background: 'rgba(18,14,10,0.97)', border: '2px solid #c9a227', borderRadius: 8, padding: '8px 12px', color: '#f0e6d2', fontFamily: 'Georgia, serif', fontSize: 12, pointerEvents: 'none', boxShadow: '0 6px 16px rgba(0,0,0,0.9)', minWidth: 180, maxWidth: 320 }}>
+          {hint.content}
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}
 
 export default function App() {
   const [stage, setStage] = useState<'login' | 'world' | 'race' | 'game'>('login');
@@ -11557,6 +12030,19 @@ useEffect(() => {
             const lvl = currentBuilding?.level ?? 1;
            
               if (enterModalType === 'townhall') {
+              return (
+                <TownhallEnterModal
+                  info={info}
+                  lvl={currentBuilding?.level ?? lvl}
+                  city={city}
+                  buildings={buildings}
+                  army={army}
+                  race={player.race || ''}
+                  onClose={() => setEnterModalType(null)}
+                />
+              );
+            }
+            if (false) {
                 return (
                   <TownhallEnterModal
                     info={info}
