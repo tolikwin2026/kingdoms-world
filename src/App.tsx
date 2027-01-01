@@ -8934,7 +8934,10 @@ function TownhallEnterModal({
 
   const popOver = city.max_population > 0 && city.population >= city.max_population;
   const popDecay = popOver ? Math.ceil((city.population - city.max_population) * 0.05) : 0;
-  const popNet = popOver ? -popDecay : (city.population < city.max_population ? 1 : 0);
+  const thGrowthTable = [1, 2, 5, 12, 26];
+const thGrowth = thGrowthTable[Math.min(4, Math.max(0, lvl - 1))] || 1;
+const housesGrowth = buildings.filter(b => b.type === 'house').reduce((s, h) => s + (h.level + 1), 0);
+const popNet = popOver ? -popDecay : (city.population < city.max_population ? (thGrowth + housesGrowth) : 0);
 
   const resRows = [
     { key: 'gold', name: 'Золото', icon: iconGold, current: city.gold || 0, limit: limGold, net: gCalc.net },
@@ -9192,7 +9195,7 @@ function TownhallEnterModal({
                 <div style={{ color: '#ffe07a', fontWeight: 700, marginBottom: 6 }}>Прирост населения</div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 2 }}>
                   <span style={{ color: '#d8c8a8' }}>Ратуша ур.{lvl}</span>
-                  <span style={{ color: '#7dff8a', fontWeight: 700 }}>+{300 + (lvl - 1) * 100}</span>
+                  <span style={{ color: '#7dff8a', fontWeight: 700 }}>{popOver ? 0 : thGrowth}/час</span>
                 </div>
                 {houses.map(h => (
                   <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 2 }}>
