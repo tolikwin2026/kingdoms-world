@@ -3666,7 +3666,7 @@ function ReflectionChamberEnterModal({
     </div>
   );
 }
-function TownhallEnterModal({
+
   info, lvl, city, buildings, army, race, onClose,
 }: {
   info: BuildingInfo;
@@ -9294,7 +9294,7 @@ function TownhallEnterModal({
     return { key: k, d, color: colors[k] };
   });
 
-  const handles = RES_KEYS.map((k, idx) => {
+  const handles = RES_KEYS.map((_, idx) => {
     let angleFrac = 0;
     if (idx === 0) angleFrac = 0;
     else {
