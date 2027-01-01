@@ -3677,7 +3677,7 @@ function TownhallEnterModal({
   race: string;
   onClose: () => void;
 }) {
-  const [dist, setDist] = useState<Record<string, number>>(() => getStorageDist());
+    const [dist, setDist] = useState<Record<string, number>>({ gold: 0.2, wood: 0.2, stone: 0.2, food: 0.2, steel: 0.2 });
   const [subTab, setSubTab] = useState<string | null>(null);
   const [retreatPct, setRetreatPct] = useState<number>(() => {
     try { const v = localStorage.getItem('retreatPct_v1'); return v ? Number(v) : 50; } catch { return 50; }
@@ -3827,7 +3827,7 @@ function TownhallEnterModal({
     return { key: k, d, color: colors[k] };
   });
 
-  const handles = RES_KEYS.map((k, idx) => {
+  const handles = RES_KEYS.map((_, idx) => {
     let angleFrac = 0;
     if (idx === 0) angleFrac = 0;
     else {
@@ -12119,171 +12119,7 @@ if (enterModalType === 'house') {
               );
             }
 
-            if (enterModalType === 'townhall') {
-              const raceMult = (res: string) => {
-                if (player.race === 'human' && res === 'gold') return 1.2;
-                if (player.race === 'dwarf' && res === 'wood') return 1.2;
-                if (player.race === 'barbarian' && res === 'stone') return 1.2;
-                if (player.race === 'orc' && res === 'steel') return 1.2;
-                return 1;
-              };
-              let incGold = 0, incWood = 0, incStone = 0, incFood = 0, incSteel = 0, incScience = 0;
-              for (const b of buildings) {
-                if (b.level <= 0) continue;
-                if (b.type === 'sawmill') {
-                  const sw = (b as any).workers || 0;
-                  const maxSW = 10 * b.level;
-                  const baseSW = 15 + 3 * (b.level - 1);
-                  if (maxSW > 0 && sw > 0) incWood += Math.floor(baseSW * (sw / maxSW));
-                }
-                if (b.type === 'quarry') {
-                  const sw = (b as any).workers || 0;
-                  const maxSW = 10 * b.level;
-                  const baseSW = 15 + 3 * (b.level - 1);
-                  if (maxSW > 0 && sw > 0) incStone += Math.floor(baseSW * (sw / maxSW));
-                }
-                if (b.type === 'farm') {
-                  const sw = (b as any).workers || 0;
-                  const maxSW = 10 * b.level;
-                  const baseSW = 15 + 5 * (b.level - 1);
-                  if (maxSW > 0 && sw > 0) incFood += Math.floor(baseSW * (sw / maxSW));
-                }
-                if (b.type === 'goldmine') {
-                  const sw = (b as any).workers || 0;
-                  const maxSW = 10 * b.level;
-                  const baseSW = 45 + 9 * (b.level - 1);
-                  if (maxSW > 0 && sw > 0) incGold += Math.floor(baseSW * (sw / maxSW));
-                }
-                if (b.type === 'steelmine') {
-                  const sw = (b as any).workers || 0;
-                  const maxSW = 10 * b.level;
-                  const baseSW = 6 + 5 * (b.level - 1);
-                  if (maxSW > 0 && sw > 0) incSteel += Math.floor(baseSW * (sw / maxSW));
-                }
-                if (b.type === 'alchemist') incScience += Math.floor((b.scientists || 0) / 3);
-              }
-              incGold = Math.floor(incGold * raceMult('gold'));
-              incWood = Math.floor(incWood * raceMult('wood'));
-              incStone = Math.floor(incStone * raceMult('stone'));
-              incFood = Math.floor(incFood * raceMult('food'));
-              incSteel = Math.floor(incSteel * raceMult('steel'));
-              incScience = Math.floor(incScience * raceMult('science'));
-
-              const storageLimit = city.storage_limit || 0;
-              const foodLimit = Math.floor(storageLimit * 0.3);
-              const steelLimit = Math.floor(storageLimit * 0.3);
-              const scienceLimit = storageLimit;
-
-              const calcRow = (current: number, limit: number, prod: number) => {
-                const over = limit > 0 && current >= limit;
-                const decay = over ? Math.ceil((current - limit) * 0.02) : 0;
-                const net = over ? -decay : prod;
-                return { current, limit, prod: over ? 0 : prod, decay, net, over };
-              };
-
-              const rows = [
-                { key: 'gold', name: 'Золото', icon: iconGold, ...calcRow(city.gold, storageLimit, incGold) },
-                { key: 'wood', name: 'Дерево', icon: iconWood, ...calcRow(city.wood, storageLimit, incWood) },
-                { key: 'stone', name: 'Камень', icon: iconStone, ...calcRow(city.stone, storageLimit, incStone) },
-                { key: 'food', name: 'Еда', icon: iconFood, ...calcRow(city.food, foodLimit, incFood) },
-                { key: 'steel', name: 'Сталь', icon: iconSteel, ...calcRow(city.steel || 0, steelLimit, incSteel) },
-                { key: 'science', name: 'Наука', icon: iconCrystal, ...calcRow(city.science, scienceLimit, incScience) },
-              ];
-
-              const totalArmy = army.reduce((s, a) => s + a.count, 0);
-              const popOver = city.max_population > 0 && city.population >= city.max_population;
-              const popDecay = popOver ? Math.ceil((city.population - city.max_population) * 0.05) : 0;
-              const popNet = popOver ? -popDecay : (city.population < city.max_population ? 1 : 0);
-
-              return (
-                <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 16, padding: '18px 22px', width: 'min(760px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 14, color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
-                      <div style={{ width: 28 }} />
-                      <h3 style={{ color: '#ffe07a', fontSize: 20, textAlign: 'center', margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
-                        Городская Ратуша · ур. {lvl}
-                      </h3>
-                      <button onClick={() => setEnterModalType(null)} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
-                      <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: 120, height: 120, objectFit: 'contain', filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.7))' }} />
-                      <div style={{ textAlign: 'left' }}>
-                        <div style={{ fontSize: 16, color: '#ffe07a', fontWeight: 700 }}>{city.name}</div>
-                        <div style={{ fontSize: 13, color: '#a8d8b8', marginTop: 4 }}>Уровень города: {city.level}</div>
-                        <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Построек в городе: {buildings.length}</div>
-                        <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Войск всего: {totalArmy}</div>
-                        <div style={{ fontSize: 13, color: '#d8c8a8', marginTop: 2 }}>Лимит склада: {storageLimit}</div>
-                      </div>
-                    </div>
-
-                    {/* Отдельный блок населения */}
-                    <div style={{ background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <img src={iconPopulation} alt="Население" style={{ width: 22, height: 22, objectFit: 'contain' }} />
-                        <span style={{ color: '#e8c547', fontWeight: 700, fontSize: 15 }}>Население</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 14 }}>
-                        <span style={{ color: popOver ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
-                          {city.population} / {city.max_population}
-                        </span>
-                        <span style={{ color: popNet >= 0 ? '#7dff8a' : '#ff5a4a', fontWeight: 700 }}>
-                          {popNet >= 0 ? `+${popNet}` : popNet} / час
-                        </span>
-                        {popOver && (
-                          <span style={{ color: '#ffb0a0', fontSize: 12 }}>
-                            (переполнено, расхищение −{popDecay}/час)
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Таблица ресурсов */}
-                    <div style={{ background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '10px 14px', overflowX: 'auto' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                        <thead>
-                          <tr style={{ color: '#e8c547', borderBottom: '1px solid #5c4522' }}>
-                            <th style={{ textAlign: 'left', padding: '6px 4px' }}>Ресурс</th>
-                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Запас / Лимит</th>
-                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Добыча</th>
-                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Расхищение</th>
-                            <th style={{ textAlign: 'right', padding: '6px 4px' }}>Итого в час</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {rows.map(r => (
-                            <tr key={r.key} style={{ borderBottom: '1px solid #2a2018' }}>
-                              <td style={{ padding: '6px 4px', display: 'flex', alignItems: 'center', gap: 6 }}>
-                                <img src={r.icon} alt={r.name} style={{ width: 18, height: 18, objectFit: 'contain' }} />
-                                <span style={{ color: '#f0e6d2' }}>{r.name}</span>
-                              </td>
-                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.over ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>
-                                {Math.floor(r.current)} / {r.limit}
-                              </td>
-                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.prod > 0 ? '#7dff8a' : '#a89878' }}>
-                                {r.prod > 0 ? `+${r.prod}` : '0'}
-                              </td>
-                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.decay > 0 ? '#ff5a4a' : '#a89878' }}>
-                                {r.decay > 0 ? `−${r.decay}` : '0'}
-                              </td>
-                              <td style={{ padding: '6px 4px', textAlign: 'right', color: r.net >= 0 ? '#7dff8a' : '#ff5a4a', fontWeight: 700 }}>
-                                {r.net >= 0 ? `+${r.net}` : r.net}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
-                      <button onClick={() => setEnterModalType(null)} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
-                        ОК
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            }
+            
 
                         return (
               <div onClick={() => setEnterModalType(null)} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
