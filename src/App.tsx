@@ -19,6 +19,7 @@ import unitArcherImg from './assets/unit-archer.png';
 import unitMonkImg from './assets/unit-monk.png';
 import unitScoutImg from './assets/unit-scout.png';
 import unitSeerImg from './assets/unit-seer.png';
+import unitReflectorImg from './assets/unit-reflector.png';
 import unitWatchmanImg from './assets/unit-watchman.png';
 import unitResearcherImg from './assets/unit-researcher.png';
 import unitBuilderImg from './assets/unit-builder.png';
@@ -126,7 +127,7 @@ type BuildingKey =
   | 'construction_academy' | 'merchant_school' | 'scout_house' | 'watch_yard' | 'discovery_academy'
   | 'vision_sanctuary' | 'reflection_chamber' | 'fortification' | 'magic_bastion';
 
-type UnitKey = 'warrior' | 'archer' | 'cavalry' | 'servants' | 'sky' | 'monk' | 'merchant' | 'scout' | 'watchman' | 'researcher' | 'builder' | 'seer';
+type UnitKey = 'warrior' | 'archer' | 'cavalry' | 'servants' | 'sky' | 'monk' | 'merchant' | 'scout' | 'watchman' | 'researcher' | 'builder' | 'seer' | 'reflector';
 type RaceKey = 'human' | 'dwarf' | 'barbarian' | 'orc';
 type NavTab = 'city' | 'map' | 'army' | 'ratings' | 'messages' | 'missions' | 'shop' | 'science' | 'settings' | 'fullscreen';
 type GateState = 'open' | 'closing' | 'closed' | 'opening';
@@ -244,6 +245,7 @@ const UNIT_NAMES: Record<UnitKey, { name: string; icon: string }> = {
   researcher: { name: 'Исследователь', icon: '🔬' },
   builder:    { name: 'Застройщик', icon: '🧱' },
   seer:       { name: 'Провидец', icon: '🔮' },
+  reflector:  { name: 'Отражатель', icon: '🪞' },
 };
 
 const UNIT_STATS: Record<UnitKey, { attack: number; defense: number; health: number }> = {
@@ -259,6 +261,7 @@ const UNIT_STATS: Record<UnitKey, { attack: number; defense: number; health: num
   researcher: { attack: 0,  defense: 0, health: 10 },
   builder:    { attack: 0,  defense: 0, health: 10 },
   seer:       { attack: 0,  defense: 0, health: 10 },
+  reflector:  { attack: 0,  defense: 0, health: 10 },
 };
 
 const UNIT_ICONS: Record<UnitKey, string> = {
@@ -274,6 +277,7 @@ const UNIT_ICONS: Record<UnitKey, string> = {
   researcher: unitResearcherImg,
   builder: unitBuilderImg,
   seer: unitSeerImg,
+  reflector: unitReflectorImg,
 };
 
 const UNIT_TARGETS: Record<UnitKey, { beats: UnitKey[]; beatenBy: UnitKey[]; note?: string }> = {
@@ -289,6 +293,7 @@ const UNIT_TARGETS: Record<UnitKey, { beats: UnitKey[]; beatenBy: UnitKey[]; not
   researcher: { beats: [], beatenBy: [], note: 'Исследователь' },
   builder:    { beats: [], beatenBy: [], note: 'Застройщик' },
   seer:       { beats: [], beatenBy: [], note: 'Провидец' },
+  reflector:  { beats: [], beatenBy: [], note: 'Палата отражений и тайных знаний' },
 };
 
 const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number; food?: number; steel?: number; population: number }> = {
@@ -304,6 +309,7 @@ const UNIT_COSTS: Record<UnitKey, { gold?: number; wood?: number; stone?: number
   researcher: { gold: 10, food: 250, population: 50 },
   builder:    { gold: 1000, wood: 1000, stone: 1000, population: 200 },
   seer:       { gold: 10, food: 10, population: 20 },
+  reflector:  { gold: 50, food: 50, population: 50 },
 };
 
 const TEMPLE_RESURRECT_PCT = [30, 33, 37, 40, 43, 47, 50];
@@ -320,6 +326,7 @@ const RECRUIT_MAP: Record<string, UnitKey[]> = {
   monastery: ['monk'],
   merchant_school: ['merchant'],
   vision_sanctuary: ['seer'],
+  reflection_chamber: ['reflector'],
 };
 
 const RESOURCE_NAMES: Record<string, string> = {
@@ -3542,6 +3549,107 @@ function ScoutHouseEnterModal({
   );
 }
 
+
+function ReflectionChamberEnterModal({
+  info, lvl, city, training, now, buildingId, trainedCount,
+  cellNumber, chamberCount, onPrev, onNext,
+  onClose, onTrain,
+}: {
+  info: BuildingInfo;
+  lvl: number;
+  city: City;
+  training: TrainingRow[];
+  now: number;
+  buildingId: number;
+  trainedCount: number;
+  cellNumber: number | null;
+  chamberCount: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+  onTrain: (count: number, builders: number) => Promise<void>;
+}) {
+  const rule = { gold: 50, food: 50, population: 50, needed: 0, baseTime: 14400, levelTimes: [14400, 10800, 7200, 3600, 1800, 900, 450] };
+  const [count, setCount] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const limits = [4, 6, 8, 10, 12, 14, 16];
+  const limit = limits[Math.max(0, Math.min(6, lvl - 1))];
+  const myQueue = training.filter(q => q.unit_type === 'reflector' && (q.building_id ?? 0) === buildingId);
+  const inQueue = myQueue.reduce((sum, q) => sum + q.count, 0);
+  const queueEnd = myQueue.length > 0 ? Math.max(...myQueue.map(q => new Date(q.ends_at).getTime())) : 0;
+  const totalRemainMs = Math.max(0, queueEnd - now);
+  const stepMs = (rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime) * 1000;
+  const nextMs = Math.min(totalRemainMs, stepMs);
+  const free = Math.max(0, limit - trainedCount - inQueue);
+  const safeCount = Math.max(1, Math.min(count, Math.max(1, free)));
+  useEffect(() => { setCount(Math.max(1, free)); }, [free]);
+  const baseTime = rule.levelTimes[Math.max(0, Math.min(6, lvl - 1))] || rule.baseTime;
+  const totalGold = rule.gold * safeCount;
+  const totalFood = rule.food * safeCount;
+  const totalPop = rule.population * safeCount;
+  const totalTime = baseTime;
+  const fmt = (sec: number) => {
+    const value = Math.max(0, Math.round(sec));
+    return `${String(Math.floor(value / 3600)).padStart(2, '0')}:${String(Math.floor((value % 3600) / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+  };
+  const order = async () => {
+    if (busy) return;
+    setErr('');
+    if (free <= 0) { setErr('Лимит отражателей исчерпан'); return; }
+    if (city.gold < totalGold) { setErr('Не хватает золота'); return; }
+    if (city.food < totalFood) { setErr('Не хватает еды'); return; }
+    if (city.population < totalPop) { setErr('Не хватает населения'); return; }
+    setBusy(true);
+    try { await onTrain(safeCount, 0); setCount(1); }
+    catch (e: any) { setErr(e?.message || 'Ошибка'); }
+    setBusy(false);
+  };
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(720px, 94vw)', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.85)', color: '#f0e6d2', fontFamily: 'Georgia, serif', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
+          <div style={{ width: 28 }} />
+          <h3 style={{ color: '#ffe07a', fontSize: 19, margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)', textAlign: 'center' }}>{info.name} · ур. {lvl}</h3>
+          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+        </div>
+        {err && <div style={{ background: 'rgba(184,74,58,0.35)', border: '1px solid #b84a3a', borderRadius: 6, padding: 6, fontSize: 12, color: '#ffb0a0', textAlign: 'center' }}>{err}</div>}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4 }}>
+          {chamberCount > 1 && <button onClick={onPrev} title="Предыдущая палата отражений" style={{ width: 40, height: 40, background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))' }}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="16,4 6,12 16,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+          <BuildingVisual type="reflection_chamber" size={80} />
+          {chamberCount > 1 && <button onClick={onNext} title="Следующая палата отражений" style={{ width: 40, height: 40, background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))' }}><svg width="26" height="26" viewBox="0 0 24 24"><polygon points="8,4 18,12 8,20" fill="#7dff8a" stroke="#2a5a2a" strokeWidth="1.5" strokeLinejoin="round" /></svg></button>}
+        </div>
+        {cellNumber !== null && <div style={{ textAlign: 'center', fontSize: 12, color: '#a89878' }}>Ячейка {cellNumber}</div>}
+        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div title="Палата отражений и тайных знаний" style={{ width: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'help' }}>
+            <img src={unitReflectorImg} alt="Отражатель" draggable={false} style={{ width: 64, height: 64, objectFit: 'contain' }} />
+            <div style={{ fontSize: 13, color: '#ffe07a', fontWeight: 700 }}>{UNIT_NAMES.reflector.name}</div>
+            <div style={{ fontSize: 11, color: '#a89878' }}>{trainedCount}/{limit}</div>
+          </div>
+          <div style={{ flex: 1, minWidth: 260, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 13, color: '#c8b898', minWidth: 84 }}>Количество</span>
+              <input type="number" min={1} max={Math.max(1, free)} value={safeCount} onChange={(e) => setCount(Math.max(1, Math.min(free || 1, Number(e.target.value) || 1)))} disabled={free <= 0} style={{ width: 70, padding: '6px 8px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 13 }} />
+              <button onClick={order} disabled={busy || free <= 0} style={{ padding: '6px 16px', background: (busy || free <= 0) ? '#3a2a18' : 'linear-gradient(180deg, #f5d76e, #b8860b)', color: (busy || free <= 0) ? '#8a7a5a' : '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 13, cursor: (busy || free <= 0) ? 'not-allowed' : 'pointer', opacity: (busy || free <= 0) ? 0.6 : 1 }}>{busy ? '...' : 'Заказать'}</button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13 }}>
+              <span style={{ color: '#c8b898' }}>за</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}><img src={iconGold} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />{totalGold}</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}><img src={iconFood} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />{totalFood}</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#ffe07a', fontWeight: 700 }}><img src={iconPopulation} alt="" draggable={false} style={{ width: 18, height: 18, objectFit: 'contain' }} />{totalPop}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}><span style={{ color: '#c8b898' }}>Время</span><span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(totalTime)}</span></div>
+          </div>
+        </div>
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 13, flexWrap: 'wrap' }}><span style={{ color: '#e8c547', fontWeight: 700 }}>Тренируются</span><span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(nextMs / 1000)}</span><span style={{ color: '#c8b898' }}>следующий</span><span style={{ color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmt(totalRemainMs / 1000)}</span><span style={{ color: '#c8b898' }}>все</span><span style={{ color: '#ffe07a', fontWeight: 700 }}>{inQueue}</span></div>
+        </div>
+        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ color: '#7a6a4a' }}>Строители</span><span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span></div><input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} /></div>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}><button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>ОК</button></div>
+      </div>
+    </div>
+  );
+}
 
 function VisionSanctuaryEnterModal({
   info, lvl, city, training, now, buildingId, trainedCount,
@@ -6885,6 +6993,12 @@ function UpgradeModal({
       const n = [200, 400, 700, 1000, 1500, 2000][nl - 2];
       return Math.max(1, Math.min(city.population, n));
     }
+    if (type === 'reflection_chamber') {
+      const nl = level + 1;
+      if (nl > 7) return 1;
+      const n = [400, 600, 800, 1000, 1200, 1500][nl - 2];
+      return Math.max(1, Math.min(city.population, n));
+    }
     if (type === 'vision_sanctuary') {
       const vals = [400, 600, 800, 1000, 1200, 1500];
       return Math.max(1, Math.min(city.population, vals[Math.max(0, Math.min(5, level - 1))]));
@@ -7069,6 +7183,30 @@ function UpgradeModal({
     const timeHours = [2, 4, 8, 16, 32, 64];
     const builderNums = [200, 400, 700, 1000, 1500, 2000];
     cost = { gold: goldCosts[idx], wood: woodCosts[idx], stone: stoneCosts[idx], steel: steelCosts[idx] };
+    crystals = crystalCosts[idx];
+    baseTime = timeHours[idx] * 3600;
+    need = builderNums[idx];
+  } else if (type === 'reflection_chamber') {
+    maxLevel = 7;
+    if (newLevel > 7) {
+      return (
+        <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #241a10, #120d08)', border: '2px solid #c9a227', borderRadius: 14, padding: '18px 22px', width: 'min(400px, 90vw)', textAlign: 'center', color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
+            <h3 style={{ color: '#ffe07a', fontSize: 18, marginBottom: 10 }}>Максимальный уровень</h3>
+            <p style={{ color: '#d8c8a8', fontSize: 13, marginBottom: 14 }}>Палата отражений уже {maxLevel} уровня.</p>
+            <button onClick={onClose} style={{ padding: '8px 18px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '1px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, cursor: 'pointer' }}>Закрыть</button>
+          </div>
+        </div>
+      );
+    }
+    const idx = newLevel - 2;
+    const stoneCosts = [1600, 3200, 5000, 8000, 12000, 18000];
+    const steelCosts = [0, 300, 500, 1000, 2000, 3500];
+    const crystalCosts = [0, 0, 0, 0, 30, 60];
+    const timeHours = [12, 18, 24, 30, 36, 42];
+    const builderNums = [400, 600, 800, 1000, 1200, 1500];
+    cost = { stone: stoneCosts[idx] };
+    if (steelCosts[idx] > 0) cost.steel = steelCosts[idx];
     crystals = crystalCosts[idx];
     baseTime = timeHours[idx] * 3600;
     need = builderNums[idx];
@@ -8222,6 +8360,35 @@ function UpgradeModal({
                 <div style={{ fontSize: 12, color: '#d8c8a8' }}>
                   Вмещает ресурсы: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{capNxt}</span>
                 </div>
+              </div>
+            </div>
+          );
+        })() : type === 'reflection_chamber' ? (() => {
+          const times = [14400, 10800, 7200, 3600, 1800, 900, 450];
+          const limits = [4, 6, 8, 10, 12, 14, 16];
+          const fmtT = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+          const cur = times[Math.max(0, Math.min(6, level - 1))];
+          const nxt = times[Math.max(0, Math.min(6, newLevel - 1))];
+          const curLim = limits[Math.max(0, Math.min(6, level - 1))];
+          const nxtLim = limits[Math.max(0, Math.min(6, newLevel - 1))];
+          return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 6 }}>Уровень {level}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #5c4522', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', position: 'relative' }}>
+                  <img src={unitReflectorImg} alt="Отражатель" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 11, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000', lineHeight: 1 }}>{curLim}/{curLim}</span>
+                </div>
+                <div style={{ fontSize: 12, color: '#7ec8e3', fontWeight: 700 }}>⏳ {fmtT(cur)}</div>
+              </div>
+              <div style={{ fontSize: 32, color: '#ffe07a', fontWeight: 700 }}>→</div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: '#c8b898', marginBottom: 6 }}>Уровень {newLevel}</div>
+                <div style={{ width: 80, height: 80, background: 'rgba(14,20,16,0.75)', border: '2px solid #c9a227', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', position: 'relative', boxShadow: '0 0 12px rgba(201,162,39,0.5)' }}>
+                  <img src={unitReflectorImg} alt="Отражатель" draggable={false} style={{ width: 56, height: 56, objectFit: 'contain' }} />
+                  <span style={{ position: 'absolute', bottom: 2, left: 0, right: 0, textAlign: 'center', fontSize: 11, fontWeight: 900, color: '#fff', textShadow: '0 1px 3px #000, 0 0 5px #000', lineHeight: 1 }}>{curLim}/{nxtLim}</span>
+                </div>
+                <div style={{ fontSize: 12, color: '#7dff8a', fontWeight: 700 }}>⏳ {fmtT(nxt)}</div>
               </div>
             </div>
           );
@@ -10032,6 +10199,7 @@ useEffect(() => {
                       const isMarket = buildingHover.bType === 'market';
                       const isMerchant = buildingHover.bType === 'merchant_school';
         const isScoutHouse = buildingHover.bType === 'scout_house';
+        const isReflectionChamber = buildingHover.bType === 'reflection_chamber';
         const isVisionSanctuary = buildingHover.bType === 'vision_sanctuary';
         const isWatchYard = buildingHover.bType === 'watch_yard';
         const isDiscoveryAcademy = buildingHover.bType === 'discovery_academy';
@@ -10248,6 +10416,18 @@ useEffect(() => {
                   <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Тренирует: Дозорный</div>
                   <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {watchQueue > 0 ? watchQueue : 'ничего'}</div>
                   <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Подготовлено: {prepared}/{lim}</div>
+                </>
+              );
+            })() : isReflectionChamber ? (() => {
+              const limits = [4, 6, 8, 10, 12, 14, 16];
+              const lim = limits[Math.max(0, Math.min(6, buildingHover.bLevel - 1))];
+              const prepared = bld?.trained_count || 0;
+              const reflQueue = tr.filter(q => q.building_id === buildingHover.buildingId && q.unit_type === 'reflector').reduce((s, q) => s + q.count, 0);
+              return (
+                <>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Тренирует: Отражатель</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11, marginBottom: 2 }}>Заказано: {reflQueue > 0 ? reflQueue : 'ничего'}</div>
+                  <div style={{ color: '#d8c8a8', fontSize: 11 }}>Подготовлено: {prepared}/{lim}</div>
                 </>
               );
             })() : isVisionSanctuary ? (() => {
@@ -11025,7 +11205,30 @@ useEffect(() => {
               );
             }
 
-                                    if (enterModalType === 'vision_sanctuary') {
+                                    if (enterModalType === 'reflection_chamber') {
+              const chambers = buildings.filter(b => b.type === 'reflection_chamber');
+              const curIdx = chambers.findIndex(b => b.id === enterModalBuildingId);
+              const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
+              return (
+                <ReflectionChamberEnterModal
+                  info={info}
+                  lvl={currentBuilding?.level ?? 1}
+                  city={city}
+                  training={state?.training || []}
+                  now={now}
+                  buildingId={enterModalBuildingId ?? 0}
+                  trainedCount={currentBuilding?.trained_count ?? 0}
+                  cellNumber={cell?.cell_number ?? null}
+                  chamberCount={chambers.length}
+                  onPrev={() => { if (chambers.length > 0) setEnterModalBuildingId(chambers[((curIdx < 0 ? 0 : curIdx) - 1 + chambers.length) % chambers.length].id); }}
+                  onNext={() => { if (chambers.length > 0) setEnterModalBuildingId(chambers[((curIdx < 0 ? 0 : curIdx) + 1) % chambers.length].id); }}
+                  onClose={() => setEnterModalType(null)}
+                  onTrain={(c, b) => handleTrain('reflector', c, b, enterModalBuildingId ?? undefined)}
+                />
+              );
+            }
+
+            if (enterModalType === 'vision_sanctuary') {
               const sanctuaries = buildings.filter(b => b.type === 'vision_sanctuary');
               const curIdx = sanctuaries.findIndex(b => b.id === enterModalBuildingId);
               const cell: any = territoryCells.find((c: any) => c.building_id === enterModalBuildingId);
