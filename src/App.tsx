@@ -8225,8 +8225,7 @@ function UpgradeModal({
               </div>
             </div>
           );
-        })() : (
-        ) : type === 'vision_sanctuary' ? (() => {
+        })() : type === 'vision_sanctuary' ? (() => {
           const times = [500, 300, 180, 50, 15, 10, 5];
           const limits = [4, 6, 8, 10, 12, 14, 16];
           const fmtT = (sec: number) => `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
