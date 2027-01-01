@@ -5876,7 +5876,7 @@ function SkyAcademyEnterModal({
   onTrain: (count: number, builders: number) => Promise<void>;
 }) {
   const rule = { gold: 32, food: 32, steel: 8, population: 32, baseTime: 7200, levelTimes: [7200, 6300, 5400, 4500, 3600, 2700, 2100] };
-  const queueLimits = [5, 10, 15, 20, 25, 30, 35];
+  const queueLimits = [5, 10, 15, 20, 30, 50, 75];
   const [count, setCount] = useState(1);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -6082,7 +6082,7 @@ function SwordAcademyEnterModal({
   onTrain: (count: number, builders: number) => Promise<void>;
 }) {
   const rule = { gold: 15, wood: 15, food: 20, population: 25, baseTime: 1800, levelTimes: [1800, 1620, 1440, 1260, 1080, 900, 720] };
-  const queueLimits = [20, 30, 45, 60, 80, 100, 125];
+  const queueLimits = [20, 30, 45, 60, 80, 100, 150];
   const [count, setCount] = useState(1);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -7634,8 +7634,8 @@ function UpgradeModal({
         })() : type === 'sky_academy' ? (() => {
           const curTime = [7200, 6300, 5400, 4500, 3600, 2700, 2100][Math.max(0, Math.min(6, level - 1))];
           const nxtTime = [7200, 6300, 5400, 4500, 3600, 2700, 2100][Math.max(0, Math.min(6, newLevel - 1))];
-          const curLim = [5, 10, 15, 20, 25, 30, 35][Math.max(0, Math.min(6, level - 1))];
-          const nxtLim = [5, 10, 15, 20, 25, 30, 35][Math.max(0, Math.min(6, newLevel - 1))];
+          const curLim = [5, 10, 15, 20, 30, 50, 75][Math.max(0, Math.min(6, level - 1))];
+          const nxtLim = [5, 10, 15, 20, 30, 50, 75][Math.max(0, Math.min(6, newLevel - 1))];
           const fmtT = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
           return (
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 24, padding: '4px 0' }}>
@@ -7660,7 +7660,7 @@ function UpgradeModal({
           );
         })() : type === 'sword_academy' ? (() => {
           const times = [1800, 1620, 1440, 1260, 1080, 900, 720];
-          const queueLimits = [20, 30, 45, 60, 80, 100, 125];
+          const queueLimits = [20, 30, 45, 60, 80, 100, 150];
           const curTime = times[Math.max(0, Math.min(6, level - 1))];
           const nxtTime = times[Math.max(0, Math.min(6, newLevel - 1))];
           const curLim = queueLimits[Math.max(0, Math.min(6, level - 1))];
