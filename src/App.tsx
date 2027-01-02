@@ -8774,7 +8774,7 @@ function UpgradeModal({
   );
 }
 function TownhallEnterModal({
-  info, lvl, city, buildings, army, race, onClose,
+  lvl, city, buildings, army, race, onClose,
 }: {
   info: BuildingInfo;
   lvl: number;
@@ -8988,48 +8988,60 @@ const popNet = popOver ? -popDecay : (city.population < city.max_population ? (t
       onClick={() => setSubTab(subTab === key ? null : key)}
       title={label}
       style={{
-        padding: '5px 10px',
-        background: subTab === key ? 'linear-gradient(180deg, #ffe08a, #c9972b)' : 'linear-gradient(180deg, #3a2a18, #1f1408)',
-        color: subTab === key ? '#1a1410' : '#ffe07a',
-        border: '1px solid #c9a227', borderRadius: 6,
+        minWidth: 34, height: 30,
+        background: subTab === key ? '#b8a86a' : 'linear-gradient(180deg, #f5efdc, #d8cfa8)',
+        color: '#2a1c08',
+        border: '1px solid #8a7a4a', borderRadius: 4,
         fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 12, cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px',
       }}
     >
-      {icon ? icon + ' ' : ''}{label}
+      {icon || label}
     </button>
   );
 
+  const hideCaps: Record<string, number> = { gold: 10000, wood: 5000, stone: 5000, food: 500, steel: 500 };
+
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #2b2014, #14100a)', border: '3px solid #c9a227', borderRadius: 16, padding: '18px 22px', width: 'min(860px, 95vw)', maxHeight: '92vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 12, color: '#f0e6d2', fontFamily: 'Georgia, serif' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #5c4522', paddingBottom: 8 }}>
-          <div style={{ width: 28 }} />
-          <h3 style={{ color: '#ffe07a', fontSize: 20, textAlign: 'center', margin: 0, textShadow: '0 2px 6px rgba(0,0,0,0.9)' }}>
-            {info.name} · ур. {lvl}
-          </h3>
-          <button onClick={onClose} style={{ background: 'rgba(184,74,58,0.4)', color: '#ffb0a0', border: '1px solid #b84a3a', borderRadius: 8, width: 28, height: 28, cursor: 'pointer', fontSize: 14, fontFamily: 'Georgia, serif', lineHeight: 1 }}>✕</button>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #e4dcba, #cfc6a0)', border: '4px solid #4a3620', borderRadius: 10, padding: '10px 14px 14px', width: 'min(900px, 95vw)', maxHeight: '92vh', overflowY: 'auto', boxShadow: '0 16px 50px rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', gap: 8, color: '#2a1c08', fontFamily: 'Georgia, serif' }}>
+
+        <div style={{ display: 'flex', alignItems: 'center', background: 'linear-gradient(180deg, #7a2015, #45100a)', border: '2px solid #3a2210', borderRadius: 8, padding: '5px 10px', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15)' }}>
+          <div style={{ flex: 1 }} />
+          <h3 style={{ color: '#ffd88a', fontSize: 18, textAlign: 'center', margin: 0 }}>Городская Ратуша [{lvl} ур]</h3>
+          <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+            <button onClick={onClose} title="Закрыть" style={{ background: '#2a1a10', color: '#ffd88a', border: '2px solid #6a5a2a', borderRadius: '50%', width: 26, height: 26, cursor: 'pointer', fontSize: 13, lineHeight: 1 }}>✕</button>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: 110, height: 110, objectFit: 'contain', filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.7))' }} />
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 30, padding: '2px 0 4px' }}>
+          <img src={townhallImg} alt="Ратуша" draggable={false} style={{ width: 150, height: 120, objectFit: 'contain', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.35))' }} />
+          <svg width="86" height="104" viewBox="0 0 86 104">
+            <line x1="18" y1="6" x2="18" y2="98" stroke="#6a4a20" strokeWidth="3" />
+            <line x1="60" y1="6" x2="60" y2="98" stroke="#6a4a20" strokeWidth="3" />
+            <polygon points="18,8 50,13 18,24" fill="#1a7a3a" stroke="#0a4a20" strokeWidth="1" />
+            <polygon points="60,8 84,14 60,26" fill="#c02020" stroke="#8a1010" strokeWidth="1" />
+            <polygon points="60,30 82,36 60,46" fill="#2a6ac0" stroke="#1a3a7a" strokeWidth="1" />
+            <text x="36" y="100" fontSize="11" fill="#2a1c08" fontWeight="700" fontFamily="Georgia, serif">1</text>
+          </svg>
         </div>
 
-        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-          <div style={{ flex: 1, minWidth: 320, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 12, padding: '10px 14px' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'stretch' }}>
+          <div style={{ flex: 1, minWidth: 320, background: '#cec59e', border: '2px solid #8a7a4a', borderRadius: 8, padding: '8px 12px', boxShadow: 'inset 0 0 8px rgba(90,70,30,0.25)' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, color: '#2a1c08' }}>
               <thead>
-                <tr style={{ color: '#e8c547', borderBottom: '1px solid #5c4522' }}>
-                  <th style={{ textAlign: 'left', padding: '4px 4px' }} />
+                <tr>
+                  <th style={{ width: 150 }} />
                   {resRows.map(r => (
-                    <th key={r.key} style={{ textAlign: 'center', padding: '4px 4px' }}>
-                      <img src={r.icon} alt={r.name} style={{ width: 20, height: 20, objectFit: 'contain' }} />
+                    <th key={r.key} style={{ padding: '2px 4px' }}>
+                      <img src={r.icon} alt={r.name} draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 <tr
-                  style={{ borderBottom: '1px solid #2a2018', cursor: 'help' }}
+                  style={{ cursor: 'help' }}
                   onMouseEnter={(e) => showHint(e,
                     <div>
                       <div style={{ color: '#ffe07a', fontWeight: 700, marginBottom: 6 }}>Добыча в час</div>
@@ -9050,13 +9062,27 @@ const popNet = popOver ? -popDecay : (city.population < city.max_population ? (t
                   )}
                   onMouseLeave={hideHint}
                 >
-                  <td style={{ padding: '6px 4px', color: '#c8b898' }}>Добыча в час</td>
+                  <td style={{ padding: '5px 4px' }}>Добыча в час</td>
                   {resRows.map(r => (
-                    <td key={r.key} style={{ padding: '6px 4px', textAlign: 'center', color: r.net < 0 ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{r.net}</td>
+                    <td key={r.key} style={{ padding: '5px 4px', textAlign: 'center', color: r.net < 0 ? '#b02020' : '#1a6a1a', fontWeight: 700 }}>{r.net}</td>
+                  ))}
+                </tr>
+                <tr style={{ borderTop: '1px solid #b0a476', cursor: 'help' }}
+                  onMouseEnter={(e) => showHint(e,
+                    <div>
+                      <div style={{ color: '#ffe07a', fontWeight: 700, marginBottom: 6 }}>Запаси</div>
+                      <div style={{ color: '#d8c8a8' }}>Сколько ресурсов сейчас в городе.</div>
+                    </div>
+                  )}
+                  onMouseLeave={hideHint}
+                >
+                  <td style={{ padding: '5px 4px' }}>Запаси</td>
+                  {resRows.map(r => (
+                    <td key={r.key} style={{ padding: '5px 4px', textAlign: 'center', fontWeight: 700 }}>{r.current}</td>
                   ))}
                 </tr>
                 <tr
-                  style={{ cursor: 'help' }}
+                  style={{ borderTop: '1px solid #b0a476', cursor: 'help' }}
                   onMouseEnter={(e) => showHint(e,
                     <div>
                       <div style={{ color: '#ffe07a', fontWeight: 700, marginBottom: 6 }}>Вместимость складов</div>
@@ -9080,71 +9106,79 @@ const popNet = popOver ? -popDecay : (city.population < city.max_population ? (t
                   )}
                   onMouseLeave={hideHint}
                 >
-                  <td style={{ padding: '6px 4px', color: '#c8b898' }}>Вместимость складов</td>
+                  <td style={{ padding: '5px 4px' }}>Вместимость складов</td>
                   {resRows.map(r => (
-                    <td key={r.key} style={{ padding: '6px 4px', textAlign: 'center', color: r.current >= r.limit ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{r.limit}</td>
+                    <td key={r.key} style={{ padding: '5px 4px', textAlign: 'center', color: r.current >= r.limit ? '#b02020' : '#1a6a1a', fontWeight: 700 }}>{r.limit}</td>
+                  ))}
+                </tr>
+                <tr
+                  style={{ borderTop: '1px solid #b0a476', cursor: 'help' }}
+                  onMouseEnter={(e) => showHint(e,
+                    <div>
+                      <div style={{ color: '#ffe07a', fontWeight: 700, marginBottom: 6 }}>Объем тайника</div>
+                      <div style={{ color: '#d8c8a8' }}>Скрывает ресурсы от расхищения при разграблении города.</div>
+                    </div>
+                  )}
+                  onMouseLeave={hideHint}
+                >
+                  <td style={{ padding: '5px 4px' }}>Объем тайника</td>
+                  {resRows.map(r => (
+                    <td key={r.key} style={{ padding: '5px 4px', textAlign: 'center', fontWeight: 700 }}>{hideCaps[r.key]}</td>
                   ))}
                 </tr>
               </tbody>
             </table>
-            <div
-              style={{ marginTop: 10, fontSize: 13, color: '#c8b898', cursor: 'help' }}
-              onMouseEnter={(e) => showHint(e,
-                <div>
-                  <div style={{ color: '#ffe07a', fontWeight: 700, marginBottom: 6 }}>Объем складов</div>
-                  {warehouses.map(w => {
-                    const caps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
-                    const cap = caps[Math.max(0, Math.min(6, w.level - 1))] || 20000;
-                    return (
-                      <div key={w.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 2 }}>
-                        <span style={{ color: '#d8c8a8' }}>Склад ур.{w.level}</span>
-                        <span style={{ color: '#ffe07a', fontWeight: 700 }}>{cap}</span>
-                      </div>
-                    );
-                  })}
-                  <div style={{ borderTop: '1px solid #5c4522', marginTop: 4, paddingTop: 4, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                    <span style={{ color: '#e8c547', fontWeight: 700 }}>Итого</span>
-                    <span style={{ color: '#e8c547', fontWeight: 700 }}>{storageLimit}</span>
-                  </div>
-                </div>
-              )}
-              onMouseLeave={hideHint}
-            >
-              Объем складов: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{totalCurrent}</span> / <span style={{ color: '#ffe07a', fontWeight: 700 }}>{storageLimit}</span>
+
+            <div style={{ marginTop: 8, fontSize: 13 }}>
+              Объем складов <span style={{ fontWeight: 700 }}>{totalCurrent}</span> /{' '}
+              <span
+                onClick={() => setSubTab(subTab === 'wh' ? null : 'wh')}
+                title="Показать склады"
+                style={{ fontWeight: 700, textDecoration: 'underline', color: '#1a3a8a', cursor: 'pointer' }}
+              >{storageLimit}</span>
             </div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+              {smallBtn('ctrl', 'ctrl', 'ctrl')}
               {smallBtn('Город', 'city', '🏰')}
               {smallBtn('Склады', 'wh', '📦')}
               {smallBtn('Жилища', 'houses', '🏠')}
               {smallBtn('Жилые места', 'pop', '👥')}
               {smallBtn('Защита', 'def', '🛡')}
+              <button
+                onClick={applyDist}
+                style={{ marginLeft: 'auto', padding: '6px 22px', background: 'linear-gradient(180deg, #f5efdc, #cfc094)', color: '#2a1c08', border: '2px solid #6a5a2a', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 13, cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.4)' }}
+              >
+                Применить
+              </button>
             </div>
+
             {subTab && (
-              <div style={{ marginTop: 8, background: 'rgba(0,0,0,0.35)', border: '1px solid #4a3a26', borderRadius: 8, padding: 8, maxHeight: 130, overflowY: 'auto', fontSize: 12 }}>
-                {subTab === 'city' && <div style={{ color: '#d8c8a8' }}>Город: {city.name}, уровень ратуши: {lvl}, построек: {buildings.length}</div>}
-                {subTab === 'wh' && (warehouses.length === 0 ? <div style={{ color: '#a89878' }}>Нет складов</div> : warehouses.map(w => {
+              <div style={{ marginTop: 8, background: '#c2b98f', border: '1px solid #8a7a4a', borderRadius: 6, padding: 8, maxHeight: 130, overflowY: 'auto', fontSize: 12, color: '#3a2c10' }}>
+                {subTab === 'city' && <div>Город: {city.name}, уровень ратуши: {lvl}, построек: {buildings.length}</div>}
+                {subTab === 'wh' && (warehouses.length === 0 ? <div style={{ color: '#6a5a3a' }}>Нет складов</div> : warehouses.map(w => {
                   const caps = [20000, 40000, 60000, 80000, 120000, 200000, 300000];
                   const cap = caps[Math.max(0, Math.min(6, w.level - 1))] || 20000;
-                  return <div key={w.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', color: '#d8c8a8' }}><span>Склад ур.{w.level}</span><span style={{ color: '#ffe07a' }}>{cap}</span></div>;
+                  return <div key={w.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}><span>Склад ур.{w.level}</span><span style={{ color: '#8a6a10', fontWeight: 700 }}>{cap}</span></div>;
                 }))}
-                {subTab === 'houses' && (houses.length === 0 ? <div style={{ color: '#a89878' }}>Нет жилищ</div> : houses.map(h => (
-                  <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', color: '#d8c8a8' }}><span>Жилище ур.{h.level}</span><span style={{ color: '#ffe07a' }}>{50 * h.level + 50}</span></div>
+                {subTab === 'houses' && (houses.length === 0 ? <div style={{ color: '#6a5a3a' }}>Нет жилищ</div> : houses.map(h => (
+                  <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}><span>Жилище ур.{h.level}</span><span style={{ color: '#8a6a10', fontWeight: 700 }}>{50 * h.level + 50}</span></div>
                 )))}
                 {subTab === 'pop' && (
-                  <div style={{ color: '#d8c8a8' }}>
-                    Население: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{city.population}</span> / {city.max_population}
-                    {popOver && <span style={{ color: '#ff5a4a' }}> (переполнено, −{popDecay}/час)</span>}
+                  <div>
+                    Население: <span style={{ color: '#8a6a10', fontWeight: 700 }}>{city.population}</span> / {city.max_population}
+                    {popOver && <span style={{ color: '#b02020' }}> (переполнено, −{popDecay}/час)</span>}
                   </div>
                 )}
-                {subTab === 'def' && (defenses.length === 0 ? <div style={{ color: '#a89878' }}>Нет защитных зданий</div> : defenses.map(d => (
-                  <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', color: '#d8c8a8' }}><span>{BUILDING_NAMES[d.type].name} ур.{d.level}</span></div>
+                {subTab === 'def' && (defenses.length === 0 ? <div style={{ color: '#6a5a3a' }}>Нет защитных зданий</div> : defenses.map(d => (
+                  <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}><span>{BUILDING_NAMES[d.type].name} ур.{d.level}</span></div>
                 )))}
               </div>
             )}
           </div>
 
           <div style={{ width: 250, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-            <svg ref={svgRef} width="220" height="220" viewBox="0 0 220 220" style={{ cursor: 'pointer', filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.8))' }}>
+            <svg ref={svgRef} width="220" height="220" viewBox="0 0 220 220" style={{ cursor: 'pointer' }}>
               {slices.map(s => {
                 const row = resRows.find(r => r.key === s.key);
                 const cur = row?.current ?? 0;
@@ -9154,7 +9188,7 @@ const popNet = popOver ? -popDecay : (city.population < city.max_population ? (t
                     key={s.key}
                     d={s.d}
                     fill={s.color}
-                    stroke="#1a1208"
+                    stroke="#3a2a10"
                     strokeWidth="1.5"
                     onMouseEnter={(e) => showHint(e,
                       <div>
@@ -9171,25 +9205,19 @@ const popNet = popOver ? -popDecay : (city.population < city.max_population ? (t
                 <circle
                   key={h.idx}
                   cx={h.hx} cy={h.hy} r={7}
-                  fill="#ffe07a"
-                  stroke="#5c4522"
+                  fill="#ffffff"
+                  stroke="#4a3620"
                   strokeWidth="2"
                   onPointerDown={(e) => { e.preventDefault(); setDragIdx(h.idx); }}
                 />
               ))}
             </svg>
-            <button
-              onClick={applyDist}
-              style={{ padding: '6px 22px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
-            >
-              Применить
-            </button>
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <div
-            style={{ flex: 1, minWidth: 200, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: '8px 12px', fontSize: 13, cursor: 'help' }}
+            style={{ flex: 1, minWidth: 200, background: '#cec59e', border: '2px solid #8a7a4a', borderRadius: 8, padding: '8px 12px', fontSize: 13, cursor: 'help' }}
             onMouseEnter={(e) => showHint(e,
               <div>
                 <div style={{ color: '#ffe07a', fontWeight: 700, marginBottom: 6 }}>Прирост населения</div>
@@ -9210,33 +9238,33 @@ const popNet = popOver ? -popDecay : (city.population < city.max_population ? (t
             )}
             onMouseLeave={hideHint}
           >
-            <div>Прирост в час: <span style={{ color: popNet < 0 ? '#ff5a4a' : '#7dff8a', fontWeight: 700 }}>{popNet}</span></div>
-            <div style={{ marginTop: 4 }}>Жилых мест: <span style={{ color: '#ffe07a', fontWeight: 700 }}>{city.population}</span> / {city.max_population}</div>
+            <div>Прирост в час: <span style={{ color: popNet < 0 ? '#b02020' : '#1a6a1a', fontWeight: 700 }}>{popNet}</span></div>
+            <div style={{ marginTop: 4 }}>Жилых мест: <span style={{ fontWeight: 700 }}>{city.population}</span> / {city.max_population}</div>
           </div>
-          <div style={{ flex: 1, minWidth: 120, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: '8px 12px', fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          <div style={{ flex: 1, minWidth: 120, background: '#cec59e', border: '2px solid #8a7a4a', borderRadius: 8, padding: '8px 12px', fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <img src={icoAttack} alt="" style={{ width: 18, height: 18, objectFit: 'contain' }} />
-            <span style={{ color: '#ffe07a', fontWeight: 700 }}>0 / 0</span>
+            <span style={{ fontWeight: 700 }}>0 / 0</span>
           </div>
-          <div style={{ flex: 1, minWidth: 200, background: 'rgba(14,20,16,0.75)', border: '1px solid #5c4522', borderRadius: 10, padding: '8px 12px', fontSize: 13 }}>
+          <div style={{ flex: 1, minWidth: 200, background: '#cec59e', border: '2px solid #8a7a4a', borderRadius: 8, padding: '8px 12px', fontSize: 13 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               <span>Отступать при потерях</span>
-              <input type="number" min={0} max={100} value={retreatPct} onChange={(e) => setRetreatPct(Number(e.target.value) || 0)} style={{ width: 54, padding: '3px 6px', background: '#0e1a14', color: '#e8f6ff', border: '1px solid #4a7a5a', borderRadius: 6, fontFamily: 'Georgia, serif', fontSize: 12 }} />
+              <input type="number" min={0} max={100} value={retreatPct} onChange={(e) => setRetreatPct(Number(e.target.value) || 0)} style={{ width: 54, padding: '3px 6px', background: '#fdfaf0', color: '#2a1c08', border: '1px solid #8a7a4a', borderRadius: 4, fontFamily: 'Georgia, serif', fontSize: 12 }} />
               <span>%</span>
             </div>
-            <button onClick={applyRetreat} style={{ marginTop: 6, padding: '5px 14px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Применить</button>
+            <button onClick={applyRetreat} style={{ marginTop: 6, padding: '5px 16px', background: 'linear-gradient(180deg, #f5efdc, #cfc094)', color: '#2a1c08', border: '2px solid #6a5a2a', borderRadius: 6, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Применить</button>
           </div>
         </div>
 
-        <div style={{ borderTop: '1px solid #5c4522', paddingTop: 8 }}>
+        <div style={{ borderTop: '1px solid #8a7a4a', paddingTop: 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
-            <span style={{ color: '#7a6a4a' }}>Строители</span>
-            <span style={{ color: '#7a6a4a', fontWeight: 700 }}>не требуются</span>
+            <span>Строители</span>
+            <span style={{ fontWeight: 700 }}>не требуются</span>
           </div>
-          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#5a4a2a', cursor: 'not-allowed', opacity: 0.5 }} />
+          <input type="range" min={1} max={1} value={1} disabled style={{ width: '100%', accentColor: '#6a5a2a', cursor: 'not-allowed', opacity: 0.6 }} />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
-          <button onClick={onClose} style={{ padding: '10px 40px', background: 'linear-gradient(180deg, #f5d76e, #b8860b)', color: '#1a1410', border: '2px solid #c9a227', borderRadius: 10, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>ОК</button>
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 2 }}>
+          <button onClick={onClose} style={{ padding: '10px 46px', background: 'linear-gradient(180deg, #f8f3de, #cfc094)', color: '#2a1c08', border: '2px solid #6a5a2a', borderRadius: 8, fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 16, cursor: 'pointer', boxShadow: '0 3px 8px rgba(0,0,0,0.4)' }}>ОК</button>
         </div>
       </div>
 
