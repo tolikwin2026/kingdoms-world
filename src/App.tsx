@@ -1904,6 +1904,7 @@ function GraphicBottomPanel({
               <div style={{ borderTop: '1px solid #5c4522', paddingTop: 6, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {info.beats.length > 0 && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <img src={UNIT_ICONS[unitHover.type]} alt="" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
                     <img src={swordRightImg} alt="" draggable={false} style={{ width: 20, height: 20, objectFit: 'contain' }} />
                     {info.beats.map(t => (
                       <img key={t} src={UNIT_ICONS[t]} alt="" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
@@ -1912,6 +1913,7 @@ function GraphicBottomPanel({
                 )}
                 {info.beatenBy.length > 0 && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <img src={UNIT_ICONS[unitHover.type]} alt="" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
                     <img src={swordLeftImg} alt="" draggable={false} style={{ width: 20, height: 20, objectFit: 'contain' }} />
                     {info.beatenBy.map(t => (
                       <img key={t} src={UNIT_ICONS[t]} alt="" draggable={false} style={{ width: 22, height: 22, objectFit: 'contain' }} />
