@@ -124,6 +124,9 @@ import iconAlchemistPremium from './assets/icon-alchemist-premium.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
+// === МАСШТАБ НИЖНЕЙ ПАНЕЛИ (доступен всем компонентам) ===
+const PANEL_SCALE = 0.75; // 1 — как было, 0.75 — примерно как в My Lands
+
 type BuildingKey =
   | 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy'
   | 'house' | 'diplomacy' | 'temple' | 'clan' | 'vault' | 'tavern' | 'dungeon'
@@ -1267,7 +1270,6 @@ function BuildingRadialMenu({
   );
 }
 export function ArmyBar({ army }: { army: Army[] }) {
-    const PANEL_SCALE = 0.75; // масштаб всей нижней панели (1 — как было)
   const [notice, setNotice] = useState<string | null>(null);
   
   const getCount = (type: string) => {
