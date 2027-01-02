@@ -8774,7 +8774,7 @@ function UpgradeModal({
   );
 }
 function TownhallEnterModal({
-  info, lvl, city, buildings, army, race, onClose,
+  lvl, city, buildings, army, race, onClose,
 }: {
   info: BuildingInfo;
   lvl: number;
