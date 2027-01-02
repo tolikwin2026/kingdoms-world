@@ -1267,7 +1267,8 @@ function BuildingRadialMenu({
   );
 }
 export function ArmyBar({ army }: { army: Army[] }) {
-    const [notice, setNotice] = useState<string | null>(null);
+    const PANEL_SCALE = 0.75; // масштаб всей нижней панели (1 — как было)
+  const [notice, setNotice] = useState<string | null>(null);
   
   const getCount = (type: string) => {
     const row = army?.find(a => (a.unit_type as string) === type);
@@ -1591,7 +1592,6 @@ function GraphicBottomPanel({
   now, selectedRegion, setSelectedRegion, ownRegion,
   shelterOpen, setShelterOpen, token, refreshAll,
 }: any) {
-  const PANEL_SCALE = 0.34; // масштаб всей нижней панели (1 — как было, 0.34 — примерно втрое меньше)
   const [notice, setNotice] = useState<string | null>(null);
     const [editorsOpen, setEditorsOpen] = useState(false);
   const [unitHover, setUnitHover] = useState<{ type: UnitKey; x: number; y: number } | null>(null);
@@ -1648,8 +1648,8 @@ function GraphicBottomPanel({
       const el = panelRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const dxPct = ((e.clientX - panelDrag.startX) / rect.width) * 100 * PANEL_SCALE;
-      const dyPct = ((e.clientY - panelDrag.startY) / rect.height) * 100 * PANEL_SCALE;
+      const dxPct = ((e.clientX - panelDrag.startX) / rect.width) * 100 / PANEL_SCALE;
+      const dyPct = ((e.clientY - panelDrag.startY) / rect.height) * 100 / PANEL_SCALE;
       setPanelHotspots(prev => ({
         ...prev,
         [panelDrag.key]: {
