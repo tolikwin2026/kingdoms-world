@@ -1763,7 +1763,8 @@ function GraphicBottomPanel({
     const box = panelHotspots[hkey as HotspotKey] || { left: 0, top: 0, width: 0, height: 0 };
     const isSelected = panelEditMode && panelSelected === hkey;
     return (
-      <button
+            <button
+        data-hotspot={hkey}
         onClick={(e) => {
           if (panelEditMode) { e.stopPropagation(); return; }
           onClick && onClick();
