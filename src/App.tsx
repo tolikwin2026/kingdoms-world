@@ -11,6 +11,8 @@ import townhallImg from './assets/townhall.png';
 import cityBgHuman from './assets/bg-human.png';
 import tileFloorImg from './assets/tile-floor.png';
 import panelMainGrayImg from './assets/panel-main-gray.png';
+import panelTopImg from './assets/panel-top.png';
+import panelBottomImg from './assets/panel-bottom.png';
 import unitServantsImg from './assets/unit-servants.png';
 import unitWarriorImg from './assets/unit-warrior.png';
 import unitCavalryImg from './assets/unit-cavalry.png';
@@ -804,7 +806,7 @@ function AdminPanel({ token, onRefresh }: { token: string; onRefresh?: () => voi
         'citySceneBase', 'sceneBaseNormalized_v1', 'cityWallsCentered_v1',
         'wallObjects', 'tilePoints', 'tilePointCount',
         'thX', 'thY', 'thSize', 'defaultHexSize', 'hexGridEdit',
-        'wallZoom', 'bgZoom', 'panelHotspotsEdit_v2',
+        'wallZoom', 'bgZoom', 'panelHotspotsEdit_v3',
         'gateState', 'gateEndTime',
       ];
       const data: Record<string, string | null> = {};
@@ -1539,24 +1541,24 @@ type HotspotKey =
 type HotspotBox = { left: number; top: number; width: number; height: number };
 
 const DEFAULT_HOTSPOTS: Record<HotspotKey, HotspotBox> = {
-  hero:     { left: 10.4, top: 21,   width: 11.9, height: 38 },
-  servants: { left: 23.3, top: 23.5, width: 10.5, height: 35.5 },
-  warrior:  { left: 34.3, top: 23.5, width: 9.5,  height: 36 },
-  cavalry:  { left: 44.4, top: 23,   width: 11.0, height: 36.5 },
-  sky:      { left: 56.0, top: 23,   width: 11.0, height: 37 },
-  archer:   { left: 67.6, top: 23.5, width: 10.5, height: 35.5 },
-  monk:     { left: 78.7, top: 23,   width: 10.5, height: 36 },
-  shelter:  { left: 90.2, top: 28,   width: 5.6,  height: 14 },
-  help:     { left: 90.2, top: 45,   width: 5.6,  height: 14.5 },
-  grid:     { left: 10.3, top: 65,   width: 5.8,  height: 15 },
-  cup:      { left: 17.0, top: 65.5, width: 6.2,  height: 14.5 },
-  mail:     { left: 28.7, top: 65.5, width: 7.0,  height: 16 },
-  scroll:   { left: 36.6, top: 65.5, width: 7.0,  height: 16 },
-  shop:     { left: 45.0, top: 65,   width: 7.5,  height: 17 },
-  flask:    { left: 53.4, top: 65,   width: 7.0,  height: 17 },
-  map:      { left: 61.3, top: 65,   width: 10.0, height: 17 },
-  gear:     { left: 77.7, top: 65,   width: 5.3,  height: 15 },
-  exit:     { left: 84.1, top: 66,   width: 5.8,  height: 14.5 },
+  hero:     { left: 7.6,  top: 9.8,  width: 14.4, height: 29.3 },
+  servants: { left: 23.2, top: 11.1, width: 9.1,  height: 27 },
+  warrior:  { left: 33.4, top: 11.1, width: 9.1,  height: 27 },
+  cavalry:  { left: 43.7, top: 11.1, width: 9.2,  height: 27 },
+  sky:      { left: 54.1, top: 11.1, width: 9.2,  height: 27 },
+  archer:   { left: 64.5, top: 11.1, width: 9.3,  height: 27 },
+  monk:     { left: 75.0, top: 11.1, width: 8.3,  height: 27 },
+  shelter:  { left: 84.2, top: 12.4, width: 4.8,  height: 10.3 },
+  help:     { left: 84.2, top: 27.3, width: 4.8,  height: 10.3 },
+  grid:     { left: 14.0, top: 60,   width: 6.2,  height: 26 },
+  cup:      { left: 22.2, top: 60,   width: 6.2,  height: 26 },
+  mail:     { left: 30.4, top: 60,   width: 6.2,  height: 26 },
+  scroll:   { left: 38.6, top: 60,   width: 6.2,  height: 26 },
+  shop:     { left: 46.8, top: 60,   width: 6.2,  height: 26 },
+  flask:    { left: 55.0, top: 60,   width: 6.2,  height: 26 },
+  map:      { left: 63.2, top: 60,   width: 6.2,  height: 26 },
+  gear:     { left: 71.4, top: 60,   width: 6.2,  height: 26 },
+  exit:     { left: 79.6, top: 60,   width: 6.2,  height: 26 },
 };
 
 const HOTSPOT_LABELS: Record<HotspotKey, string> = {
@@ -1614,7 +1616,7 @@ function GraphicBottomPanel({
   const [panelShowSettings, setPanelShowSettings] = useState(false);
   const [panelHotspots, setPanelHotspots] = useState<Record<HotspotKey, HotspotBox>>(() => {
     try {
-      const raw = localStorage.getItem('panelHotspotsEdit_v2');
+      const raw = localStorage.getItem('panelHotspotsEdit_v3');
       if (raw) {
         const parsed = JSON.parse(raw);
         return { ...DEFAULT_HOTSPOTS, ...parsed };
@@ -1636,7 +1638,7 @@ function GraphicBottomPanel({
   };
 
   useEffect(() => {
-    try { localStorage.setItem('panelHotspotsEdit_v2', JSON.stringify(panelHotspots)); } catch {}
+    try { localStorage.setItem('panelHotspotsEdit_v3', JSON.stringify(panelHotspots)); } catch {}
   }, [panelHotspots]);
 
   useEffect(() => {
@@ -1784,6 +1786,7 @@ function GraphicBottomPanel({
         title={title}
         style={{
           position: 'absolute',
+          pointerEvents: 'auto',
           left: `${box.left}%`,
           top: `${box.top}%`,
           width: `${box.width}%`,
@@ -1944,19 +1947,6 @@ function GraphicBottomPanel({
         </div>,
         document.body
       )}
-      {/* Фон-подложка, скрывающая старую нижнюю панель */}
-      <div
-        style={{
-          position: 'fixed',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 'clamp(200px, 26vh, 290px)',
-          zIndex: 305,
-          background: 'linear-gradient(180deg, rgba(18,13,8,0) 0%, rgba(18,13,8,0.9) 30%, #120d08 100%)',
-          pointerEvents: 'none',
-        }}
-      />
 
       {/* Кнопка Админ в рамке */}
       {isAdmin && (
@@ -2077,42 +2067,53 @@ function GraphicBottomPanel({
         </span>
       </div>
 
-      {/* Сама панель */}
+      {/* Сама панель: нижняя планка (всегда) + верхняя доска с гнёздами (только в городе) */}
       <div
         ref={panelRef}
         style={{
           position: 'fixed',
-          bottom: -38,
+          bottom: -8,
           left: '50%',
           transform: 'translateX(-50%)',
-          width: 'min(56vw, 780px)',
-          aspectRatio: '2048 / 653',
+          width: 'min(58vw, 820px)',
+          aspectRatio: '1000 / 405',
           zIndex: 320,
-          backgroundImage: `url(${panelMainGrayImg})`,
-          backgroundSize: '100% 100%',
-          backgroundRepeat: 'no-repeat',
-          filter: 'drop-shadow(0 6px 18px rgba(0,0,0,0.85))',
+          pointerEvents: 'none',
           fontFamily: 'Georgia, serif',
-          clipPath: view === 'map' ? 'inset(61% 0 0 0 round 22px)' : 'inset(0% 0 0 0 round 22px)',
-          transition: 'clip-path 0.45s ease',
         }}
       >
-        {/* Золотая окантовка — «крышка» панели на карте */}
-        {view === 'map' && (
-          <div style={{
-            position: 'absolute',
-            top: '61%',
-            left: '0.8%',
-            right: '0.8%',
-            height: 7,
-            borderRadius: 10,
-            background: 'linear-gradient(180deg, #f8e08e 0%, #d8a62a 45%, #8a6400 100%)',
-            border: '1px solid #6b4f14',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.55)',
-            zIndex: 5,
-            pointerEvents: 'none',
-          }} />
+        {/* Верхняя доска с гнёздами — только в городе, на карте исчезает мгновенно */}
+        {view !== 'map' && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: '51.5%',
+              backgroundImage: `url(${panelTopImg})`,
+              backgroundSize: '100% 100%',
+              backgroundRepeat: 'no-repeat',
+              filter: 'drop-shadow(0 6px 18px rgba(0,0,0,0.85))',
+              pointerEvents: 'none',
+            }}
+          />
         )}
+        {/* Нижняя планка — видна всегда */}
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            width: '100%',
+            height: '53.5%',
+            backgroundImage: `url(${panelBottomImg})`,
+            backgroundSize: '100% 100%',
+            backgroundRepeat: 'no-repeat',
+            filter: 'drop-shadow(0 6px 18px rgba(0,0,0,0.85))',
+            pointerEvents: 'none',
+          }}
+        />
         {/* 1. Герой (Король) */}
         <Hotspot
           hkey="hero"
@@ -10091,7 +10092,7 @@ useEffect(() => {
           'citySceneBase', 'sceneBaseNormalized_v1', 'cityWallsCentered_v1',
           'wallObjects', 'tilePoints', 'tilePointCount',
           'thX', 'thY', 'thSize', 'defaultHexSize', 'hexGridEdit',
-          'wallZoom', 'bgZoom', 'panelHotspotsEdit_v2',
+          'wallZoom', 'bgZoom', 'panelHotspotsEdit_v3',
           'gateState', 'gateEndTime',
         ];
         for (const k of keys) {
