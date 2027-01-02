@@ -124,9 +124,6 @@ import iconAlchemistPremium from './assets/icon-alchemist-premium.png';
 
 const API_URL = 'https://kingdoms-world-server.onrender.com';
 
-// === МАСШТАБ НИЖНЕЙ ПАНЕЛИ (доступен всем компонентам) ===
-const PANEL_SCALE = 0.75; // 1 — как было, 0.75 — примерно как в My Lands
-
 type BuildingKey =
   | 'townhall' | 'sawmill' | 'quarry' | 'farm' | 'goldmine' | 'barracks' | 'warehouse' | 'alchemist' | 'steelmine' | 'market' | 'tower' | 'spy'
   | 'house' | 'diplomacy' | 'temple' | 'clan' | 'vault' | 'tavern' | 'dungeon'
@@ -1270,7 +1267,7 @@ function BuildingRadialMenu({
   );
 }
 export function ArmyBar({ army }: { army: Army[] }) {
-  const [notice, setNotice] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
   
   const getCount = (type: string) => {
     const row = army?.find(a => (a.unit_type as string) === type);
@@ -1584,6 +1581,11 @@ const HOTSPOT_LABELS: Record<HotspotKey, string> = {
   gear: 'Редакторы',
   exit: 'Выход',
 };
+
+// Общий масштаб нижнего блока: управляет полкой с юнитами (1 — как было изначально)
+const PANEL_SCALE = 0.65;
+// Дополнительный масштаб только нижней планки (пустой доски): 0.5 — вдвое уже, 1 — как было
+const PANEL_BOTTOM_SCALE = 0.5;
 
 function GraphicBottomPanel({
   army, view, setView, isAdmin, onLogout,
@@ -2103,7 +2105,7 @@ function GraphicBottomPanel({
             }}
           />
         )}
-        {/* Нижняя планка — видна всегда */}
+        {/* Нижняя планка — видна всегда; сжимается отдельно, полка с юнитами не трогается */}
         <div
           style={{
             position: 'absolute',
@@ -2111,6 +2113,8 @@ function GraphicBottomPanel({
             left: 0,
             width: '100%',
             height: '53.5%',
+            transform: `scale(${PANEL_BOTTOM_SCALE})`,
+            transformOrigin: 'bottom center',
             backgroundImage: `url(${panelBottomImg})`,
             backgroundSize: '100% 100%',
             backgroundRepeat: 'no-repeat',
