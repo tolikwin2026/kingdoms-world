@@ -1582,10 +1582,34 @@ const HOTSPOT_LABELS: Record<HotspotKey, string> = {
   exit: 'Выход',
 };
 
-// Общий масштаб нижнего блока: управляет полкой с юнитами (1 — как было изначально)
-const PANEL_SCALE = 0.65;
-// Дополнительный масштаб только нижней планки (пустой доски): 0.5 — вдвое уже, 1 — как было
-const PANEL_BOTTOM_SCALE = 0.5;
+// Заводские размеры нижнего блока (пользователь может менять их в редакторе «Размер панелей»)
+const PANEL_TOP_DEFAULT = 0.65;  // полка с юнитами
+const PANEL_BOTTOM_DEFAULT = 0.5; // нижняя планка
+
+type PanelSizes = { topX: number; topY: number; botX: number; botY: number };
+
+function loadPanelSizes(): PanelSizes {
+  const num = (v: any, d: number) =>
+    typeof v === 'number' && isFinite(v) && v >= 0.2 && v <= 2 ? v : d;
+  try {
+    const raw = localStorage.getItem('panelSizes_v1');
+    if (raw) {
+      const p = JSON.parse(raw);
+      return {
+        topX: num(p.topX, PANEL_TOP_DEFAULT),
+        topY: num(p.topY, PANEL_TOP_DEFAULT),
+        botX: num(p.botX, PANEL_BOTTOM_DEFAULT),
+        botY: num(p.botY, PANEL_BOTTOM_DEFAULT),
+      };
+    }
+  } catch {}
+  return {
+    topX: PANEL_TOP_DEFAULT,
+    topY: PANEL_TOP_DEFAULT,
+    botX: PANEL_BOTTOM_DEFAULT,
+    botY: PANEL_BOTTOM_DEFAULT,
+  };
+}
 
 function GraphicBottomPanel({
   army, view, setView, isAdmin, onLogout,
@@ -1617,6 +1641,11 @@ function GraphicBottomPanel({
   }, [unitHover]);
 
   const [panelEditMode, setPanelEditMode] = useState(false);
+  const [panelSizes, setPanelSizes] = useState<PanelSizes>(loadPanelSizes);
+  useEffect(() => {
+    try { localStorage.setItem('panelSizes_v1', JSON.stringify(panelSizes)); } catch {}
+  }, [panelSizes]);
+  const [panelSizeEditor, setPanelSizeEditor] = useState(false);
   const [panelSelected, setPanelSelected] = useState<HotspotKey | null>(null);
   const [panelShowSettings, setPanelShowSettings] = useState(false);
   const [panelHotspots, setPanelHotspots] = useState<Record<HotspotKey, HotspotBox>>(() => {
@@ -1652,8 +1681,8 @@ function GraphicBottomPanel({
       const el = panelRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const dxPct = ((e.clientX - panelDrag.startX) / rect.width) * 100 / PANEL_SCALE;
-      const dyPct = ((e.clientY - panelDrag.startY) / rect.height) * 100 / PANEL_SCALE;
+      const dxPct = ((e.clientX - panelDrag.startX) / rect.width) * 100 / panelSizes.topX;
+      const dyPct = ((e.clientY - panelDrag.startY) / rect.height) * 100 / panelSizes.topY;
       setPanelHotspots(prev => ({
         ...prev,
         [panelDrag.key]: {
@@ -2079,7 +2108,7 @@ function GraphicBottomPanel({
           position: 'fixed',
           bottom: -8,
           left: '50%',
-          transform: `translateX(-50%) scale(${PANEL_SCALE})`,
+          transform: `translateX(-50%) scale(${panelSizes.topX}, ${panelSizes.topY})`,
           transformOrigin: 'bottom center',
           width: 'min(58vw, 820px)',
           aspectRatio: '1000 / 405',
@@ -2113,7 +2142,7 @@ function GraphicBottomPanel({
             left: 0,
             width: '100%',
             height: '53.5%',
-            transform: `scale(${PANEL_BOTTOM_SCALE})`,
+            transform: `scale(${panelSizes.botX}, ${panelSizes.botY})`,
             transformOrigin: 'bottom center',
             backgroundImage: `url(${panelBottomImg})`,
             backgroundSize: '100% 100%',
@@ -2699,6 +2728,27 @@ function GraphicBottomPanel({
             </button>
 
             <button
+              onClick={() => {
+                setEditorsOpen(false);
+                setPanelSizeEditor(true);
+              }}
+              style={{
+                padding: '10px 14px',
+                background: '#2a1d10',
+                color: '#7ec8e3',
+                border: '1px solid #7ec8e3',
+                borderRadius: 8,
+                fontFamily: 'Georgia, serif',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              📏 Размер панелей (полка и планка)
+            </button>
+
+            <button
               onClick={() => setEditorsOpen(false)}
               style={{
                 marginTop: 4,
@@ -2715,6 +2765,119 @@ function GraphicBottomPanel({
               Закрыть
             </button>
           </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Редактор размеров панелей: полка юнитов и нижняя планка */}
+      {panelSizeEditor && createPortal(
+        <div
+          style={{
+            position: 'fixed',
+            top: 42,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 9990,
+            background: 'rgba(20,14,8,0.96)',
+            border: '2px solid #7ec8e3',
+            borderRadius: 12,
+            padding: '10px 16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+            fontFamily: 'Georgia, serif',
+            color: '#f0e6d2',
+            boxShadow: '0 8px 28px rgba(0,0,0,0.9)',
+            minWidth: 420,
+            maxWidth: '92vw',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+            <div style={{ fontWeight: 700, fontSize: 14, color: '#7ec8e3' }}>📏 Размер панелей</div>
+            <button
+              onClick={() => setPanelSizeEditor(false)}
+              style={{
+                padding: '4px 14px',
+                background: 'linear-gradient(180deg, #8fd18f, #4a7fb8)',
+                color: '#0a1a10',
+                border: '1px solid #7ec8e3',
+                borderRadius: 6,
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: 'Georgia, serif',
+              }}
+            >
+              Готово
+            </button>
+          </div>
+
+          <div style={{ fontSize: 11, color: '#d8c8a8' }}>
+            Двигай ползунки — панели меняются сразу. Размеры сохраняются сами и не сбрасываются при перезагрузке.
+          </div>
+
+          {([
+            { key: 'top', label: 'Верхняя панель — полка с юнитами', wx: panelSizes.topX, wy: panelSizes.topY, def: PANEL_TOP_DEFAULT },
+            { key: 'bot', label: 'Нижняя панель — планка', wx: panelSizes.botX, wy: panelSizes.botY, def: PANEL_BOTTOM_DEFAULT },
+          ] as const).map((row) => (
+            <div
+              key={row.key}
+              style={{
+                border: '1px solid #5a4a2a',
+                borderRadius: 8,
+                padding: '8px 10px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+                background: 'rgba(60,40,20,0.5)',
+              }}
+            >
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#ffe07a' }}>{row.label}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+                <span style={{ minWidth: 64, color: '#d8c8a8' }}>Ширина</span>
+                <input
+                  type="range"
+                  min={20}
+                  max={120}
+                  step={1}
+                  value={Math.round(row.wx * 100)}
+                  onChange={(e) => setPanelSizes((prev) => ({ ...prev, [row.key === 'top' ? 'topX' : 'botX']: Number(e.target.value) / 100 } as PanelSizes))}
+                  style={{ flex: 1, cursor: 'pointer' }}
+                />
+                <span style={{ minWidth: 42, textAlign: 'right', color: '#7dff8a' }}>{Math.round(row.wx * 100)}%</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+                <span style={{ minWidth: 64, color: '#d8c8a8' }}>Высота</span>
+                <input
+                  type="range"
+                  min={20}
+                  max={120}
+                  step={1}
+                  value={Math.round(row.wy * 100)}
+                  onChange={(e) => setPanelSizes((prev) => ({ ...prev, [row.key === 'top' ? 'topY' : 'botY']: Number(e.target.value) / 100 } as PanelSizes))}
+                  style={{ flex: 1, cursor: 'pointer' }}
+                />
+                <span style={{ minWidth: 42, textAlign: 'right', color: '#7dff8a' }}>{Math.round(row.wy * 100)}%</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  onClick={() => setPanelSizes((prev) => (row.key === 'top' ? { ...prev, topX: PANEL_TOP_DEFAULT, topY: PANEL_TOP_DEFAULT } : { ...prev, botX: PANEL_BOTTOM_DEFAULT, botY: PANEL_BOTTOM_DEFAULT }))}
+                  style={{
+                    padding: '3px 12px',
+                    background: 'rgba(184,74,58,0.5)',
+                    color: '#fff',
+                    border: '1px solid #b84a3a',
+                    borderRadius: 6,
+                    fontWeight: 700,
+                    fontSize: 12,
+                    cursor: 'pointer',
+                    fontFamily: 'Georgia, serif',
+                  }}
+                >
+                  Сброс
+                </button>
+              </div>
+            </div>
+          ))}
         </div>,
         document.body
       )}
