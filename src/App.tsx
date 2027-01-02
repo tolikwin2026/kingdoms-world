@@ -1762,6 +1762,7 @@ function GraphicBottomPanel({
 
     const Hotspot = ({ hkey, onClick, title, children, active, onMouseEnter, onMouseLeave }: any) => {
     const [hov, setHov] = useState(false);
+    if (view === 'map' && ['hero', 'servants', 'warrior', 'cavalry', 'sky', 'archer', 'monk', 'shelter', 'help'].includes(hkey)) return null;
     const box = panelHotspots[hkey as HotspotKey] || { left: 0, top: 0, width: 0, height: 0 };
     const isSelected = panelEditMode && panelSelected === hkey;
     return (
@@ -2092,8 +2093,26 @@ function GraphicBottomPanel({
           backgroundRepeat: 'no-repeat',
           filter: 'drop-shadow(0 6px 18px rgba(0,0,0,0.85))',
           fontFamily: 'Georgia, serif',
+          clipPath: view === 'map' ? 'inset(61% 0 0 0 round 22px)' : 'inset(0% 0 0 0 round 22px)',
+          transition: 'clip-path 0.45s ease',
         }}
       >
+        {/* Золотая окантовка — «крышка» панели на карте */}
+        {view === 'map' && (
+          <div style={{
+            position: 'absolute',
+            top: '61%',
+            left: '0.8%',
+            right: '0.8%',
+            height: 7,
+            borderRadius: 10,
+            background: 'linear-gradient(180deg, #f8e08e 0%, #d8a62a 45%, #8a6400 100%)',
+            border: '1px solid #6b4f14',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.55)',
+            zIndex: 5,
+            pointerEvents: 'none',
+          }} />
+        )}
         {/* 1. Герой (Король) */}
         <Hotspot
           hkey="hero"
@@ -2246,7 +2265,7 @@ function GraphicBottomPanel({
         />
 
         {/* Верхний ряд (убежище) — появляется над панелью */}
-        {shelterOpen && (
+        {shelterOpen && view !== 'map' && (
           <div style={{
             position: 'absolute',
             bottom: '100%',
