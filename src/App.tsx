@@ -1589,7 +1589,23 @@ function GraphicBottomPanel({
 }: any) {
   const [notice, setNotice] = useState<string | null>(null);
     const [editorsOpen, setEditorsOpen] = useState(false);
-  const [unitHover, setUnitHover] = useState<{ type: UnitKey; x: number; y: number } | null>(null);
+    const [unitHover, setUnitHover] = useState<{ type: UnitKey; x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!unitHover) return;
+    const onMove = (e: MouseEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (!t || !t.closest(`[data-hotspot="${unitHover.type}"]`)) {
+        setUnitHover(null);
+      }
+    };
+    const onDown = () => setUnitHover(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('pointerdown', onDown);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('pointerdown', onDown);
+    };
+  }, [unitHover]);
 
   const [panelEditMode, setPanelEditMode] = useState(false);
   const [panelSelected, setPanelSelected] = useState<HotspotKey | null>(null);
